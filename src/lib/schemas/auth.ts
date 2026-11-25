@@ -46,9 +46,11 @@ export type SignUpInput = z.infer<typeof signUpSchema>;
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
+const CONTROL_CHAR_REGEX = /[\u0000-\u001f\u007f]/;
+
 /**
  * Validates that a post-auth redirect target is an internal relative path
- * to prevent open-redirect vulnerabilities.
+ * to prevent open-redirect vulnerabilities (including control-character bypasses).
  */
 export function sanitizeRedirectPath(
   path: string | null | undefined,
@@ -56,8 +58,22 @@ export function sanitizeRedirectPath(
 ): string {
   if (!path) return fallback;
   const trimmed = path.trim();
-  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.startsWith("/\\")) {
+  if (
+    CONTROL_CHAR_REGEX.test(trimmed) ||
+    !trimmed.startsWith("/") ||
+    trimmed.startsWith("//") ||
+    trimmed.startsWith("/\\")
+  ) {
     return fallback;
   }
-  return trimmed;
+
+  try {
+    const parsed = new URL(trimmed, "http://localhost");
+    if (parsed.origin !== "http://localhost") {
+      return fallback;
+    }
+    return trimmed;
+  } catch {
+    return fallback;
+  }
 }

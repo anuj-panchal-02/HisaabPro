@@ -13,13 +13,16 @@ export async function GET(request: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type") as EmailOtpType | null;
   const nextPath = sanitizeRedirectPath(searchParams.get("next"), "/dashboard");
+  const candidateUrl = new URL(nextPath, origin);
+  const redirectUrl =
+    candidateUrl.origin === origin ? candidateUrl : new URL("/dashboard", origin);
 
   const supabase = await createClient();
 
   if (code) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) {
-      return NextResponse.redirect(new URL(nextPath, origin));
+      return NextResponse.redirect(redirectUrl);
     }
   } else if (tokenHash && type) {
     const { error } = await supabase.auth.verifyOtp({
@@ -27,7 +30,7 @@ export async function GET(request: NextRequest) {
       type,
     });
     if (!error) {
-      return NextResponse.redirect(new URL(nextPath, origin));
+      return NextResponse.redirect(redirectUrl);
     }
   }
 

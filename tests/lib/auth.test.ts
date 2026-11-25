@@ -91,11 +91,15 @@ describe("auth schemas & redirect sanitization", () => {
     expect(forgotPasswordSchema.safeParse({ email: "" }).success).toBe(false);
   });
 
-  it("rejects open redirect paths and allows internal relative paths", () => {
+  it("rejects open redirect paths including control-character bypasses and allows internal relative paths", () => {
     expect(sanitizeRedirectPath("/invoices/new?draft=1")).toBe("/invoices/new?draft=1");
     expect(sanitizeRedirectPath("https://evil.example")).toBe("/dashboard");
     expect(sanitizeRedirectPath("//evil.example")).toBe("/dashboard");
     expect(sanitizeRedirectPath("/\\evil.example")).toBe("/dashboard");
+    expect(sanitizeRedirectPath("/\t/evil.com")).toBe("/dashboard");
+    expect(sanitizeRedirectPath("/\n/evil.com")).toBe("/dashboard");
+    expect(sanitizeRedirectPath("/\r/evil.com")).toBe("/dashboard");
+    expect(sanitizeRedirectPath("/invoices\u0000/1")).toBe("/dashboard");
     expect(sanitizeRedirectPath(undefined)).toBe("/dashboard");
   });
 });

@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getPublicEnv } from "@/lib/env";
 import {
@@ -61,21 +60,9 @@ function validationErrorResult(
   };
 }
 
-async function getAppOrigin(): Promise<string> {
+function getAppOrigin(): string {
   const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
-  try {
-    const headerList = await headers();
-    const host = headerList.get("x-forwarded-host") ?? headerList.get("host");
-    if (host) {
-      const protocol =
-        headerList.get("x-forwarded-proto") ??
-        (host.startsWith("localhost") || host.startsWith("127.0.0.1") ? "http" : "https");
-      return `${protocol}://${host}`;
-    }
-  } catch {
-    // Fall back to configured public app URL when request headers are unavailable.
-  }
-  return NEXT_PUBLIC_APP_URL.replace(/\/+$/, "");
+  return new URL(NEXT_PUBLIC_APP_URL).origin;
 }
 
 /**
@@ -121,7 +108,7 @@ export async function signUp(input: SignUpInput): Promise<AuthActionResult> {
     );
   }
 
-  const origin = await getAppOrigin();
+  const origin = getAppOrigin();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
@@ -179,7 +166,7 @@ export async function requestPasswordReset(
     );
   }
 
-  const origin = await getAppOrigin();
+  const origin = getAppOrigin();
   const supabase = await createClient();
   const { error } = await supabase.auth.resetPasswordForEmail(parsed.data.email, {
     redirectTo: `${origin}/auth/callback?next=/reset-password`,
