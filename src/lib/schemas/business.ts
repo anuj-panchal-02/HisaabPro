@@ -58,9 +58,9 @@ export const INDIAN_STATES = [
   "West Bengal",
 ] as const;
 
-const INDIAN_STATE_SET = new Set<string>(INDIAN_STATES);
-const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
-const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+export const INDIAN_STATE_SET = new Set<string>(INDIAN_STATES);
+export const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
+export const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const INVOICE_PREFIX_REGEX = /^[A-Za-z0-9/_-]+$/;
 
 export const onboardingSchema = z.object({

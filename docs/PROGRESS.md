@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Phase 0 | Vision Refinement, Design Spec & Plan | Done | 100% |
 | Phase 1 | Project Foundation, Schema & Auth | Done | 4 / 4 tasks |
-| Phase 2 | Core Billing, Dashboard, Customers & PDF | In Progress | 2 / 5 tasks |
+| Phase 2 | Core Billing, Dashboard, Customers & PDF | In Progress | 3 / 5 tasks |
 | Phase 3 | Payment Management | Pending | 0 / 1 task |
 | Phase 4 | WhatsApp Workflows & Public Share | Pending | 0 / 2 tasks |
 | Phase 5 | Reports, Settings, Verification & Docs | Pending | 0 / 3 tasks |
@@ -26,7 +26,7 @@
 ## Phase 2: Core Billing, Dashboard, Customers & PDF Engine
 - [x] **Task 5:** Pure Paise & GST Calculation Engine + Status Derivation (TDD)
 - [x] **Task 6:** App Shell (Desktop Sidebar + Mobile Nav) & Dashboard with Real DB Metrics
-- [ ] **Task 7:** Customer Management (CRUD, Search, Archive & Detail Ledger)
+- [x] **Task 7:** Customer Management (CRUD, Search, Archive & Detail Ledger)
 - [ ] **Task 8:** Split-Screen Invoice Builder, Finalization & Immutable Snapshots
 - [ ] **Task 9:** Server-Side PDF Invoice Generation (`/api/invoices/[id]/pdf`)
 
@@ -52,3 +52,4 @@
 - **2026-11-26 (Task 4):** Implemented workspace isolation (`getCurrentBusiness`, `requireBusiness` in `src/lib/workspace.ts`), onboarding validation & logo magic-byte verification (`src/lib/schemas/business.ts`), `completeOnboarding` Server Action (`src/actions/business.ts`), and `/onboarding` page (`src/app/onboarding/page.tsx`, `src/components/onboarding/onboarding-form.tsx`); also switched `src/types/database.ts` object definitions to `type` aliases with `Business` export for strict `@supabase/postgrest-js` type inference (`typecheck` 0 errors, `lint` 0 errors, `vitest` 44/44 passed).
 - **2026-11-26 (Task 5):** Implemented pure integer-paise GST calculation engine (`calculateLineItem`, `calculateInvoiceTotals` in `src/lib/billing/calculations.ts`) and IST effective status derivation (`getTodayIstDate`, `deriveEffectiveStatus` in `src/lib/billing/status.ts`) via strict TDD (`tests/lib/billing.test.ts`, 20/20 passed; full suite `vitest` 64/64 passed, `typecheck` 0 errors, `lint` 0 errors).
 - **2026-11-26 (Task 6):** Implemented reusable `EmptyState` & `StatusBadge` UI components, persistent `AppShell` (collapsible desktop sidebar, mobile slide-over drawer + bottom nav, contextual header with Create Invoice CTA & Sign Out), `(app)/layout.tsx` (`requireBusiness()`), real-DB dashboard query engine (`computeDashboardData`, `getDashboardData` in `src/lib/queries/dashboard.ts`), `RevenueChart` (Recharts 6-month INR bar chart), and `/dashboard` page (`tests/lib/dashboard.test.ts`, 4/4 passed; full suite `vitest` 68/68 passed, `typecheck` 0 errors, `lint` 0 errors).
+- **2026-11-26 (Task 7):** Implemented customer Zod schema & search/normalization helpers (`src/lib/schemas/customer.ts`), workspace-scoped Server Actions (`createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer` in `src/actions/customers.ts`), customer directory & ledger query engine (`src/lib/queries/customers.ts`), reusable `CustomerFormDialog` (with `onSuccess?: (customer: Customer) => void` for inline Invoice Builder creation), `CustomerArchiveDialog`, `/customers` directory (search, Active/Archived filter, CRUD, archive/restore confirmation), and `/customers/[id]` customer ledger (`tests/lib/customer-schema.test.ts` 6/6, `tests/actions/customers.test.ts` 9/9, `tests/lib/customers-queries.test.ts` 5/5; full suite `vitest` 88/88 passed, `typecheck` 0 errors, `lint` 0 errors).

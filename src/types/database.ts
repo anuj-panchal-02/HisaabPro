@@ -118,6 +118,7 @@ export type BusinessSettingsRow = {
 
 export type Business = BusinessRow;
 export type BusinessSettings = BusinessSettingsRow;
+export type Customer = CustomerRow;
 
 export type CustomerRow = {
   id: string;
