@@ -1,0 +1,48 @@
+# HisaabPro — Development Progress Tracker
+
+**Design Spec:** [2026-11-26-hisaabpro-design.md](file:///c:/Users/anujp/OneDrive/Desktop/Projects/HisaabPro/docs/superpowers/specs/2026-11-26-hisaabpro-design.md)  
+**Implementation Plan:** [2026-11-26-hisaabpro-mvp.md](file:///c:/Users/anujp/OneDrive/Desktop/Projects/HisaabPro/docs/superpowers/plans/2026-11-26-hisaabpro-mvp.md)  
+**Last Updated:** 2026-11-26
+
+## Overall Status
+
+| Phase | Name | Status | Progress |
+|---|---|---|---|
+| Phase 0 | Vision Refinement, Design Spec & Plan | Done | 100% |
+| Phase 1 | Project Foundation, Schema & Auth | Pending | 0 / 4 tasks |
+| Phase 2 | Core Billing, Dashboard, Customers & PDF | Pending | 0 / 5 tasks |
+| Phase 3 | Payment Management | Pending | 0 / 1 task |
+| Phase 4 | WhatsApp Workflows & Public Share | Pending | 0 / 2 tasks |
+| Phase 5 | Reports, Settings, Verification & Docs | Pending | 0 / 3 tasks |
+
+---
+
+## Phase 1: Project Foundation, Schema & Auth
+- [ ] **Task 1:** Project Scaffold, Formatting Utilities (`formatINR`, `normalizeIndianPhone`) & Vitest Setup
+- [ ] **Task 2:** Supabase Schema, Views (`invoices_with_effective_status`), Atomic RPCs & RLS Policies
+- [ ] **Task 3:** Supabase Clients, Auth Flows (`/login`, `/register`, `/forgot-password`, `/reset-password`) & Middleware
+- [ ] **Task 4:** Business Onboarding (`/onboarding`) & Workspace Isolation (`requireBusiness`)
+
+## Phase 2: Core Billing, Dashboard, Customers & PDF Engine
+- [ ] **Task 5:** Pure Paise & GST Calculation Engine + Status Derivation (TDD)
+- [ ] **Task 6:** App Shell (Desktop Sidebar + Mobile Nav) & Dashboard with Real DB Metrics
+- [ ] **Task 7:** Customer Management (CRUD, Search, Archive & Detail Ledger)
+- [ ] **Task 8:** Split-Screen Invoice Builder, Finalization & Immutable Snapshots
+- [ ] **Task 9:** Server-Side PDF Invoice Generation (`/api/invoices/[id]/pdf`)
+
+## Phase 3: Payment Management
+- [ ] **Task 10:** Record Payment, Reverse Payment (Audit Trail) & Payments Ledger (`/payments`)
+
+## Phase 4: WhatsApp Workflows & Public Invoice Link
+- [ ] **Task 11:** Public Read-Only Shared Invoice View (`/i/[token]`) & Token Regeneration
+- [ ] **Task 12:** WhatsApp Click-to-Chat Sharing, 4 Reminder Templates & `reminder_logs`
+
+## Phase 5: Reports, Settings, Verification & Docs
+- [ ] **Task 13:** Reports (Revenue, Invoice, Customer), Date Presets & CSV Export
+- [ ] **Task 14:** Settings Subsections (Business, Invoice, Tax, Payment Info, Account)
+- [ ] **Task 15:** Full Verification (`vitest`, `typecheck`, `lint`, `build`) & `README.md`
+
+---
+
+## Decision & Verification Log
+- **2026-11-26:** Approved Approach A (Next.js App Router + Supabase Full-Stack Monolith) and settled 7 domain calls in the Design Spec.
