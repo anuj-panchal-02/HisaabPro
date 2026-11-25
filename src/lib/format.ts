@@ -93,6 +93,16 @@ export function normalizeIndianPhone(phone: string): string | null {
   const hasPlusPrefix = trimmed.startsWith("+");
   const digits = trimmed.replace(/\D/g, "");
 
+  if (hasPlusPrefix) {
+    if (digits.startsWith("91")) {
+      return digits.length === 12 ? digits : null;
+    }
+    if (digits.length >= 8 && digits.length <= 15 && !digits.startsWith("0")) {
+      return digits;
+    }
+    return null;
+  }
+
   if (digits.length === 10) {
     return `91${digits}`;
   }
@@ -107,10 +117,6 @@ export function normalizeIndianPhone(phone: string): string | null {
 
   if (digits.length === 14 && digits.startsWith("0091")) {
     return digits.slice(2);
-  }
-
-  if (hasPlusPrefix && digits.length >= 8 && digits.length <= 15 && !digits.startsWith("0")) {
-    return digits;
   }
 
   return null;

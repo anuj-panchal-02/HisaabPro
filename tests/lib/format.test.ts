@@ -89,6 +89,7 @@ describe("normalizeIndianPhone", () => {
 
   it("preserves explicit non-Indian international country codes", () => {
     expect(normalizeIndianPhone("+1 415 555 1234")).toBe("14155551234");
+    expect(normalizeIndianPhone("+65 9123 4567")).toBe("6591234567");
   });
 
   it("returns null for invalid or short phone numbers", () => {
@@ -96,5 +97,6 @@ describe("normalizeIndianPhone", () => {
     expect(normalizeIndianPhone("")).toBeNull();
     expect(normalizeIndianPhone("not-a-phone")).toBeNull();
     expect(normalizeIndianPhone("123456789012")).toBeNull();
+    expect(normalizeIndianPhone("+91 98765432")).toBeNull();
   });
 });
