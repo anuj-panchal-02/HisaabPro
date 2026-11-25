@@ -115,8 +115,11 @@ export function OnboardingForm({ defaultEmail = "" }: OnboardingFormProps) {
   }
 
   async function onSubmit(values: OnboardingInput) {
-    if (logoError) {
+    if (logoFile && logoError) {
       return;
+    }
+    if (!logoFile && logoError) {
+      setLogoError(null);
     }
     setServerError(null);
 
@@ -138,7 +141,7 @@ export function OnboardingForm({ defaultEmail = "" }: OnboardingFormProps) {
 
     try {
       const result = await completeOnboarding(formData);
-      if (!result.success) {
+      if (result && !result.success) {
         if (result.fieldErrors) {
           for (const [field, messages] of Object.entries(result.fieldErrors)) {
             const firstMessage = messages[0];
@@ -229,7 +232,7 @@ export function OnboardingForm({ defaultEmail = "" }: OnboardingFormProps) {
                 <ImagePlus className="size-4" />
                 {logoFile ? "Change logo" : "Upload logo"}
               </Button>
-              {logoFile ? (
+              {logoFile || logoError ? (
                 <Button
                   type="button"
                   variant="ghost"
@@ -238,7 +241,7 @@ export function OnboardingForm({ defaultEmail = "" }: OnboardingFormProps) {
                   className="text-muted-foreground hover:text-destructive"
                 >
                   <Trash2 className="size-4" />
-                  Remove
+                  {logoFile ? "Remove" : "Dismiss"}
                 </Button>
               ) : null}
             </div>
