@@ -38,19 +38,19 @@ export type ReminderChannel = "whatsapp";
 
 export type ReminderStatus = "initiated";
 
-export interface TaxPreferences {
+export type TaxPreferences = {
   default_tax_type?: TaxType;
   default_tax_rate_bps?: number;
   gst_enabled?: boolean;
-}
+};
 
-export interface InvoicePreferences {
+export type InvoicePreferences = {
   default_due_days?: number;
   default_notes?: string;
   default_terms?: string;
-}
+};
 
-export interface PaymentInformation {
+export type PaymentInformation = {
   upi_id?: string;
   upi_name?: string;
   bank_name?: string;
@@ -58,9 +58,9 @@ export interface PaymentInformation {
   account_number?: string;
   ifsc_code?: string;
   branch?: string;
-}
+};
 
-export interface BusinessSnapshot {
+export type BusinessSnapshot = {
   id: string;
   business_name: string;
   owner_name: string;
@@ -73,9 +73,9 @@ export interface BusinessSnapshot {
   logo_url: string | null;
   currency: string;
   payment_information?: PaymentInformation;
-}
+};
 
-export interface CustomerSnapshot {
+export type CustomerSnapshot = {
   id: string;
   name: string;
   business_name: string | null;
@@ -85,9 +85,9 @@ export interface CustomerSnapshot {
   state: string | null;
   pincode: string | null;
   gstin: string | null;
-}
+};
 
-export interface BusinessRow {
+export type BusinessRow = {
   id: string;
   owner_id: string;
   business_name: string;
@@ -104,9 +104,9 @@ export interface BusinessRow {
   next_invoice_seq: number;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface BusinessSettingsRow {
+export type BusinessSettingsRow = {
   id: string;
   business_id: string;
   tax_preferences: TaxPreferences;
@@ -114,9 +114,12 @@ export interface BusinessSettingsRow {
   payment_information: PaymentInformation;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface CustomerRow {
+export type Business = BusinessRow;
+export type BusinessSettings = BusinessSettingsRow;
+
+export type CustomerRow = {
   id: string;
   business_id: string;
   name: string;
@@ -131,9 +134,9 @@ export interface CustomerRow {
   archived_at: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface InvoiceRow {
+export type InvoiceRow = {
   id: string;
   business_id: string;
   customer_id: string | null;
@@ -162,13 +165,13 @@ export interface InvoiceRow {
   cancelled_at: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface InvoiceWithEffectiveStatusRow extends InvoiceRow {
+export type InvoiceWithEffectiveStatusRow = InvoiceRow & {
   effective_status: EffectiveInvoiceStatus;
-}
+};
 
-export interface InvoiceItemRow {
+export type InvoiceItemRow = {
   id: string;
   invoice_id: string;
   sort_order: number;
@@ -183,9 +186,9 @@ export interface InvoiceItemRow {
   line_total_paise: number;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface PaymentRow {
+export type PaymentRow = {
   id: string;
   business_id: string;
   invoice_id: string;
@@ -199,9 +202,9 @@ export interface PaymentRow {
   reversed_at: string | null;
   created_at: string;
   updated_at: string;
-}
+};
 
-export interface ReminderLogRow {
+export type ReminderLogRow = {
   id: string;
   business_id: string;
   invoice_id: string;
@@ -211,9 +214,9 @@ export interface ReminderLogRow {
   initiated_at: string;
   initiated_by: string;
   status: ReminderStatus;
-}
+};
 
-export interface PublicInvoiceItem {
+export type PublicInvoiceItem = {
   id: string;
   sort_order: number;
   name: string;
@@ -225,9 +228,9 @@ export interface PublicInvoiceItem {
   tax_rate_bps: number;
   tax_paise: number;
   line_total_paise: number;
-}
+};
 
-export interface PublicInvoice {
+export type PublicInvoice = {
   id: string;
   invoice_number: string;
   invoice_date: string;
@@ -249,9 +252,9 @@ export interface PublicInvoice {
   business_snapshot: BusinessSnapshot;
   customer_snapshot: CustomerSnapshot;
   items: PublicInvoiceItem[];
-}
+};
 
-export interface Database {
+export type Database = {
   public: {
     Tables: {
       businesses: {
