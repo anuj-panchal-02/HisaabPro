@@ -9,7 +9,7 @@
 | Phase | Name | Status | Progress |
 |---|---|---|---|
 | Phase 0 | Vision Refinement, Design Spec & Plan | Done | 100% |
-| Phase 1 | Project Foundation, Schema & Auth | Pending | 0 / 4 tasks |
+| Phase 1 | Project Foundation, Schema & Auth | In Progress | 1 / 4 tasks |
 | Phase 2 | Core Billing, Dashboard, Customers & PDF | Pending | 0 / 5 tasks |
 | Phase 3 | Payment Management | Pending | 0 / 1 task |
 | Phase 4 | WhatsApp Workflows & Public Share | Pending | 0 / 2 tasks |
@@ -18,7 +18,7 @@
 ---
 
 ## Phase 1: Project Foundation, Schema & Auth
-- [ ] **Task 1:** Project Scaffold, Formatting Utilities (`formatINR`, `normalizeIndianPhone`) & Vitest Setup
+- [x] **Task 1:** Project Scaffold, Formatting Utilities (`formatINR`, `normalizeIndianPhone`) & Vitest Setup
 - [ ] **Task 2:** Supabase Schema, Views (`invoices_with_effective_status`), Atomic RPCs & RLS Policies
 - [ ] **Task 3:** Supabase Clients, Auth Flows (`/login`, `/register`, `/forgot-password`, `/reset-password`) & Middleware
 - [ ] **Task 4:** Business Onboarding (`/onboarding`) & Workspace Isolation (`requireBusiness`)
@@ -46,3 +46,4 @@
 
 ## Decision & Verification Log
 - **2026-11-26:** Approved Approach A (Next.js App Router + Supabase Full-Stack Monolith) and settled 7 domain calls in the Design Spec.
+- **2026-11-26 (Task 1):** Scaffolded Next.js 16 (App Router, Tailwind CSS v4, shadcn/ui, Vitest), configured `.env.example` + `src/lib/env.ts`, and implemented integer-paise `src/lib/format.ts` (`vitest` 18/18 passed, `typecheck` 0 errors, `lint` 0 errors).
