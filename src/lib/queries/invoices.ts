@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { deriveEffectiveStatus, getTodayIstDate } from "@/lib/billing/status";
 import { createClient } from "@/lib/supabase/server";
 import type {
@@ -71,6 +72,7 @@ type InvoiceQueryRow = InvoiceRow & {
 };
 
 const DEFAULT_PAGE_SIZE = 15;
+const uuidSchema = z.string().uuid();
 
 function createEmptyStatusCounts(): InvoiceStatusCounts {
   return {
@@ -195,6 +197,10 @@ export async function getInvoiceDetail(
   businessId: string,
   invoiceId: string,
 ): Promise<InvoiceDetailData | null> {
+  if (!uuidSchema.safeParse(invoiceId).success) {
+    return null;
+  }
+
   const supabase = await createClient();
   const todayIst = getTodayIstDate();
 

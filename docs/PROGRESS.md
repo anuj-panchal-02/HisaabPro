@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Phase 0 | Vision Refinement, Design Spec & Plan | Done | 100% |
 | Phase 1 | Project Foundation, Schema & Auth | Done | 4 / 4 tasks |
-| Phase 2 | Core Billing, Dashboard, Customers & PDF | In Progress | 4 / 5 tasks |
+| Phase 2 | Core Billing, Dashboard, Customers & PDF | Done | 5 / 5 tasks |
 | Phase 3 | Payment Management | Pending | 0 / 1 task |
 | Phase 4 | WhatsApp Workflows & Public Share | Pending | 0 / 2 tasks |
 | Phase 5 | Reports, Settings, Verification & Docs | Pending | 0 / 3 tasks |
@@ -28,7 +28,7 @@
 - [x] **Task 6:** App Shell (Desktop Sidebar + Mobile Nav) & Dashboard with Real DB Metrics
 - [x] **Task 7:** Customer Management (CRUD, Search, Archive & Detail Ledger)
 - [x] **Task 8:** Split-Screen Invoice Builder, Finalization & Immutable Snapshots
-- [ ] **Task 9:** Server-Side PDF Invoice Generation (`/api/invoices/[id]/pdf`)
+- [x] **Task 9:** Server-Side PDF Invoice Generation (`/api/invoices/[id]/pdf`)
 
 ## Phase 3: Payment Management
 - [ ] **Task 10:** Record Payment, Reverse Payment (Audit Trail) & Payments Ledger (`/payments`)
@@ -54,3 +54,4 @@
 - **2026-11-26 (Task 6):** Implemented reusable `EmptyState` & `StatusBadge` UI components, persistent `AppShell` (collapsible desktop sidebar, mobile slide-over drawer + bottom nav, contextual header with Create Invoice CTA & Sign Out), `(app)/layout.tsx` (`requireBusiness()`), real-DB dashboard query engine (`computeDashboardData`, `getDashboardData` in `src/lib/queries/dashboard.ts`), `RevenueChart` (Recharts 6-month INR bar chart), and `/dashboard` page (`tests/lib/dashboard.test.ts`, 4/4 passed; full suite `vitest` 68/68 passed, `typecheck` 0 errors, `lint` 0 errors).
 - **2026-11-26 (Task 7):** Implemented customer Zod schema & search/normalization helpers (`src/lib/schemas/customer.ts`), workspace-scoped Server Actions (`createCustomer`, `updateCustomer`, `archiveCustomer`, `restoreCustomer` in `src/actions/customers.ts`), customer directory & ledger query engine (`src/lib/queries/customers.ts`), reusable `CustomerFormDialog` (with `onSuccess?: (customer: Customer) => void` for inline Invoice Builder creation), `CustomerArchiveDialog`, `/customers` directory (search, Active/Archived filter, CRUD, archive/restore confirmation), and `/customers/[id]` customer ledger (`tests/lib/customer-schema.test.ts` 6/6, `tests/actions/customers.test.ts` 9/9, `tests/lib/customers-queries.test.ts` 5/5; full suite `vitest` 88/88 passed, `typecheck` 0 errors, `lint` 0 errors).
 - **2026-11-26 (Task 8):** Implemented invoice Zod schemas & GST mode suggestion (`src/lib/schemas/invoice.ts`), invoice queries with IST status filtering & pagination (`src/lib/queries/invoices.ts`), workspace-scoped Server Actions (`saveDraftInvoice`, `finalizeInvoiceAction`, `finalizeDraftByIdAction`, `duplicateInvoiceAction`, `cancelInvoiceAction`, `deleteDraftInvoiceAction` in `src/actions/invoices.ts`), `InvoicePreview`, split-screen `InvoiceBuilder` (with inline `CustomerFormDialog`), `InvoiceDetailActions`, and `/invoices`, `/invoices/new`, `/invoices/[id]/edit`, `/invoices/[id]` routes (`tests/lib/invoice-schema.test.ts` 11/11, `tests/actions/invoices.test.ts` 7/7; full suite `vitest` 106/106 passed, `typecheck` 0 errors, `lint` 0 errors).
+- **2026-11-26 (Task 9):** Added UUID validation to `getInvoiceDetail` (`src/lib/queries/invoices.ts`), built deterministic A4 React-PDF template `InvoicePdfDocument` + safe PNG/JPEG logo loader (`src/lib/pdf/invoice-pdf.tsx`), and implemented `GET /api/invoices/[id]/pdf` (`src/app/api/invoices/[id]/pdf/route.ts`) with auth/workspace isolation, snapshot resolution, and `attachment`/`inline` disposition (`tests/lib/pdf.test.ts` 8/8; full suite `vitest` 114/114 passed, `typecheck` 0 errors, `lint` 0 errors).
