@@ -1,0 +1,479 @@
+"use client";
+
+import * as React from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useFormStatus } from "react-dom";
+import {
+  BarChart3,
+  FileText,
+  IndianRupee,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Plus,
+  ReceiptIndianRupee,
+  Settings,
+  Users,
+  X,
+} from "lucide-react";
+import { signOut } from "@/actions/auth";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import type { Business } from "@/types/database";
+
+interface NavItem {
+  label: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+}
+
+const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Invoices", href: "/invoices", icon: FileText },
+  { label: "Customers", href: "/customers", icon: Users },
+  { label: "Payments", href: "/payments", icon: IndianRupee },
+  { label: "Reports", href: "/reports", icon: BarChart3 },
+  { label: "Settings", href: "/settings", icon: Settings },
+];
+
+const MOBILE_BOTTOM_TABS: readonly NavItem[] = [
+  { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { label: "Invoices", href: "/invoices", icon: FileText },
+  { label: "Customers", href: "/customers", icon: Users },
+  { label: "Payments", href: "/payments", icon: IndianRupee },
+];
+
+function isRouteActive(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function getBusinessInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "HB";
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0] ?? ""}${words[1][0] ?? ""}`.toUpperCase();
+}
+
+function SignOutSubmitButton({
+  compact = false,
+  className,
+}: {
+  compact?: boolean;
+  className?: string;
+}) {
+  const { pending } = useFormStatus();
+
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      title={compact ? "Sign out" : undefined}
+      className={cn(
+        buttonVariants({ variant: "ghost", size: compact ? "icon-sm" : "sm" }),
+        "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+        className,
+      )}
+    >
+      <LogOut className="size-4" />
+      {!compact ? <span>{pending ? "Signing out..." : "Sign out"}</span> : null}
+    </button>
+  );
+}
+
+function BusinessIdentity({
+  business,
+  collapsed = false,
+}: {
+  business: Business;
+  collapsed?: boolean;
+}) {
+  const [logoFailed, setLogoFailed] = React.useState(false);
+  const showLogo = Boolean(business.logo_url) && !logoFailed;
+
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50/80 p-2",
+        collapsed && "justify-center px-1.5",
+      )}
+    >
+      {showLogo && business.logo_url ? (
+        <Image
+          src={business.logo_url}
+          alt={business.business_name}
+          width={32}
+          height={32}
+          unoptimized
+          onError={() => setLogoFailed(true)}
+          className="size-8 shrink-0 rounded-md border border-slate-200 bg-white object-cover"
+        />
+      ) : (
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200/70">
+          {getBusinessInitials(business.business_name)}
+        </span>
+      )}
+
+      {!collapsed ? (
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-xs font-semibold text-slate-900">
+            {business.business_name}
+          </p>
+          <p className="truncate text-[11px] text-slate-500">
+            {business.gstin ? `GSTIN ${business.gstin}` : business.state ?? "INR Workspace"}
+          </p>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export interface AppShellProps {
+  business: Business;
+  children: React.ReactNode;
+}
+
+/**
+ * Persistent application shell with collapsible desktop sidebar, mobile drawer/bottom nav,
+ * and contextual header displaying business identity, Create Invoice CTA, and Sign Out.
+ */
+export function AppShell({ business, children }: AppShellProps) {
+  const pathname = usePathname();
+  const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
+  const [drawerOpenedAtPath, setDrawerOpenedAtPath] = React.useState<string | null>(null);
+
+  const mobileMenuOpen = drawerOpenedAtPath === pathname;
+
+  const closeMobileMenu = React.useCallback(() => {
+    setDrawerOpenedAtPath(null);
+  }, []);
+
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setDrawerOpenedAtPath(null);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
+
+  return (
+    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+      {/* Desktop persistent collapsible sidebar */}
+      <aside
+        className={cn(
+          "hidden shrink-0 flex-col border-r border-slate-200/80 bg-white transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen",
+          sidebarCollapsed ? "w-[72px]" : "w-64",
+        )}
+      >
+        <div
+          className={cn(
+            "flex h-16 items-center border-b border-slate-200/80 px-3",
+            sidebarCollapsed ? "justify-center" : "justify-between px-4",
+          )}
+        >
+          <Link
+            href="/dashboard"
+            className="inline-flex items-center gap-2.5 overflow-hidden"
+            title="HisaabPro"
+          >
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
+              <ReceiptIndianRupee className="size-4" />
+            </span>
+            {!sidebarCollapsed ? (
+              <span className="truncate text-base font-semibold tracking-tight text-slate-950">
+                HisaabPro
+              </span>
+            ) : null}
+          </Link>
+
+          {!sidebarCollapsed ? (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(true)}
+              aria-label="Collapse sidebar"
+              title="Collapse sidebar"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                "text-slate-500 hover:text-slate-900",
+              )}
+            >
+              <PanelLeftClose className="size-4" />
+            </button>
+          ) : null}
+        </div>
+
+        {sidebarCollapsed ? (
+          <div className="flex justify-center border-b border-slate-200/60 py-2">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              aria-label="Expand sidebar"
+              title="Expand sidebar"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                "text-slate-500 hover:text-slate-900",
+              )}
+            >
+              <PanelLeftOpen className="size-4" />
+            </button>
+          </div>
+        ) : null}
+
+        <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
+          {PRIMARY_NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            const active = isRouteActive(pathname, item.href);
+
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                title={sidebarCollapsed ? item.label : undefined}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
+                  sidebarCollapsed && "justify-center px-2",
+                  active
+                    ? "bg-indigo-50 font-medium text-indigo-700"
+                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "size-4 shrink-0",
+                    active ? "text-indigo-600" : "text-slate-400",
+                  )}
+                />
+                {!sidebarCollapsed ? <span className="truncate">{item.label}</span> : null}
+              </Link>
+            );
+          })}
+        </nav>
+
+        <div className="space-y-2 border-t border-slate-200/80 p-3">
+          <BusinessIdentity business={business} collapsed={sidebarCollapsed} />
+
+          <form action={signOut} className="flex">
+            <SignOutSubmitButton
+              compact={sidebarCollapsed}
+              className={cn("w-full", !sidebarCollapsed && "justify-start px-3")}
+            />
+          </form>
+        </div>
+      </aside>
+
+      {/* Mobile slide-over navigation drawer */}
+      {mobileMenuOpen ? (
+        <div
+          className="fixed inset-0 z-50 flex md:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+        >
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            onClick={closeMobileMenu}
+            className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px]"
+          />
+
+          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-4">
+              <Link
+                href="/dashboard"
+                onClick={closeMobileMenu}
+                className="inline-flex items-center gap-2.5"
+              >
+                <span className="flex size-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                  <ReceiptIndianRupee className="size-4" />
+                </span>
+                <span className="text-base font-semibold tracking-tight text-slate-950">
+                  HisaabPro
+                </span>
+              </Link>
+
+              <button
+                type="button"
+                onClick={closeMobileMenu}
+                aria-label="Close menu"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "icon-sm" }),
+                  "text-slate-500",
+                )}
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+
+            <div className="p-3">
+              <Link
+                href="/invoices/new"
+                onClick={closeMobileMenu}
+                className={cn(
+                  buttonVariants({ size: "default" }),
+                  "w-full justify-center bg-indigo-600 text-white hover:bg-indigo-700",
+                )}
+              >
+                <Plus className="size-4" />
+                Create Invoice
+              </Link>
+            </div>
+
+            <nav aria-label="Mobile navigation links" className="flex-1 space-y-1 overflow-y-auto px-3 py-1">
+              {PRIMARY_NAV_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const active = isRouteActive(pathname, item.href);
+
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={closeMobileMenu}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
+                      active
+                        ? "bg-indigo-50 font-medium text-indigo-700"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "size-4 shrink-0",
+                        active ? "text-indigo-600" : "text-slate-400",
+                      )}
+                    />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </nav>
+
+            <div className="space-y-2 border-t border-slate-200/80 p-3">
+              <BusinessIdentity business={business} />
+              <form action={signOut}>
+                <SignOutSubmitButton className="w-full justify-start px-3" />
+              </form>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Main content area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setDrawerOpenedAtPath(pathname)}
+              aria-label="Open navigation menu"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "icon-sm" }),
+                "shrink-0 md:hidden",
+              )}
+            >
+              <Menu className="size-4" />
+            </button>
+
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-slate-900 sm:text-base">
+                {business.business_name}
+              </p>
+              <p className="hidden truncate text-xs text-slate-500 sm:block">
+                {business.gstin
+                  ? `GSTIN ${business.gstin} · INR (₹)`
+                  : `${business.state ? `${business.state} · ` : ""}INR (₹) Billing Workspace`}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              href="/invoices/new"
+              className={cn(
+                buttonVariants({ size: "sm" }),
+                "h-8 bg-indigo-600 px-3 text-white shadow-xs hover:bg-indigo-700",
+              )}
+            >
+              <Plus className="size-4" />
+              <span className="hidden sm:inline">Create Invoice</span>
+              <span className="sm:hidden">New</span>
+            </Link>
+
+            <form action={signOut} className="hidden sm:block">
+              <SignOutSubmitButton />
+            </form>
+          </div>
+        </header>
+
+        <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
+          <div className="mx-auto w-full max-w-7xl">{children}</div>
+        </main>
+      </div>
+
+      {/* Mobile bottom navigation bar */}
+      <nav
+        aria-label="Mobile bottom navigation"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden"
+      >
+        <div className="grid grid-cols-5 items-center px-1 py-1.5">
+          {MOBILE_BOTTOM_TABS.slice(0, 2).map((item) => {
+            const Icon = item.icon;
+            const active = isRouteActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium",
+                  active ? "text-indigo-600" : "text-slate-500",
+                )}
+              >
+                <Icon className="size-4" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+
+          <Link
+            href="/invoices/new"
+            className="flex flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-medium text-indigo-600"
+          >
+            <span className="flex size-8 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+              <Plus className="size-4" />
+            </span>
+            <span>Invoice</span>
+          </Link>
+
+          {MOBILE_BOTTOM_TABS.slice(2).map((item) => {
+            const Icon = item.icon;
+            const active = isRouteActive(pathname, item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium",
+                  active ? "text-indigo-600" : "text-slate-500",
+                )}
+              >
+                <Icon className="size-4" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}
