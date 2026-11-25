@@ -1,0 +1,205 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, IndianRupee } from "lucide-react";
+import { InvoiceDetailActions } from "@/components/invoices/invoice-detail-actions";
+import { InvoicePreview } from "@/components/invoices/invoice-preview";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { StatusBadge } from "@/components/ui/status-badge";
+import { formatINR } from "@/lib/format";
+import { getInvoiceDetail } from "@/lib/queries/invoices";
+import { requireBusiness } from "@/lib/workspace";
+
+function formatDateLabel(isoDate: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
+    return isoDate;
+  }
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(year, month - 1, day)));
+}
+
+export default async function InvoiceDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const business = await requireBusiness();
+  const { id } = await params;
+
+  const detail = await getInvoiceDetail(business.id, id);
+  if (!detail) {
+    notFound();
+  }
+
+  const { invoice, effective_status, items, customer, payments, settings } =
+    detail;
+  const isFinalized = invoice.status !== "draft";
+
+  const displayBusiness =
+    isFinalized && invoice.business_snapshot
+      ? invoice.business_snapshot
+      : business;
+  const displayCustomer =
+    isFinalized && invoice.customer_snapshot
+      ? invoice.customer_snapshot
+      : customer;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
+        <div className="flex items-center gap-3">
+          <Link
+            href="/invoices"
+            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            aria-label="Back to invoices"
+          >
+            <ArrowLeft className="size-4" />
+          </Link>
+          <div>
+            <div className="flex items-center gap-2.5">
+              <h1 className="font-mono text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+                {invoice.invoice_number ?? "Draft Invoice"}
+              </h1>
+              <StatusBadge status={effective_status} />
+            </div>
+            <p className="text-xs text-slate-500 sm:text-sm">
+              {displayCustomer
+                ? displayCustomer.business_name || displayCustomer.name
+                : "No customer selected"}{" "}
+              • Issued {formatDateLabel(invoice.invoice_date)}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Action Bar */}
+      <InvoiceDetailActions
+        invoiceId={invoice.id}
+        invoiceNumber={invoice.invoice_number}
+        status={effective_status}
+        amountPaidPaise={invoice.amount_paid_paise}
+        hasCustomer={Boolean(invoice.customer_id)}
+      />
+
+      {/* Main Layout: Document + Payment Summary */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12 xl:items-start">
+        <div className="xl:col-span-8">
+          <InvoicePreview
+            business={displayBusiness}
+            customer={displayCustomer}
+            invoiceNumber={invoice.invoice_number}
+            referenceNumber={invoice.reference_number}
+            invoiceDate={invoice.invoice_date}
+            dueDate={invoice.due_date}
+            status={effective_status}
+            taxType={invoice.tax_type}
+            items={items}
+            subtotalPaise={invoice.subtotal_paise}
+            taxPaise={invoice.tax_paise}
+            cgstPaise={invoice.cgst_paise}
+            sgstPaise={invoice.sgst_paise}
+            igstPaise={invoice.igst_paise}
+            discountPaise={invoice.discount_paise}
+            additionalChargesPaise={invoice.additional_charges_paise}
+            totalPaise={invoice.total_paise}
+            amountPaidPaise={invoice.amount_paid_paise}
+            outstandingPaise={invoice.outstanding_paise}
+            notes={invoice.notes}
+            terms={invoice.terms}
+            paymentInformation={
+              isFinalized && invoice.business_snapshot?.payment_information
+                ? invoice.business_snapshot.payment_information
+                : settings?.payment_information
+            }
+          />
+        </div>
+
+        <div className="space-y-4 xl:col-span-4 print:hidden">
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <IndianRupee className="size-4 text-indigo-600" />
+                Payment Summary
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex justify-between text-slate-600">
+                <span>Invoice Total</span>
+                <span className="font-semibold text-slate-900 tabular-nums">
+                  {formatINR(invoice.total_paise)}
+                </span>
+              </div>
+              <div className="flex justify-between text-emerald-700">
+                <span>Amount Paid</span>
+                <span className="font-semibold tabular-nums">
+                  {formatINR(invoice.amount_paid_paise)}
+                </span>
+              </div>
+              <div className="flex justify-between border-t border-slate-200 pt-2.5 text-base font-bold text-slate-900">
+                <span>Outstanding</span>
+                <span className="tabular-nums">
+                  {invoice.status === "draft" || invoice.status === "cancelled"
+                    ? "—"
+                    : formatINR(invoice.outstanding_paise)}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base">Recorded Payments</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {payments.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No payments recorded against this invoice yet.
+                </p>
+              ) : (
+                <ul className="divide-y divide-slate-100 text-xs">
+                  {payments.map((pmt) => (
+                    <li
+                      key={pmt.id}
+                      className="flex items-center justify-between py-2.5"
+                    >
+                      <div>
+                        <p className="font-medium text-slate-900 uppercase">
+                          {pmt.payment_method.replace("_", " ")}
+                          {pmt.status === "reversed" ? (
+                            <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                              Reversed
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="text-slate-500">
+                          {formatDateLabel(pmt.payment_date)}
+                          {pmt.transaction_reference
+                            ? ` • ${pmt.transaction_reference}`
+                            : ""}
+                        </p>
+                      </div>
+                      <span
+                        className={
+                          pmt.status === "reversed"
+                            ? "font-medium text-slate-400 line-through tabular-nums"
+                            : "font-semibold text-emerald-700 tabular-nums"
+                        }
+                      >
+                        {formatINR(pmt.amount_paise)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}

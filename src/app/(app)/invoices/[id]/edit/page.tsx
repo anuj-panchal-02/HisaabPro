@@ -1,0 +1,46 @@
+import { notFound, redirect } from "next/navigation";
+import { InvoiceBuilder } from "@/components/invoices/invoice-builder";
+import {
+  getInvoiceBuilderContext,
+  getInvoiceDetail,
+} from "@/lib/queries/invoices";
+import { requireBusiness } from "@/lib/workspace";
+
+export default async function EditInvoicePage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const business = await requireBusiness();
+  const { id } = await params;
+
+  const [detail, builderContext] = await Promise.all([
+    getInvoiceDetail(business.id, id),
+    getInvoiceBuilderContext(business.id),
+  ]);
+
+  if (!detail) {
+    notFound();
+  }
+
+  if (detail.invoice.status !== "draft") {
+    redirect(`/invoices/${id}`);
+  }
+
+  // Ensure an archived customer already linked to this draft remains selectable
+  const customers =
+    detail.customer &&
+    !builderContext.customers.some((c) => c.id === detail.customer?.id)
+      ? [detail.customer, ...builderContext.customers]
+      : builderContext.customers;
+
+  return (
+    <InvoiceBuilder
+      business={business}
+      customers={customers}
+      settings={builderContext.settings}
+      initialInvoice={detail.invoice}
+      initialItems={detail.items}
+    />
+  );
+}
