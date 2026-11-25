@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Phase 0 | Vision Refinement, Design Spec & Plan | Done | 100% |
 | Phase 1 | Project Foundation, Schema & Auth | Done | 4 / 4 tasks |
-| Phase 2 | Core Billing, Dashboard, Customers & PDF | Pending | 0 / 5 tasks |
+| Phase 2 | Core Billing, Dashboard, Customers & PDF | In Progress | 1 / 5 tasks |
 | Phase 3 | Payment Management | Pending | 0 / 1 task |
 | Phase 4 | WhatsApp Workflows & Public Share | Pending | 0 / 2 tasks |
 | Phase 5 | Reports, Settings, Verification & Docs | Pending | 0 / 3 tasks |
@@ -24,7 +24,7 @@
 - [x] **Task 4:** Business Onboarding (`/onboarding`) & Workspace Isolation (`requireBusiness`)
 
 ## Phase 2: Core Billing, Dashboard, Customers & PDF Engine
-- [ ] **Task 5:** Pure Paise & GST Calculation Engine + Status Derivation (TDD)
+- [x] **Task 5:** Pure Paise & GST Calculation Engine + Status Derivation (TDD)
 - [ ] **Task 6:** App Shell (Desktop Sidebar + Mobile Nav) & Dashboard with Real DB Metrics
 - [ ] **Task 7:** Customer Management (CRUD, Search, Archive & Detail Ledger)
 - [ ] **Task 8:** Split-Screen Invoice Builder, Finalization & Immutable Snapshots
@@ -50,3 +50,4 @@
 - **2026-11-26 (Task 2):** Added `supabase/migrations/20261126000001_initial_schema.sql` (7 tables, `invoices_with_effective_status` view with `security_invoker`, 4 atomic `SECURITY DEFINER` RPCs, `business-logos` storage bucket & policies, strict RLS) and `src/types/database.ts` (`typecheck` 0 errors, `lint` 0 errors).
 - **2026-11-26 (Task 3):** Implemented Supabase browser/server clients (`src/lib/supabase/client.ts`, `src/lib/supabase/server.ts`), route protection middleware (`src/middleware.ts`, `src/lib/auth/routes.ts`), auth Zod schemas & Server Actions (`src/lib/schemas/auth.ts`, `src/actions/auth.ts`), `/auth/callback` route handler, and SaaS auth pages (`/login`, `/register`, `/forgot-password`, `/reset-password`) (`typecheck` 0 errors, `lint` 0 errors, `vitest` 25/25 passed).
 - **2026-11-26 (Task 4):** Implemented workspace isolation (`getCurrentBusiness`, `requireBusiness` in `src/lib/workspace.ts`), onboarding validation & logo magic-byte verification (`src/lib/schemas/business.ts`), `completeOnboarding` Server Action (`src/actions/business.ts`), and `/onboarding` page (`src/app/onboarding/page.tsx`, `src/components/onboarding/onboarding-form.tsx`); also switched `src/types/database.ts` object definitions to `type` aliases with `Business` export for strict `@supabase/postgrest-js` type inference (`typecheck` 0 errors, `lint` 0 errors, `vitest` 44/44 passed).
+- **2026-11-26 (Task 5):** Implemented pure integer-paise GST calculation engine (`calculateLineItem`, `calculateInvoiceTotals` in `src/lib/billing/calculations.ts`) and IST effective status derivation (`getTodayIstDate`, `deriveEffectiveStatus` in `src/lib/billing/status.ts`) via strict TDD (`tests/lib/billing.test.ts`, 20/20 passed; full suite `vitest` 64/64 passed, `typecheck` 0 errors, `lint` 0 errors).
