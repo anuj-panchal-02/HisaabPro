@@ -33,6 +33,7 @@ import type { BillingInterval, PlanTier } from "@/types/database";
 
 export interface PricingCardsProps {
   isAuthenticated: boolean;
+  onboardingRequired?: boolean;
   effectiveTier: PlanTier;
   isWarningPastDue?: boolean;
   hasActiveOrPastDueSubscription?: boolean;
@@ -94,6 +95,7 @@ function formatInrAmount(amountInr: number): string {
  */
 export function PricingCards({
   isAuthenticated,
+  onboardingRequired = false,
   effectiveTier,
   isWarningPastDue = false,
   hasActiveOrPastDueSubscription = false,
@@ -109,8 +111,9 @@ export function PricingCards({
   >(null);
   const [portalRecommended, setPortalRecommended] = React.useState(false);
 
+  const hasWorkspace = isAuthenticated && !onboardingRequired;
   const isProOrSubscribed =
-    isAuthenticated &&
+    hasWorkspace &&
     (effectiveTier === "pro" ||
       hasActiveOrPastDueSubscription ||
       isWarningPastDue);
@@ -177,7 +180,7 @@ export function PricingCards({
         </div>
       ) : null}
 
-      {isAuthenticated && isWarningPastDue ? (
+      {hasWorkspace && isWarningPastDue ? (
         <div
           role="alert"
           className="mx-auto flex max-w-3xl flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:flex-row sm:items-center sm:justify-between"
@@ -269,7 +272,7 @@ export function PricingCards({
                 <CardTitle className="text-xl text-slate-950">
                   {freePlan.name}
                 </CardTitle>
-                {isAuthenticated && effectiveTier === "free" ? (
+                {hasWorkspace && effectiveTier === "free" ? (
                   <Badge variant="secondary">Current Plan</Badge>
                 ) : null}
               </div>
@@ -306,6 +309,17 @@ export function PricingCards({
                 )}
               >
                 Get Started Free
+                <ArrowRight className="size-4" />
+              </Link>
+            ) : onboardingRequired ? (
+              <Link
+                href="/onboarding?redirectTo=/pricing"
+                className={cn(
+                  buttonVariants({ variant: "outline", size: "lg" }),
+                  "w-full justify-center",
+                )}
+              >
+                Finish Setup
                 <ArrowRight className="size-4" />
               </Link>
             ) : effectiveTier === "free" ? (
@@ -360,7 +374,7 @@ export function PricingCards({
                 </div>
                 <p className="mt-1 text-xs text-slate-500">
                   {interval === "year"
-                    ? `₹416/mo equivalent — Save 2 months vs ${formatInrAmount(proPlan.monthlyPriceInr)}/mo`
+                    ? `${formatInrAmount(Math.round(proPlan.yearlyPriceInr / 12))}/mo equivalent — Save 2 months vs ${formatInrAmount(proPlan.monthlyPriceInr)}/mo`
                     : `Or ${formatInrAmount(proPlan.yearlyPriceInr)}/yr — Save 2 months on annual billing`}
                 </p>
               </div>
@@ -388,6 +402,17 @@ export function PricingCards({
                 )}
               >
                 Upgrade to Pro
+                <ArrowRight className="size-4" />
+              </Link>
+            ) : onboardingRequired ? (
+              <Link
+                href="/onboarding?redirectTo=/pricing"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "w-full justify-center bg-indigo-600 text-white hover:bg-indigo-700",
+                )}
+              >
+                Finish Setup to Upgrade
                 <ArrowRight className="size-4" />
               </Link>
             ) : showPortalCta ? (
@@ -432,7 +457,7 @@ export function PricingCards({
               </Button>
             )}
 
-            {isAuthenticated && !showPortalCta && hasStripeCustomer ? (
+            {hasWorkspace && !showPortalCta && hasStripeCustomer ? (
               <Button
                 type="button"
                 variant="ghost"

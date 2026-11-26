@@ -236,6 +236,37 @@ describe("PricingCards", () => {
 
     expect(html).toContain("Checkout was cancelled");
   });
+
+  it("links CTAs to /onboarding?redirectTo=/pricing for signed-in users without a workspace", () => {
+    const html = renderHtml(
+      <PricingCards
+        isAuthenticated={true}
+        onboardingRequired={true}
+        effectiveTier="free"
+      />,
+    );
+
+    expect(html).toContain('href="/onboarding?redirectTo=/pricing"');
+    expect(html).toContain("Finish Setup");
+    expect(html).toContain("Finish Setup to Upgrade");
+    expect(html).not.toContain('href="/register?redirectTo=/pricing"');
+    expect(html).not.toContain('href="/dashboard"');
+    expect(html).not.toContain("Upgrade to Pro</button>");
+    expect(html).not.toContain("Manage Billing in Stripe");
+  });
+
+  it("derives yearly monthly-equivalent pricing from PLANS.pro.yearlyPriceInr", () => {
+    const html = renderHtml(
+      <PricingCards
+        isAuthenticated={true}
+        effectiveTier="pro"
+        hasActiveOrPastDueSubscription={true}
+        currentBillingInterval="year"
+      />,
+    );
+
+    expect(html).toContain("₹416/mo equivalent");
+  });
 });
 
 describe("BillingSettingsTab", () => {
@@ -384,6 +415,42 @@ describe("SettingsTabs billing integration", () => {
     expect(html).toContain('aria-selected="true"');
     expect(html).toContain("Finalized invoices this IST month");
     expect(html).toContain("1 / 10");
+  });
+
+  it("activates the tab matching initialTab prop (profile vs billing)", () => {
+    const billing: BusinessBillingContext = {
+      subscription: null,
+      effectiveTier: "free",
+      isWarningPastDue: false,
+      finalizedInvoicesThisMonth: 1,
+      activeCustomersCount: 2,
+    };
+
+    const profileHtml = renderHtml(
+      <SettingsTabs
+        business={SAMPLE_BUSINESS}
+        settings={SAMPLE_SETTINGS}
+        userEmail="owner@sharma.in"
+        billingContext={billing}
+        initialTab="profile"
+      />,
+    );
+    expect(profileHtml).toMatch(
+      /aria-selected="true"[^>]*>.*?Business Profile/,
+    );
+    expect(profileHtml).not.toContain("Finalized invoices this IST month");
+
+    const billingHtml = renderHtml(
+      <SettingsTabs
+        business={SAMPLE_BUSINESS}
+        settings={SAMPLE_SETTINGS}
+        userEmail="owner@sharma.in"
+        billingContext={billing}
+        initialTab="billing"
+      />,
+    );
+    expect(billingHtml).toMatch(/aria-selected="true"[^>]*>.*?Billing/);
+    expect(billingHtml).toContain("Finalized invoices this IST month");
   });
 });
 

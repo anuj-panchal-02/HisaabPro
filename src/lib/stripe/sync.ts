@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { PRO_ENTITLED_STATUSES } from "@/lib/billing/entitlements";
 import { resolveIntervalFromPriceId } from "@/lib/stripe/client";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type {
@@ -91,10 +92,43 @@ export async function syncStripeSubscriptionRecord(
     : null;
 
   const status = normalizeSubscriptionStatus(sub.status);
+
+  // Guard against out-of-order/stale non-entitled webhooks (e.g. an old canceled subscription)
+  // overwriting a newer active/trialing/past_due subscription on the same workspace.
+  if (!PRO_ENTITLED_STATUSES.has(status)) {
+    const { data: existingRow, error: existingRowError } = await admin
+      .from("subscriptions")
+      .select("stripe_subscription_id, status")
+      .eq("business_id", businessId)
+      .maybeSingle();
+
+    if (existingRowError) {
+      throw new Error(
+        `Failed to inspect existing subscription for business ${businessId}: ${existingRowError.message}`
+      );
+    }
+
+    if (
+      existingRow?.stripe_subscription_id &&
+      existingRow.stripe_subscription_id !== sub.id &&
+      PRO_ENTITLED_STATUSES.has(existingRow.status)
+    ) {
+      console.info(
+        "Skipping stale non-entitled Stripe subscription sync to preserve active subscription",
+        {
+          businessId,
+          incomingSubscriptionId: sub.id,
+          incomingStatus: status,
+          existingSubscriptionId: existingRow.stripe_subscription_id,
+          existingStatus: existingRow.status,
+        }
+      );
+      return;
+    }
+  }
+
   const planTier: PlanTier =
-    billingInterval !== null &&
-    status !== "canceled" &&
-    status !== "incomplete_expired"
+    billingInterval !== null && PRO_ENTITLED_STATUSES.has(status)
       ? "pro"
       : "free";
 

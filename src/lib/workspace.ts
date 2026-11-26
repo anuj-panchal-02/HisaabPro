@@ -41,6 +41,20 @@ async function loadWorkspaceContext(): Promise<WorkspaceContext> {
 }
 
 /**
+ * Returns authentication status and the user's business workspace (if onboarded).
+ */
+export async function getWorkspaceStatus(): Promise<{
+  isAuthenticated: boolean;
+  business: Business | null;
+}> {
+  const { userId, business } = await loadWorkspaceContext();
+  return {
+    isAuthenticated: Boolean(userId),
+    business,
+  };
+}
+
+/**
  * Returns the authenticated user's business workspace, or `null` if unauthenticated
  * or onboarding has not been completed yet.
  */

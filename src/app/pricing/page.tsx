@@ -6,7 +6,7 @@ import { PricingCards } from "@/components/billing/pricing-cards";
 import { buttonVariants } from "@/components/ui/button";
 import { getBusinessBillingContext } from "@/lib/queries/billing";
 import { cn } from "@/lib/utils";
-import { getCurrentBusiness } from "@/lib/workspace";
+import { getWorkspaceStatus } from "@/lib/workspace";
 
 export const metadata: Metadata = {
   title: "Pricing | HisaabPro",
@@ -31,13 +31,15 @@ async function PricingContent({
 }: {
   searchParams: Promise<{ checkout?: string }>;
 }) {
-  const [business, resolved] = await Promise.all([
-    getCurrentBusiness(),
+  const [{ isAuthenticated, business }, resolved] = await Promise.all([
+    getWorkspaceStatus(),
     searchParams,
   ]);
   const checkoutCancelled = resolved.checkout === "cancelled";
 
   if (!business) {
+    const onboardingRequired = isAuthenticated;
+
     return (
       <>
         <header className="border-b border-slate-200/80 bg-white/90 backdrop-blur">
@@ -52,24 +54,38 @@ async function PricingContent({
             </Link>
 
             <nav aria-label="Pricing navigation" className="flex items-center gap-2.5">
-              <Link
-                href="/login"
-                className={cn(
-                  buttonVariants({ variant: "outline", size: "sm" }),
-                  "bg-white",
-                )}
-              >
-                Sign in
-              </Link>
-              <Link
-                href="/register?redirectTo=/pricing"
-                className={cn(
-                  buttonVariants({ size: "sm" }),
-                  "bg-indigo-600 text-white hover:bg-indigo-700",
-                )}
-              >
-                Get started free
-              </Link>
+              {onboardingRequired ? (
+                <Link
+                  href="/onboarding?redirectTo=/pricing"
+                  className={cn(
+                    buttonVariants({ size: "sm" }),
+                    "bg-indigo-600 text-white hover:bg-indigo-700",
+                  )}
+                >
+                  Finish setup
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "sm" }),
+                      "bg-white",
+                    )}
+                  >
+                    Sign in
+                  </Link>
+                  <Link
+                    href="/register?redirectTo=/pricing"
+                    className={cn(
+                      buttonVariants({ size: "sm" }),
+                      "bg-indigo-600 text-white hover:bg-indigo-700",
+                    )}
+                  >
+                    Get started free
+                  </Link>
+                </>
+              )}
             </nav>
           </div>
         </header>
@@ -89,7 +105,8 @@ async function PricingContent({
           </div>
 
           <PricingCards
-            isAuthenticated={false}
+            isAuthenticated={isAuthenticated}
+            onboardingRequired={onboardingRequired}
             effectiveTier="free"
             checkoutCancelled={checkoutCancelled}
           />

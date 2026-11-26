@@ -1366,13 +1366,18 @@ export function SettingsTabs({
   initialTab = "profile",
 }: SettingsTabsProps) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = React.useState<SettingsTabId>(initialTab);
+  const [tabOverride, setTabOverride] = React.useState<{
+    fromInitialTab: SettingsTabId;
+    tab: SettingsTabId;
+  } | null>(null);
+  const activeTab =
+    tabOverride && tabOverride.fromInitialTab === initialTab
+      ? tabOverride.tab
+      : initialTab;
 
   function handleTabChange(nextTab: SettingsTabId) {
-    setActiveTab(nextTab);
-    if (typeof window !== "undefined") {
-      window.history.replaceState(null, "", `/settings?tab=${nextTab}`);
-    }
+    setTabOverride({ fromInitialTab: initialTab, tab: nextTab });
+    router.replace(`/settings?tab=${nextTab}`, { scroll: false });
   }
 
   function handleSaved() {

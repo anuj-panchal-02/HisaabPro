@@ -229,8 +229,15 @@ describe("syncStripeSubscriptionRecord", () => {
   });
 
   it("downgrades plan_tier to free when subscription is canceled", async () => {
+    const maybeSingleMock = vi.fn().mockResolvedValue({
+      data: { stripe_subscription_id: "sub_test_123", status: "active" },
+      error: null,
+    });
+    const eqMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
+    const selectMock = vi.fn(() => ({ eq: eqMock }));
     const upsertMock = vi.fn().mockResolvedValue({ error: null });
     mockAdminFrom.mockReturnValue({
+      select: selectMock,
       upsert: upsertMock,
     });
 
@@ -252,6 +259,71 @@ describe("syncStripeSubscriptionRecord", () => {
       { onConflict: "business_id" }
     );
   });
+
+  it.each(["incomplete", "unpaid", "incomplete_expired"] as const)(
+    "persists plan_tier free when subscription status is %s",
+    async (nonEntitledStatus) => {
+      const maybeSingleMock = vi.fn().mockResolvedValue({
+        data: { stripe_subscription_id: "sub_test_123", status: "incomplete" },
+        error: null,
+      });
+      const eqMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
+      const selectMock = vi.fn(() => ({ eq: eqMock }));
+      const upsertMock = vi.fn().mockResolvedValue({ error: null });
+      mockAdminFrom.mockReturnValue({
+        select: selectMock,
+        upsert: upsertMock,
+      });
+
+      const sub = makeStripeSubscription({
+        status: nonEntitledStatus,
+      });
+
+      await syncStripeSubscriptionRecord(sub);
+
+      expect(upsertMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          business_id: "biz-1",
+          plan_tier: "free",
+          billing_interval: "month",
+          status: nonEntitledStatus,
+        }),
+        { onConflict: "business_id" }
+      );
+    }
+  );
+
+  it.each(["active", "trialing", "past_due"] as const)(
+    "does not overwrite an existing %s subscription when a stale different stripe_subscription_id arrives as non-entitled",
+    async (existingActiveStatus) => {
+      const maybeSingleMock = vi.fn().mockResolvedValue({
+        data: {
+          stripe_subscription_id: "sub_newer_active_999",
+          status: existingActiveStatus,
+        },
+        error: null,
+      });
+      const eqMock = vi.fn(() => ({ maybeSingle: maybeSingleMock }));
+      const selectMock = vi.fn(() => ({ eq: eqMock }));
+      const upsertMock = vi.fn().mockResolvedValue({ error: null });
+
+      mockAdminFrom.mockReturnValue({
+        select: selectMock,
+        upsert: upsertMock,
+      });
+
+      const staleSub = makeStripeSubscription({
+        id: "sub_old_canceled_111",
+        status: "canceled",
+      });
+
+      await syncStripeSubscriptionRecord(staleSub);
+
+      expect(selectMock).toHaveBeenCalledWith("stripe_subscription_id, status");
+      expect(eqMock).toHaveBeenCalledWith("business_id", "biz-1");
+      expect(upsertMock).not.toHaveBeenCalled();
+    }
+  );
 
   it("never grants pro when price ID does not match configured server price IDs", async () => {
     const upsertMock = vi.fn().mockResolvedValue({ error: null });

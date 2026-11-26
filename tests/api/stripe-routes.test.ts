@@ -5,6 +5,9 @@ import type Stripe from "stripe";
 const mockGetUser = vi.fn();
 const mockServerFrom = vi.fn();
 const mockAdminFrom = vi.fn();
+const mockCreateAdminClient = vi.fn(() => ({
+  from: mockAdminFrom,
+}));
 
 const mockCustomersCreate = vi.fn();
 const mockCheckoutSessionsCreate = vi.fn();
@@ -24,9 +27,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 vi.mock("@/lib/supabase/admin", () => ({
-  createAdminClient: vi.fn(() => ({
-    from: mockAdminFrom,
-  })),
+  createAdminClient: () => mockCreateAdminClient(),
 }));
 
 vi.mock("@/lib/stripe/client", () => ({
@@ -370,6 +371,39 @@ describe("POST /api/stripe/checkout", () => {
       }),
     );
   });
+
+  it("falls back to trimmed user email when business email is whitespace-only", async () => {
+    mockAuthenticatedBusiness(
+      {
+        id: "biz-1",
+        business_name: "Acme Traders",
+        email: "   ",
+      },
+      null,
+    );
+
+    const upsertMock = vi.fn().mockResolvedValue({ error: null });
+    mockAdminFrom.mockReturnValue({ upsert: upsertMock });
+    mockCustomersCreate.mockResolvedValue({ id: "cus_trimmed_123" });
+    mockCheckoutSessionsCreate.mockResolvedValue({
+      id: "cs_trimmed_123",
+      url: "https://checkout.stripe.com/c/pay/cs_trimmed_123",
+    });
+
+    const req = new NextRequest("http://localhost:3000/api/stripe/checkout", {
+      method: "POST",
+      body: JSON.stringify({ interval: "month" }),
+      headers: { "content-type": "application/json" },
+    });
+
+    const res = await checkoutPost(req);
+    expect(res.status).toBe(200);
+    expect(mockCustomersCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "owner@example.com",
+      }),
+    );
+  });
 });
 
 describe("POST /api/stripe/portal", () => {
@@ -461,11 +495,14 @@ describe("POST /api/webhooks/stripe", () => {
 
   function setupWebhookEventsTable(options: {
     insertError?: { code?: string; message?: string } | null;
+    deleteError?: { code?: string; message?: string } | null;
   } = {}) {
     const insertMock = vi.fn().mockResolvedValue({
       error: options.insertError ?? null,
     });
-    const deleteEqMock = vi.fn().mockResolvedValue({ error: null });
+    const deleteEqMock = vi.fn().mockResolvedValue({
+      error: options.deleteError ?? null,
+    });
     const deleteMock = vi.fn(() => ({ eq: deleteEqMock }));
 
     mockAdminFrom.mockImplementation((table: string) => {
@@ -697,6 +734,83 @@ describe("POST /api/webhooks/stripe", () => {
     const res = await webhookPost(req);
     expect(res.status).toBe(500);
     expect(deleteEqMock).toHaveBeenCalledWith("event_id", "evt_fail_1");
+  });
+
+  it("returns 500 JSON when createAdminClient throws due to missing configuration", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    mockWebhooksConstructEvent.mockReturnValue({
+      id: "evt_admin_cfg_fail",
+      type: "customer.subscription.updated",
+      data: { object: makeStripeSubscription() },
+    } as unknown as Stripe.Event);
+
+    mockCreateAdminClient.mockImplementationOnce(() => {
+      throw new Error("Missing SUPABASE_SERVICE_ROLE_KEY");
+    });
+
+    const req = new NextRequest("http://localhost:3000/api/webhooks/stripe", {
+      method: "POST",
+      body: "raw-admin-cfg-fail",
+      headers: { "stripe-signature": "t=123,v1=valid" },
+    });
+
+    const res = await webhookPost(req);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      error: "Webhook server configuration error.",
+    });
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "Stripe webhook Supabase admin configuration error",
+      expect.objectContaining({
+        eventId: "evt_admin_cfg_fail",
+      }),
+    );
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  it("logs cleanupError when webhook receipt rollback resolves with an error", async () => {
+    const consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => {});
+
+    const sub = makeStripeSubscription();
+    mockSyncStripeSubscriptionRecord.mockRejectedValue(
+      new Error("DB write failed"),
+    );
+
+    mockWebhooksConstructEvent.mockReturnValue({
+      id: "evt_rollback_err_1",
+      type: "customer.subscription.updated",
+      data: { object: sub },
+    } as unknown as Stripe.Event);
+
+    const { deleteEqMock } = setupWebhookEventsTable({
+      deleteError: { code: "42501", message: "permission denied" },
+    });
+
+    const req = new NextRequest("http://localhost:3000/api/webhooks/stripe", {
+      method: "POST",
+      body: "raw-rollback-err",
+      headers: { "stripe-signature": "t=123,v1=valid" },
+    });
+
+    const res = await webhookPost(req);
+    expect(res.status).toBe(500);
+    expect(deleteEqMock).toHaveBeenCalledWith("event_id", "evt_rollback_err_1");
+    expect(consoleErrorSpy).toHaveBeenCalledWith(
+      "Failed to roll back Stripe webhook receipt",
+      expect.objectContaining({
+        eventId: "evt_rollback_err_1",
+        code: "42501",
+        message: "permission denied",
+      }),
+    );
+
+    consoleErrorSpy.mockRestore();
   });
 
   it("returns 200 without syncing for unhandled event types", async () => {

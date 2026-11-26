@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
 
     if (!stripeCustomerId) {
       const customer = await stripe.customers.create({
-        email: business.email ?? user.email ?? undefined,
+        email: business.email?.trim() || user.email?.trim() || undefined,
         name: business.business_name,
         metadata: {
           business_id: business.id,
@@ -125,6 +125,12 @@ export async function POST(request: NextRequest) {
       );
 
       if (upsertError) {
+        console.error("Failed to persist billing customer profile", {
+          businessId: business.id,
+          stripeCustomerId,
+          code: upsertError.code,
+          message: upsertError.message,
+        });
         return NextResponse.json(
           { error: "Unable to persist billing customer profile" },
           { status: 500 },

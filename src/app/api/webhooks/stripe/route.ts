@@ -122,7 +122,24 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const admin = createAdminClient();
+  let admin: ReturnType<typeof createAdminClient>;
+  try {
+    admin = createAdminClient();
+  } catch (error) {
+    console.error("Stripe webhook Supabase admin configuration error", {
+      eventId: event.id,
+      eventType: event.type,
+      message:
+        error instanceof Error
+          ? error.message
+          : "Missing Supabase admin configuration",
+    });
+    return NextResponse.json(
+      { error: "Webhook server configuration error." },
+      { status: 500 },
+    );
+  }
+
   const { error: insertError } = await admin.from("stripe_webhook_events").insert({
     event_id: event.id,
     event_type: event.type,
@@ -158,10 +175,18 @@ export async function POST(request: NextRequest) {
     });
 
     try {
-      await admin
+      const { error: cleanupError } = await admin
         .from("stripe_webhook_events")
         .delete()
         .eq("event_id", event.id);
+
+      if (cleanupError) {
+        console.error("Failed to roll back Stripe webhook receipt", {
+          eventId: event.id,
+          code: cleanupError.code,
+          message: cleanupError.message,
+        });
+      }
     } catch (cleanupError) {
       console.error("Failed to roll back Stripe webhook receipt", {
         eventId: event.id,

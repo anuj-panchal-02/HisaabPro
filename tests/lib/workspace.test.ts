@@ -22,7 +22,11 @@ vi.mock("next/navigation", () => ({
   redirect: (path: string) => mockRedirect(path),
 }));
 
-import { getCurrentBusiness, requireBusiness } from "@/lib/workspace";
+import {
+  getCurrentBusiness,
+  getWorkspaceStatus,
+  requireBusiness,
+} from "@/lib/workspace";
 
 const SAMPLE_BUSINESS: Business = {
   id: "biz-1",
@@ -106,5 +110,23 @@ describe("workspace helpers", () => {
     const business = await requireBusiness();
     expect(business).toEqual(SAMPLE_BUSINESS);
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+
+  it("getWorkspaceStatus distinguishes unauthenticated vs authenticated-without-business", async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: null }, error: null });
+    expect(await getWorkspaceStatus()).toEqual({
+      isAuthenticated: false,
+      business: null,
+    });
+
+    mockGetUser.mockResolvedValueOnce({
+      data: { user: { id: "user-1" } },
+      error: null,
+    });
+    mockMaybeSingle.mockResolvedValueOnce({ data: null, error: null });
+    expect(await getWorkspaceStatus()).toEqual({
+      isAuthenticated: true,
+      business: null,
+    });
   });
 });

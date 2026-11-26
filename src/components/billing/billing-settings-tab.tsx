@@ -103,11 +103,7 @@ function UsageMeterRow({
           <div
             className={cn(
               "h-full rounded-full transition-all",
-              isOverLimit
-                ? "bg-amber-500"
-                : isAtLimit
-                  ? "bg-indigo-600"
-                  : "bg-indigo-600",
+              isOverLimit ? "bg-amber-500" : "bg-indigo-600",
             )}
             style={{ width: `${cappedPercent}%` }}
           />

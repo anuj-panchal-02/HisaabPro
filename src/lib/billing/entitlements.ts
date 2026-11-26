@@ -8,7 +8,7 @@ import type {
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 
-const PRO_ENTITLED_STATUSES: ReadonlySet<SubscriptionStatus> = new Set([
+export const PRO_ENTITLED_STATUSES: ReadonlySet<SubscriptionStatus> = new Set([
   "active",
   "trialing",
   "past_due",

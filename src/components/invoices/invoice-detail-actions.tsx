@@ -104,6 +104,7 @@ export function InvoiceDetailActions({
 
   const handleDuplicate = async () => {
     setErrorMessage(null);
+    setPlanLimitReached(false);
     setBusyAction("duplicate");
     try {
       const result = await duplicateInvoiceAction(invoiceId);
@@ -120,6 +121,7 @@ export function InvoiceDetailActions({
 
   const handleCancelInvoice = async () => {
     setErrorMessage(null);
+    setPlanLimitReached(false);
     setBusyAction("cancel");
     try {
       const result = await cancelInvoiceAction(invoiceId);
@@ -137,6 +139,7 @@ export function InvoiceDetailActions({
 
   const handleDeleteDraft = async () => {
     setErrorMessage(null);
+    setPlanLimitReached(false);
     setBusyAction("delete");
     try {
       const result = await deleteDraftInvoiceAction(invoiceId);
@@ -169,6 +172,7 @@ export function InvoiceDetailActions({
 
   const handleRegenerateShareLink = async () => {
     setErrorMessage(null);
+    setPlanLimitReached(false);
     setBusyAction("regenerate");
     try {
       const result = await regenerateShareTokenAction(invoiceId);
