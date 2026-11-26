@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { RegisterForm } from "@/components/auth/register-form";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export const metadata: Metadata = {
   title: "Create Account | HisaabPro",
@@ -11,7 +12,7 @@ export default function RegisterPage() {
   return (
     <Suspense
       fallback={
-        <div className="h-[440px] animate-pulse rounded-xl border border-slate-200/80 bg-white shadow-sm" />
+        <Skeleton className="h-[440px] rounded-xl border border-border bg-card shadow-xs" />
       }
     >
       <RegisterForm />

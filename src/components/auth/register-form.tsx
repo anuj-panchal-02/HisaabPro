@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { signUp } from "@/actions/auth";
 import { AuthAlert, PasswordInput } from "@/components/auth/auth-feedback";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -24,6 +24,7 @@ import {
   signUpSchema,
   type SignUpInput,
 } from "@/lib/schemas/auth";
+import { cn } from "@/lib/utils";
 
 export function RegisterForm() {
   const searchParams = useSearchParams();
@@ -75,9 +76,11 @@ export function RegisterForm() {
   }
 
   return (
-    <Card className="border-slate-200/80 shadow-sm">
+    <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl text-slate-950">Create your workspace</CardTitle>
+        <CardTitle className="text-xl text-foreground">
+          Create your workspace
+        </CardTitle>
         <CardDescription>
           Start sending GST-ready invoices on WhatsApp in under 5 minutes.
         </CardDescription>
@@ -88,7 +91,10 @@ export function RegisterForm() {
             <AuthAlert variant="success" message={successMessage} />
             <Link
               href={loginHref}
-              className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+              className={cn(
+                buttonVariants({ variant: "default", size: "lg" }),
+                "h-10 w-full justify-center shadow-xs",
+              )}
             >
               Go to sign in
             </Link>
@@ -105,6 +111,7 @@ export function RegisterForm() {
                 autoComplete="email"
                 placeholder="owner@business.in"
                 aria-invalid={Boolean(errors.email)}
+                className="h-10"
                 {...register("email")}
               />
               {errors.email ? (
@@ -119,6 +126,7 @@ export function RegisterForm() {
                 autoComplete="new-password"
                 placeholder="Minimum 8 characters"
                 aria-invalid={Boolean(errors.password)}
+                className="h-10"
                 {...register("password")}
               />
               {errors.password ? (
@@ -133,6 +141,7 @@ export function RegisterForm() {
                 autoComplete="new-password"
                 placeholder="Re-enter your password"
                 aria-invalid={Boolean(errors.confirmPassword)}
+                className="h-10"
                 {...register("confirmPassword")}
               />
               {errors.confirmPassword ? (
@@ -144,11 +153,11 @@ export function RegisterForm() {
               type="submit"
               size="lg"
               disabled={isSubmitting}
-              className="w-full bg-slate-900 text-white hover:bg-slate-800"
+              className="h-10 w-full cursor-pointer shadow-xs"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   Creating account...
                 </>
               ) : (
@@ -158,12 +167,12 @@ export function RegisterForm() {
           </form>
         )}
       </CardContent>
-      <CardFooter className="justify-center border-t border-slate-100 pt-5 text-sm text-muted-foreground">
+      <CardFooter className="justify-center border-t border-border/70 pt-5 text-sm text-muted-foreground">
         <span>
           Already have an account?{" "}
           <Link
             href={loginHref}
-            className="font-medium text-indigo-600 transition-colors hover:text-indigo-700 hover:underline"
+            className="font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
           >
             Sign in
           </Link>

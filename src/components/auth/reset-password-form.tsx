@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { updatePassword } from "@/actions/auth";
 import { AuthAlert, PasswordInput } from "@/components/auth/auth-feedback";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/schemas/auth";
+import { cn } from "@/lib/utils";
 
 export function ResetPasswordForm() {
   const [serverError, setServerError] = React.useState<string | null>(null);
@@ -53,9 +54,11 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <Card className="border-slate-200/80 shadow-sm">
+    <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl text-slate-950">Set a new password</CardTitle>
+        <CardTitle className="text-xl text-foreground">
+          Set a new password
+        </CardTitle>
         <CardDescription>
           Choose a strong password for your HisaabPro account.
         </CardDescription>
@@ -66,7 +69,10 @@ export function ResetPasswordForm() {
             <AuthAlert variant="success" message={successMessage} />
             <Link
               href="/dashboard"
-              className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
+              className={cn(
+                buttonVariants({ variant: "default", size: "lg" }),
+                "h-10 w-full justify-center shadow-xs",
+              )}
             >
               Continue to dashboard
             </Link>
@@ -82,6 +88,7 @@ export function ResetPasswordForm() {
                 autoComplete="new-password"
                 placeholder="Minimum 8 characters"
                 aria-invalid={Boolean(errors.password)}
+                className="h-10"
                 {...register("password")}
               />
               {errors.password ? (
@@ -96,6 +103,7 @@ export function ResetPasswordForm() {
                 autoComplete="new-password"
                 placeholder="Re-enter your new password"
                 aria-invalid={Boolean(errors.confirmPassword)}
+                className="h-10"
                 {...register("confirmPassword")}
               />
               {errors.confirmPassword ? (
@@ -107,11 +115,11 @@ export function ResetPasswordForm() {
               type="submit"
               size="lg"
               disabled={isSubmitting}
-              className="w-full bg-slate-900 text-white hover:bg-slate-800"
+              className="h-10 w-full cursor-pointer shadow-xs"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 className="size-4 animate-spin" />
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                   Updating password...
                 </>
               ) : (
@@ -121,12 +129,12 @@ export function ResetPasswordForm() {
           </form>
         )}
       </CardContent>
-      <CardFooter className="justify-center border-t border-slate-100 pt-5 text-sm text-muted-foreground">
+      <CardFooter className="justify-center border-t border-border/70 pt-5 text-sm text-muted-foreground">
         <span>
           Need a fresh reset link?{" "}
           <Link
             href="/forgot-password"
-            className="font-medium text-indigo-600 transition-colors hover:text-indigo-700 hover:underline"
+            className="font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
           >
             Request again
           </Link>

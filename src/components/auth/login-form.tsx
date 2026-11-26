@@ -19,11 +19,19 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signInSchema, type SignInInput } from "@/lib/schemas/auth";
+import {
+  sanitizeRedirectPath,
+  signInSchema,
+  type SignInInput,
+} from "@/lib/schemas/auth";
 
 export function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo");
+  const safeRedirectTo = sanitizeRedirectPath(redirectTo, "");
+  const registerHref = safeRedirectTo
+    ? `/register?redirectTo=${encodeURIComponent(safeRedirectTo)}`
+    : "/register";
   const callbackError = searchParams.get("error");
 
   const [serverError, setServerError] = React.useState<string | null>(
@@ -65,9 +73,9 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="border-slate-200/80 shadow-sm">
+    <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl text-slate-950">Welcome back</CardTitle>
+        <CardTitle className="text-xl text-foreground">Welcome back</CardTitle>
         <CardDescription>
           Sign in to manage your GST invoices, customers, and payments.
         </CardDescription>
@@ -84,6 +92,7 @@ export function LoginForm() {
               autoComplete="email"
               placeholder="you@company.in"
               aria-invalid={Boolean(errors.email)}
+              className="h-10"
               {...register("email")}
             />
             {errors.email ? (
@@ -96,7 +105,7 @@ export function LoginForm() {
               <Label htmlFor="login-password">Password</Label>
               <Link
                 href="/forgot-password"
-                className="text-xs font-medium text-indigo-600 transition-colors hover:text-indigo-700 hover:underline"
+                className="text-xs font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
               >
                 Forgot password?
               </Link>
@@ -106,6 +115,7 @@ export function LoginForm() {
               autoComplete="current-password"
               placeholder="Enter your password"
               aria-invalid={Boolean(errors.password)}
+              className="h-10"
               {...register("password")}
             />
             {errors.password ? (
@@ -117,11 +127,11 @@ export function LoginForm() {
             type="submit"
             size="lg"
             disabled={isSubmitting}
-            className="w-full bg-slate-900 text-white hover:bg-slate-800"
+            className="h-10 w-full cursor-pointer shadow-xs"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 Signing in...
               </>
             ) : (
@@ -130,12 +140,12 @@ export function LoginForm() {
           </Button>
         </form>
       </CardContent>
-      <CardFooter className="justify-center border-t border-slate-100 pt-5 text-sm text-muted-foreground">
+      <CardFooter className="justify-center border-t border-border/70 pt-5 text-sm text-muted-foreground">
         <span>
           New to HisaabPro?{" "}
           <Link
-            href="/register"
-            className="font-medium text-indigo-600 transition-colors hover:text-indigo-700 hover:underline"
+            href={registerHref}
+            className="font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
           >
             Create an account
           </Link>

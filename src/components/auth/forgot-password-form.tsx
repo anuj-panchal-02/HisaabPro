@@ -54,11 +54,14 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <Card className="border-slate-200/80 shadow-sm">
+    <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl text-slate-950">Reset your password</CardTitle>
+        <CardTitle className="text-xl text-foreground">
+          Reset your password
+        </CardTitle>
         <CardDescription>
-          Enter the email linked to your HisaabPro account and we&apos;ll send a reset link.
+          Enter the email linked to your HisaabPro account and we&apos;ll send a
+          reset link.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -74,6 +77,7 @@ export function ForgotPasswordForm() {
               autoComplete="email"
               placeholder="you@company.in"
               aria-invalid={Boolean(errors.email)}
+              className="h-10"
               {...register("email")}
             />
             {errors.email ? (
@@ -85,11 +89,11 @@ export function ForgotPasswordForm() {
             type="submit"
             size="lg"
             disabled={isSubmitting}
-            className="w-full bg-slate-900 text-white hover:bg-slate-800"
+            className="h-10 w-full cursor-pointer shadow-xs"
           >
             {isSubmitting ? (
               <>
-                <Loader2 className="size-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 Sending reset link...
               </>
             ) : (
@@ -98,12 +102,12 @@ export function ForgotPasswordForm() {
           </Button>
         </form>
       </CardContent>
-      <CardFooter className="justify-center border-t border-slate-100 pt-5 text-sm text-muted-foreground">
+      <CardFooter className="justify-center border-t border-border/70 pt-5 text-sm text-muted-foreground">
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 font-medium text-slate-700 transition-colors hover:text-slate-950"
+          className="inline-flex items-center gap-1.5 font-medium text-foreground/80 transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to sign in
         </Link>
       </CardFooter>

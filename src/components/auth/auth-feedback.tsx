@@ -26,9 +26,12 @@ export function AuthAlert({ variant, message }: AuthAlertProps) {
       )}
     >
       {isError ? (
-        <AlertCircle className="mt-0.5 size-4 shrink-0" />
+        <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
       ) : (
-        <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
+        <CheckCircle2
+          className="mt-0.5 size-4 shrink-0 text-emerald-600"
+          aria-hidden="true"
+        />
       )}
       <p className="leading-relaxed">{message}</p>
     </div>
@@ -56,9 +59,13 @@ export const PasswordInput = React.forwardRef<HTMLInputElement, PasswordInputPro
           type="button"
           onClick={() => setVisible((prev) => !prev)}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground transition-colors hover:text-foreground"
+          className="absolute inset-y-0 right-0 flex cursor-pointer items-center rounded-r-lg px-3 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
-          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          {visible ? (
+            <EyeOff className="size-4" aria-hidden="true" />
+          ) : (
+            <Eye className="size-4" aria-hidden="true" />
+          )}
         </button>
       </div>
     );
