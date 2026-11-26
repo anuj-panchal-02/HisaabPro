@@ -3,10 +3,13 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, IndianRupee } from "lucide-react";
 import { InvoiceDetailActions } from "@/components/invoices/invoice-detail-actions";
 import { InvoicePreview } from "@/components/invoices/invoice-preview";
+import { RecordPaymentDialog } from "@/components/payments/record-payment-dialog";
+import { ReversePaymentDialog } from "@/components/payments/reverse-payment-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatINR } from "@/lib/format";
 import { getInvoiceDetail } from "@/lib/queries/invoices";
+import { PAYMENT_METHOD_LABELS } from "@/lib/schemas/payment";
 import { requireBusiness } from "@/lib/workspace";
 
 function formatDateLabel(isoDate: string): string {
@@ -84,6 +87,15 @@ export default async function InvoiceDetailPage({
         status={effective_status}
         amountPaidPaise={invoice.amount_paid_paise}
         hasCustomer={Boolean(invoice.customer_id)}
+        recordPaymentSlot={
+          isFinalized && invoice.status !== "cancelled" ? (
+            <RecordPaymentDialog
+              invoiceId={invoice.id}
+              invoiceNumber={invoice.invoice_number}
+              outstandingPaise={invoice.outstanding_paise}
+            />
+          ) : undefined
+        }
       />
 
       {/* Main Layout: Document + Payment Summary */}
@@ -165,11 +177,11 @@ export default async function InvoiceDetailPage({
                   {payments.map((pmt) => (
                     <li
                       key={pmt.id}
-                      className="flex items-center justify-between py-2.5"
+                      className="flex items-start justify-between gap-3 py-2.5"
                     >
-                      <div>
-                        <p className="font-medium text-slate-900 uppercase">
-                          {pmt.payment_method.replace("_", " ")}
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-900">
+                          {PAYMENT_METHOD_LABELS[pmt.payment_method]}
                           {pmt.status === "reversed" ? (
                             <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
                               Reversed
@@ -182,16 +194,39 @@ export default async function InvoiceDetailPage({
                             ? ` • ${pmt.transaction_reference}`
                             : ""}
                         </p>
+                        {pmt.status === "reversed" && pmt.reversal_reason ? (
+                          <p
+                            title={pmt.reversal_reason}
+                            className="mt-0.5 truncate text-[11px] text-rose-600"
+                          >
+                            Reason: {pmt.reversal_reason}
+                          </p>
+                        ) : null}
                       </div>
-                      <span
-                        className={
-                          pmt.status === "reversed"
-                            ? "font-medium text-slate-400 line-through tabular-nums"
-                            : "font-semibold text-emerald-700 tabular-nums"
-                        }
-                      >
-                        {formatINR(pmt.amount_paise)}
-                      </span>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span
+                          className={
+                            pmt.status === "reversed"
+                              ? "font-medium text-slate-400 line-through tabular-nums"
+                              : "font-semibold text-emerald-700 tabular-nums"
+                          }
+                        >
+                          {formatINR(pmt.amount_paise)}
+                        </span>
+                        {pmt.status === "valid" ? (
+                          <ReversePaymentDialog
+                            showTrigger
+                            payment={{
+                              id: pmt.id,
+                              amount_paise: pmt.amount_paise,
+                              payment_method: pmt.payment_method,
+                              payment_date: pmt.payment_date,
+                              invoice_number: invoice.invoice_number,
+                              transaction_reference: pmt.transaction_reference,
+                            }}
+                          />
+                        ) : null}
+                      </div>
                     </li>
                   ))}
                 </ul>
