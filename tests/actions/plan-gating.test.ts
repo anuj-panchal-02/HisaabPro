@@ -37,6 +37,7 @@ import {
   archiveCustomer,
   createCustomer,
   restoreCustomer,
+  updateCustomer,
 } from "@/actions/customers";
 import {
   finalizeDraftByIdAction,
@@ -377,6 +378,43 @@ describe("server-side plan gating", () => {
 
       const result = await archiveCustomer(CUSTOMER_ID);
       expect(result.success).toBe(true);
+    });
+
+    it("allows updateCustomer when Free user has 20 active customers", async () => {
+      mockGetBusinessBillingContext.mockResolvedValue(
+        makeBillingContext("free", { activeCustomersCount: 20 }),
+      );
+      mockFrom.mockImplementation((table: string) => {
+        if (table === "customers") {
+          return {
+            update: () => ({
+              eq: () => ({
+                eq: () => ({
+                  select: () => ({
+                    maybeSingle: async () => ({
+                      data: {
+                        ...SAMPLE_CUSTOMER,
+                        phone: "9876500000",
+                      },
+                      error: null,
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      });
+
+      const result = await updateCustomer(CUSTOMER_ID, {
+        name: "Rajesh Sharma",
+        phone: "9876500000",
+      });
+
+      expect(result.success).toBe(true);
+      expect(result.code).toBeUndefined();
+      expect(mockGetBusinessBillingContext).not.toHaveBeenCalled();
     });
 
     it("allows createCustomer and restoreCustomer for Pro users beyond 20 active customers", async () => {

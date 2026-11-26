@@ -130,20 +130,6 @@ export async function updateCustomer(
     );
   }
 
-  const billing = await getBusinessBillingContext(business.id);
-  if (
-    !canCreateOrRestoreCustomer(
-      billing.effectiveTier,
-      billing.activeCustomersCount,
-    )
-  ) {
-    return {
-      success: false,
-      code: "PLAN_LIMIT_REACHED",
-      error: `Free plan limit reached (${FREE_LIMITS.MAX_ACTIVE_CUSTOMERS} active customers). Archive an existing customer or upgrade to Pro.`,
-    };
-  }
-
   const payload = normalizeCustomerPayload(parsed.data);
   const supabase = await createClient();
 
