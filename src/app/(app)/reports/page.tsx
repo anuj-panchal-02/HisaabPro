@@ -1,7 +1,9 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ReportsClient } from "@/components/reports/reports-client";
+import { canExportCsv } from "@/lib/billing/entitlements";
 import { getTodayIstDate } from "@/lib/billing/status";
+import { getBusinessBillingContext } from "@/lib/queries/billing";
 import {
   getReportsData,
   isDateRangePreset,
@@ -80,7 +82,10 @@ async function ReportsContent({
     range = resolveDateRange("this_month", todayIst);
   }
 
-  const data = await getReportsData(business.id, range, todayIst);
+  const [data, billing] = await Promise.all([
+    getReportsData(business.id, range, todayIst),
+    getBusinessBillingContext(business.id),
+  ]);
 
   return (
     <ReportsClient
@@ -89,6 +94,7 @@ async function ReportsContent({
       preset={activePreset}
       initialTab={initialTab}
       data={data}
+      canExport={canExportCsv(billing.effectiveTier)}
     />
   );
 }

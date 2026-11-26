@@ -1,10 +1,16 @@
 import { Suspense, type ReactNode } from "react";
 import { AppShell } from "@/components/layout/app-shell";
+import { getBusinessBillingContext } from "@/lib/queries/billing";
 import { requireBusiness } from "@/lib/workspace";
 
 async function AuthenticatedAppShell({ children }: { children: ReactNode }) {
   const business = await requireBusiness();
-  return <AppShell business={business}>{children}</AppShell>;
+  const billing = await getBusinessBillingContext(business.id);
+  return (
+    <AppShell business={business} planTier={billing.effectiveTier}>
+      {children}
+    </AppShell>
+  );
 }
 
 function AppShellFallback() {

@@ -1,11 +1,16 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, Loader2, UserPlus, X } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { createCustomer, updateCustomer } from "@/actions/customers";
+import {
+  notifyPlanLimitReached,
+  UpgradePlanLink,
+} from "@/components/billing/plan-limit-alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,8 +63,10 @@ export function CustomerFormDialog({
   customer,
   onSuccess,
 }: CustomerFormDialogProps) {
+  const router = useRouter();
   const isEditing = Boolean(customer);
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [planLimitReached, setPlanLimitReached] = React.useState(false);
 
   const {
     register,
@@ -82,6 +89,7 @@ export function CustomerFormDialog({
     if (!isSubmitting) {
       if (!nextOpen) {
         setServerError(null);
+        setPlanLimitReached(false);
       }
       onOpenChange(nextOpen);
     }
@@ -89,6 +97,7 @@ export function CustomerFormDialog({
 
   async function onSubmit(values: CustomerInput) {
     setServerError(null);
+    setPlanLimitReached(false);
 
     try {
       const result = customer
@@ -107,11 +116,20 @@ export function CustomerFormDialog({
             }
           }
         }
-        setServerError(result.error ?? "Unable to save customer. Please try again.");
+        const message = result.error ?? "Unable to save customer. Please try again.";
+        setServerError(message);
+        if (result.code === "PLAN_LIMIT_REACHED") {
+          setPlanLimitReached(true);
+          notifyPlanLimitReached(message, () => {
+            onOpenChange(false);
+            router.push("/pricing");
+          });
+        }
         return;
       }
 
       setServerError(null);
+      setPlanLimitReached(false);
       onOpenChange(false);
       onSuccess?.(result.customer);
     } catch {
@@ -163,10 +181,15 @@ export function CustomerFormDialog({
               {serverError ? (
                 <div
                   role="alert"
-                  className="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-sm text-destructive"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/30 bg-destructive/5 px-3.5 py-2.5 text-sm text-destructive"
                 >
-                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                  <p>{serverError}</p>
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                    <p>{serverError}</p>
+                  </div>
+                  {planLimitReached ? (
+                    <UpgradePlanLink onClick={() => onOpenChange(false)} />
+                  ) : null}
                 </div>
               ) : null}
 

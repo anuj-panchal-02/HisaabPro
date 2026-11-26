@@ -19,6 +19,10 @@ import {
 } from "lucide-react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { finalizeInvoiceAction, saveDraftInvoice } from "@/actions/invoices";
+import {
+  notifyPlanLimitReached,
+  UpgradePlanLink,
+} from "@/components/billing/plan-limit-alert";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import {
   InvoicePreview,
@@ -256,6 +260,7 @@ export function InvoiceBuilder({
   const [customerDialogOpen, setCustomerDialogOpen] = React.useState(false);
   const [mobileTab, setMobileTab] = React.useState<"edit" | "preview">("edit");
   const [serverError, setServerError] = React.useState<string | null>(null);
+  const [planLimitReached, setPlanLimitReached] = React.useState(false);
   const [savedMessage, setSavedMessage] = React.useState<string | null>(null);
   const [submittingMode, setSubmittingMode] = React.useState<
     "draft" | "finalize" | null
@@ -316,6 +321,7 @@ export function InvoiceBuilder({
 
   const onSaveDraft = handleSubmit(async (data) => {
     setServerError(null);
+    setPlanLimitReached(false);
     setSavedMessage(null);
     setSubmittingMode("draft");
 
@@ -338,6 +344,7 @@ export function InvoiceBuilder({
 
   const onFinalize = handleSubmit(async (data) => {
     setServerError(null);
+    setPlanLimitReached(false);
     setSavedMessage(null);
 
     if (!data.customer_id) {
@@ -349,7 +356,12 @@ export function InvoiceBuilder({
     try {
       const result = await finalizeInvoiceAction(data, initialInvoice?.id);
       if (!result.success || !result.invoiceId) {
-        setServerError(result.error ?? "Unable to finalize invoice.");
+        const message = result.error ?? "Unable to finalize invoice.";
+        setServerError(message);
+        if (result.code === "PLAN_LIMIT_REACHED") {
+          setPlanLimitReached(true);
+          notifyPlanLimitReached(message, () => router.push("/pricing"));
+        }
         return;
       }
 
@@ -416,10 +428,13 @@ export function InvoiceBuilder({
       {serverError ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
         >
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <span>{serverError}</span>
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>{serverError}</span>
+          </div>
+          {planLimitReached ? <UpgradePlanLink /> : null}
         </div>
       ) : null}
 

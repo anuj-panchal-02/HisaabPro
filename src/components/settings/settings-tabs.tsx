@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Building2,
+  CreditCard,
   FileText,
   ImagePlus,
   Landmark,
@@ -27,6 +28,7 @@ import {
   type BusinessActionResult,
 } from "@/actions/business";
 import { AuthAlert, PasswordInput } from "@/components/auth/auth-feedback";
+import { BillingSettingsTab } from "@/components/billing/billing-settings-tab";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -37,6 +39,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { BusinessBillingContext } from "@/lib/queries/billing";
 import type { ResolvedBusinessSettings } from "@/lib/queries/settings";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/schemas/auth";
 import {
@@ -62,6 +65,7 @@ export type SettingsTabId =
   | "invoice"
   | "tax"
   | "payment"
+  | "billing"
   | "account";
 
 const SETTINGS_TABS: ReadonlyArray<{
@@ -73,6 +77,7 @@ const SETTINGS_TABS: ReadonlyArray<{
   { id: "invoice", label: "Invoice Preferences", icon: FileText },
   { id: "tax", label: "Tax Settings", icon: Percent },
   { id: "payment", label: "Payment Information", icon: Landmark },
+  { id: "billing", label: "Billing", icon: CreditCard },
   { id: "account", label: "Account Settings", icon: ShieldCheck },
 ];
 
@@ -100,8 +105,18 @@ export interface SettingsTabsProps {
   business: Business;
   settings: ResolvedBusinessSettings;
   userEmail: string | null;
+  billingContext?: BusinessBillingContext;
+  checkoutStatus?: string | null;
   initialTab?: SettingsTabId;
 }
+
+const FALLBACK_BILLING_CONTEXT: BusinessBillingContext = {
+  subscription: null,
+  effectiveTier: "free",
+  isWarningPastDue: false,
+  finalizedInvoicesThisMonth: 0,
+  activeCustomersCount: 0,
+};
 
 function applyServerFieldErrors<TField extends string>(
   fieldErrors: Record<string, string[]> | undefined,
@@ -1346,6 +1361,8 @@ export function SettingsTabs({
   business,
   settings,
   userEmail,
+  billingContext = FALLBACK_BILLING_CONTEXT,
+  checkoutStatus = null,
   initialTab = "profile",
 }: SettingsTabsProps) {
   const router = useRouter();
@@ -1370,11 +1387,11 @@ export function SettingsTabs({
         </h1>
         <p className="text-sm text-slate-500">
           Configure your business profile, invoice defaults, GST rates, payment
-          details, and account security.
+          details, billing plan, and account security.
         </p>
       </div>
 
-      {/* 5-Tab Bar */}
+      {/* 6-Tab Bar */}
       <div
         role="tablist"
         aria-label="Settings sections"
@@ -1420,6 +1437,12 @@ export function SettingsTabs({
         ) : null}
         {activeTab === "payment" ? (
           <PaymentInformationTab settings={settings} onSaved={handleSaved} />
+        ) : null}
+        {activeTab === "billing" ? (
+          <BillingSettingsTab
+            billing={billingContext}
+            checkoutStatus={checkoutStatus}
+          />
         ) : null}
         {activeTab === "account" ? (
           <AccountSettingsTab userEmail={userEmail} />

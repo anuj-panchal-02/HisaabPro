@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  AlertCircle,
   Archive,
   Building2,
   Eye,
@@ -16,6 +17,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { UpgradePlanLink } from "@/components/billing/plan-limit-alert";
 import { CustomerArchiveDialog } from "@/components/customers/customer-archive-dialog";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -41,6 +43,7 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
   const [createOpen, setCreateOpen] = React.useState(false);
   const [editingCustomer, setEditingCustomer] = React.useState<Customer | null>(null);
   const [archiveTarget, setArchiveTarget] = React.useState<Customer | null>(null);
+  const [planLimitMessage, setPlanLimitMessage] = React.useState<string | null>(null);
 
   const activeCount = React.useMemo(
     () => customers.filter((customer) => customer.archived_at === null).length,
@@ -64,6 +67,7 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
   }, [customers, statusFilter, searchQuery]);
 
   function handleMutationSuccess() {
+    setPlanLimitMessage(null);
     router.refresh();
   }
 
@@ -89,6 +93,29 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
           Add Customer
         </Button>
       </div>
+
+      {planLimitMessage ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+        >
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>{planLimitMessage}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <UpgradePlanLink />
+            <button
+              type="button"
+              onClick={() => setPlanLimitMessage(null)}
+              aria-label="Dismiss notice"
+              className="rounded p-1 text-rose-500 hover:bg-rose-100 hover:text-rose-700"
+            >
+              <X className="size-3.5" />
+            </button>
+          </div>
+        </div>
+      ) : null}
 
       {customers.length === 0 ? (
         <EmptyState
@@ -498,6 +525,7 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
         customer={archiveTarget}
         onClose={() => setArchiveTarget(null)}
         onSuccess={handleMutationSuccess}
+        onPlanLimitReached={(message) => setPlanLimitMessage(message)}
       />
     </div>
   );

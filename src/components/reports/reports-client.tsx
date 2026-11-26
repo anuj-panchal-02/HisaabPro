@@ -10,11 +10,13 @@ import {
   Clock,
   Download,
   FileText,
+  Lock,
   ReceiptIndianRupee,
   TrendingUp,
   Users,
   Wallet,
 } from "lucide-react";
+import { toast } from "sonner";
 import { RevenueChart } from "@/components/dashboard/revenue-chart";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -108,6 +110,7 @@ export interface ReportsClientProps {
   preset: DateRangePreset;
   initialTab: ReportType;
   data: ReportsData;
+  canExport?: boolean;
 }
 
 export function ReportsClient({
@@ -115,6 +118,7 @@ export function ReportsClient({
   preset,
   initialTab,
   data,
+  canExport = false,
 }: ReportsClientProps) {
   const router = useRouter();
   const [activeTab, setActiveTab] = React.useState<ReportType>(initialTab);
@@ -200,17 +204,34 @@ export function ReportsClient({
           </p>
         </div>
 
-        <a
-          href={exportHref}
-          download
-          className={cn(
-            buttonVariants({ variant: "outline", size: "sm" }),
-            "self-start bg-white sm:self-auto",
-          )}
-        >
-          <Download className="size-4" />
-          Export {activeTabLabel} CSV
-        </a>
+        {canExport ? (
+          <a
+            href={exportHref}
+            download
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "self-start bg-white sm:self-auto",
+            )}
+          >
+            <Download className="size-4" />
+            Export {activeTabLabel} CSV
+          </a>
+        ) : (
+          <Link
+            href="/pricing"
+            title="Upgrade to Pro to export CSV reports"
+            onClick={() =>
+              toast.info("CSV report exports are available on the Pro plan.")
+            }
+            className={cn(
+              buttonVariants({ variant: "outline", size: "sm" }),
+              "self-start border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 sm:self-auto",
+            )}
+          >
+            <Lock className="size-3.5" />
+            Pro · Export CSV
+          </Link>
+        )}
       </div>
 
       {/* Date Range Preset Bar */}

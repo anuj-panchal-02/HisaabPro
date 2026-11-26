@@ -27,6 +27,10 @@ import {
   finalizeDraftByIdAction,
   regenerateShareTokenAction,
 } from "@/actions/invoices";
+import {
+  notifyPlanLimitReached,
+  UpgradePlanLink,
+} from "@/components/billing/plan-limit-alert";
 import { Button } from "@/components/ui/button";
 import type { EffectiveInvoiceStatus } from "@/types/database";
 
@@ -58,6 +62,7 @@ export function InvoiceDetailActions({
   const router = useRouter();
   const [busyAction, setBusyAction] = React.useState<string | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [planLimitReached, setPlanLimitReached] = React.useState(false);
   const [copiedLink, setCopiedLink] = React.useState(false);
   const [tokenOverride, setTokenOverride] = React.useState<{
     fromProp: string | null;
@@ -78,11 +83,17 @@ export function InvoiceDetailActions({
 
   const handleFinalize = async () => {
     setErrorMessage(null);
+    setPlanLimitReached(false);
     setBusyAction("finalize");
     try {
       const result = await finalizeDraftByIdAction(invoiceId);
       if (!result.success) {
-        setErrorMessage(result.error ?? "Unable to finalize invoice.");
+        const message = result.error ?? "Unable to finalize invoice.";
+        setErrorMessage(message);
+        if (result.code === "PLAN_LIMIT_REACHED") {
+          setPlanLimitReached(true);
+          notifyPlanLimitReached(message, () => router.push("/pricing"));
+        }
         return;
       }
       router.refresh();
@@ -461,10 +472,13 @@ export function InvoiceDetailActions({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
         >
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
-          <span>{errorMessage}</span>
+          <div className="flex items-start gap-2.5">
+            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <span>{errorMessage}</span>
+          </div>
+          {planLimitReached ? <UpgradePlanLink /> : null}
         </div>
       ) : null}
     </div>

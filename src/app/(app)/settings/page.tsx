@@ -4,6 +4,7 @@ import {
   SettingsTabs,
   type SettingsTabId,
 } from "@/components/settings/settings-tabs";
+import { getBusinessBillingContext } from "@/lib/queries/billing";
 import {
   getAuthenticatedUserEmail,
   getBusinessSettings,
@@ -13,7 +14,7 @@ import { requireBusiness } from "@/lib/workspace";
 export const metadata: Metadata = {
   title: "Settings | HisaabPro",
   description:
-    "Manage business profile, invoice defaults, GST preferences, payment details, and account security.",
+    "Manage business profile, invoice defaults, GST preferences, payment details, billing, and account security.",
 };
 
 const VALID_TABS = new Set<SettingsTabId>([
@@ -21,6 +22,7 @@ const VALID_TABS = new Set<SettingsTabId>([
   "invoice",
   "tax",
   "payment",
+  "billing",
   "account",
 ]);
 
@@ -47,12 +49,13 @@ function SettingsSkeleton() {
 async function SettingsContent({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; checkout?: string }>;
 }) {
   const business = await requireBusiness();
-  const [settings, userEmail, resolved] = await Promise.all([
+  const [settings, userEmail, billingContext, resolved] = await Promise.all([
     getBusinessSettings(business.id),
     getAuthenticatedUserEmail(),
+    getBusinessBillingContext(business.id),
     searchParams,
   ]);
 
@@ -61,6 +64,8 @@ async function SettingsContent({
       business={business}
       settings={settings}
       userEmail={userEmail}
+      billingContext={billingContext}
+      checkoutStatus={resolved.checkout ?? null}
       initialTab={resolveSettingsTab(resolved.tab)}
     />
   );
@@ -69,7 +74,7 @@ async function SettingsContent({
 export default function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; checkout?: string }>;
 }) {
   return (
     <Suspense fallback={<SettingsSkeleton />}>

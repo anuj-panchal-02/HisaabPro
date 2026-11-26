@@ -1,9 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { Dialog } from "@base-ui/react/dialog";
 import { AlertCircle, Archive, Loader2, RotateCcw, X } from "lucide-react";
 import { archiveCustomer, restoreCustomer } from "@/actions/customers";
+import {
+  notifyPlanLimitReached,
+  UpgradePlanLink,
+} from "@/components/billing/plan-limit-alert";
 import { Button } from "@/components/ui/button";
 import type { Customer } from "@/types/database";
 
@@ -11,6 +16,7 @@ export interface CustomerArchiveDialogProps {
   customer: Pick<Customer, "id" | "name" | "business_name" | "archived_at"> | null;
   onClose: () => void;
   onSuccess: (customer: Customer) => void;
+  onPlanLimitReached?: (message: string) => void;
 }
 
 /**
@@ -21,14 +27,18 @@ export function CustomerArchiveDialog({
   customer,
   onClose,
   onSuccess,
+  onPlanLimitReached,
 }: CustomerArchiveDialogProps) {
+  const router = useRouter();
   const [isPending, setIsPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const [planLimitReached, setPlanLimitReached] = React.useState(false);
 
   const isArchived = Boolean(customer?.archived_at);
 
   function handleClose() {
     setError(null);
+    setPlanLimitReached(false);
     onClose();
   }
 
@@ -36,6 +46,7 @@ export function CustomerArchiveDialog({
     if (!customer) return;
     setIsPending(true);
     setError(null);
+    setPlanLimitReached(false);
 
     try {
       const result = isArchived
@@ -43,10 +54,18 @@ export function CustomerArchiveDialog({
         : await archiveCustomer(customer.id);
 
       if (!result.success || !result.customer) {
-        setError(
+        const message =
           result.error ??
-            `Unable to ${isArchived ? "restore" : "archive"} customer. Please try again.`,
-        );
+          `Unable to ${isArchived ? "restore" : "archive"} customer. Please try again.`;
+        setError(message);
+        if (result.code === "PLAN_LIMIT_REACHED") {
+          setPlanLimitReached(true);
+          onPlanLimitReached?.(message);
+          notifyPlanLimitReached(message, () => {
+            handleClose();
+            router.push("/pricing");
+          });
+        }
         return;
       }
 
@@ -119,10 +138,15 @@ export function CustomerArchiveDialog({
           {error ? (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
+              className="mt-4 flex flex-wrap items-center justify-between gap-2.5 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs text-destructive"
             >
-              <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
-              <p>{error}</p>
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                <p>{error}</p>
+              </div>
+              {planLimitReached ? (
+                <UpgradePlanLink onClick={handleClose} />
+              ) : null}
             </div>
           ) : null}
 
