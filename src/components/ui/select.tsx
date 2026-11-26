@@ -2,14 +2,23 @@ import * as React from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+export interface SelectProps extends React.ComponentProps<"select"> {
+  wrapperClassName?: string;
+}
+
 /**
  * Styled native `<select>` control matching `Input` focus and invalid ring tokens.
  */
-function Select({ className, children, ...props }: React.ComponentProps<"select">) {
+function Select({
+  className,
+  wrapperClassName,
+  children,
+  ...props
+}: SelectProps) {
   return (
     <div
       data-slot="select-wrapper"
-      className="relative flex w-full items-center"
+      className={cn("relative flex w-full items-center", wrapperClassName)}
     >
       <select
         data-slot="select"

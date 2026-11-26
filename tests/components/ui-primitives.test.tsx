@@ -62,17 +62,24 @@ describe("UI primitives", () => {
   });
 
   describe("Select", () => {
-    it("renders a styled select with options and invalid state", () => {
+    it("renders a styled select with options, wrapper sizing, and invalid state", () => {
       const html = renderToStaticMarkup(
-        <Select defaultValue="inr" aria-invalid="true" className="w-40">
+        <Select
+          defaultValue="inr"
+          aria-invalid="true"
+          wrapperClassName="w-40"
+          className="h-8 text-xs"
+        >
           <option value="inr">INR</option>
           <option value="usd">USD</option>
         </Select>,
       );
+      expect(html).toContain('data-slot="select-wrapper"');
+      expect(html).toContain("w-40");
       expect(html).toContain("<select");
       expect(html).toContain('data-slot="select"');
       expect(html).toContain('aria-invalid="true"');
-      expect(html).toContain("w-40");
+      expect(html).toContain("h-8 text-xs");
       expect(html).toContain("<option");
       expect(html).toContain("INR");
     });
