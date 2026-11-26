@@ -10,6 +10,35 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPortal,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableEmpty,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
 
 describe("UI primitives", () => {
   describe("Badge", () => {
@@ -130,6 +159,144 @@ describe("UI primitives", () => {
 
       expect(html).toContain('data-slot="tooltip-trigger"');
       expect(html).toContain("Help");
+    });
+  });
+
+  describe("Dialog", () => {
+    it("exports all Dialog primitives and renders via SSR without throwing", () => {
+      expect(Dialog).toBeDefined();
+      expect(DialogTrigger).toBeDefined();
+      expect(DialogPortal).toBeDefined();
+      expect(DialogBackdrop).toBeDefined();
+      expect(DialogContent).toBeDefined();
+      expect(DialogHeader).toBeDefined();
+      expect(DialogFooter).toBeDefined();
+      expect(DialogTitle).toBeDefined();
+      expect(DialogDescription).toBeDefined();
+      expect(DialogClose).toBeDefined();
+
+      const triggerHtml = renderToStaticMarkup(
+        <Dialog>
+          <DialogTrigger>New Client</DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create client</DialogTitle>
+              <DialogDescription>Add billing and GSTIN details.</DialogDescription>
+            </DialogHeader>
+            <DialogFooter>
+              <DialogClose>Cancel</DialogClose>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>,
+      );
+
+      expect(triggerHtml).toContain('data-slot="dialog-trigger"');
+      expect(triggerHtml).toContain("New Client");
+
+      const layoutHtml = renderToStaticMarkup(
+        <div>
+          <DialogHeader className="custom-header">Header</DialogHeader>
+          <DialogFooter className="custom-footer">Footer</DialogFooter>
+        </div>,
+      );
+
+      expect(layoutHtml).toContain('data-slot="dialog-header"');
+      expect(layoutHtml).toContain("custom-header");
+      expect(layoutHtml).toContain('data-slot="dialog-footer"');
+      expect(layoutHtml).toContain("custom-footer");
+    });
+  });
+
+  describe("DropdownMenu", () => {
+    it("exports all DropdownMenu primitives and renders via SSR without throwing", () => {
+      expect(DropdownMenu).toBeDefined();
+      expect(DropdownMenuTrigger).toBeDefined();
+      expect(DropdownMenuContent).toBeDefined();
+      expect(DropdownMenuItem).toBeDefined();
+      expect(DropdownMenuSeparator).toBeDefined();
+      expect(DropdownMenuLabel).toBeDefined();
+
+      const html = renderToStaticMarkup(
+        <DropdownMenu>
+          <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuLabel>Invoice</DropdownMenuLabel>
+            <DropdownMenuItem>Edit</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+
+      expect(html).toContain('data-slot="dropdown-menu-trigger"');
+      expect(html).toContain("Actions");
+    });
+  });
+
+  describe("DataTable", () => {
+    it("renders responsive overflow container, column headers, and rows", () => {
+      expect(DataTable).toBeDefined();
+      expect(DataTableHeader).toBeDefined();
+      expect(DataTableBody).toBeDefined();
+      expect(DataTableRow).toBeDefined();
+      expect(DataTableHead).toBeDefined();
+      expect(DataTableCell).toBeDefined();
+      expect(DataTableEmpty).toBeDefined();
+
+      const html = renderToStaticMarkup(
+        <DataTable containerClassName="shadow-xs">
+          <DataTableHeader>
+            <DataTableRow>
+              <DataTableHead>Invoice #</DataTableHead>
+              <DataTableHead>Client</DataTableHead>
+              <DataTableHead className="text-right">Amount</DataTableHead>
+            </DataTableRow>
+          </DataTableHeader>
+          <DataTableBody>
+            <DataTableRow>
+              <DataTableCell>INV-001</DataTableCell>
+              <DataTableCell>Acme Pvt Ltd</DataTableCell>
+              <DataTableCell className="text-right tabular-nums">₹12,500</DataTableCell>
+            </DataTableRow>
+          </DataTableBody>
+        </DataTable>,
+      );
+
+      expect(html).toContain('data-slot="data-table-container"');
+      expect(html).toContain("overflow-x-auto");
+      expect(html).toContain("shadow-xs");
+      expect(html).toContain("<table");
+      expect(html).toContain('data-slot="data-table"');
+      expect(html).toContain('data-slot="data-table-header"');
+      expect(html).toContain('data-slot="data-table-head"');
+      expect(html).toContain("Invoice #");
+      expect(html).toContain('data-slot="data-table-body"');
+      expect(html).toContain('data-slot="data-table-row"');
+      expect(html).toContain('data-slot="data-table-cell"');
+      expect(html).toContain("INV-001");
+      expect(html).toContain("Acme Pvt Ltd");
+    });
+
+    it("renders the empty-state slot inside table body", () => {
+      const html = renderToStaticMarkup(
+        <DataTable>
+          <DataTableHeader>
+            <DataTableRow>
+              <DataTableHead>Invoice #</DataTableHead>
+              <DataTableHead>Client</DataTableHead>
+              <DataTableHead>Status</DataTableHead>
+            </DataTableRow>
+          </DataTableHeader>
+          <DataTableBody>
+            <DataTableEmpty colSpan={3}>No invoices recorded yet.</DataTableEmpty>
+          </DataTableBody>
+        </DataTable>,
+      );
+
+      expect(html).toContain('data-slot="data-table-empty-row"');
+      expect(html).toContain('data-slot="data-table-empty"');
+      expect(html).toContain('colSpan="3"');
+      expect(html).toContain("No invoices recorded yet.");
     });
   });
 });
