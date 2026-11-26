@@ -1,20 +1,34 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { normalizeIndianPhone } from "@/lib/format";
 import {
+  businessProfileSchema,
   DEFAULT_INVOICE_PREFIX,
+  invoicePreferencesSchema,
   LOCKED_CURRENCY,
   onboardingSchema,
+  paymentInformationSchema,
+  taxPreferencesSchema,
   validateLogoUpload,
+  type InvoicePreferencesInput,
+  type PaymentInformationInput,
+  type TaxPreferencesInput,
 } from "@/lib/schemas/business";
 import { createClient } from "@/lib/supabase/server";
+import { requireBusiness } from "@/lib/workspace";
+import type { PaymentInformation, TaxType } from "@/types/database";
 
 export interface BusinessActionResult {
   success: boolean;
   error?: string;
+  message?: string;
   fieldErrors?: Record<string, string[]>;
+  logoUrl?: string | null;
 }
+
+const LOGO_EXTENSIONS = ["png", "jpg", "webp"] as const;
 
 function getFormString(formData: FormData, key: string): string {
   const value = formData.get(key);
@@ -35,6 +49,60 @@ function buildFieldErrorResult(
     success: false,
     error: Object.values(cleaned)[0]?.[0] ?? fallbackMessage,
     fieldErrors: cleaned,
+  };
+}
+
+function revalidateSettingsPaths(): void {
+  revalidatePath("/settings");
+  revalidatePath("/dashboard");
+  revalidatePath("/invoices");
+}
+
+type ServerSupabaseClient = Awaited<ReturnType<typeof createClient>>;
+
+async function uploadBusinessLogo(
+  supabase: ServerSupabaseClient,
+  ownerId: string,
+  logoFile: File,
+): Promise<
+  | { ok: true; logoUrl: string; storagePath: string; ext: "png" | "jpg" | "webp" }
+  | { ok: false; result: BusinessActionResult }
+> {
+  const logoResult = await validateLogoUpload(logoFile);
+  if (!logoResult.ok) {
+    return {
+      ok: false,
+      result: buildFieldErrorResult({ logo: [logoResult.error] }, logoResult.error),
+    };
+  }
+
+  const storagePath = `${ownerId}/logo.${logoResult.ext}`;
+  const { error: uploadError } = await supabase.storage
+    .from("business-logos")
+    .upload(storagePath, logoResult.buffer, {
+      contentType: logoResult.mimeType,
+      upsert: true,
+    });
+
+  if (uploadError) {
+    return {
+      ok: false,
+      result: {
+        success: false,
+        error: "Could not upload your business logo. Please try again.",
+      },
+    };
+  }
+
+  const { data: publicUrlData } = supabase.storage
+    .from("business-logos")
+    .getPublicUrl(storagePath);
+
+  return {
+    ok: true,
+    logoUrl: publicUrlData.publicUrl,
+    storagePath,
+    ext: logoResult.ext,
   };
 }
 
@@ -106,31 +174,12 @@ export async function completeOnboarding(
   const logoEntry = formData.get("logo");
 
   if (logoEntry instanceof File && (logoEntry.size > 0 || logoEntry.name.trim().length > 0)) {
-    const logoResult = await validateLogoUpload(logoEntry);
-    if (!logoResult.ok) {
-      return buildFieldErrorResult({ logo: [logoResult.error] }, logoResult.error);
+    const uploadResult = await uploadBusinessLogo(supabase, user.id, logoEntry);
+    if (!uploadResult.ok) {
+      return uploadResult.result;
     }
-
-    const storagePath = `${user.id}/logo.${logoResult.ext}`;
-    const { error: uploadError } = await supabase.storage
-      .from("business-logos")
-      .upload(storagePath, logoResult.buffer, {
-        contentType: logoResult.mimeType,
-        upsert: true,
-      });
-
-    if (uploadError) {
-      return {
-        success: false,
-        error: "Could not upload your business logo. Please try again.",
-      };
-    }
-
-    uploadedLogoPath = storagePath;
-    const { data: publicUrlData } = supabase.storage
-      .from("business-logos")
-      .getPublicUrl(storagePath);
-    logoUrl = publicUrlData.publicUrl;
+    logoUrl = uploadResult.logoUrl;
+    uploadedLogoPath = uploadResult.storagePath;
   }
 
   const normalizedEmail = parsed.data.email || null;
@@ -206,4 +255,324 @@ export async function completeOnboarding(
   }
 
   redirect("/dashboard");
+}
+
+
+/**
+ * Updates the authenticated workspace's business profile and optionally uploads/replaces its logo.
+ */
+export async function updateBusinessProfileAction(
+  formData: FormData,
+): Promise<BusinessActionResult> {
+  const business = await requireBusiness();
+
+  const rawCurrency = formData.get("currency");
+  const parsed = businessProfileSchema.safeParse({
+    business_name: getFormString(formData, "business_name"),
+    owner_name: getFormString(formData, "owner_name"),
+    phone: getFormString(formData, "phone"),
+    state: getFormString(formData, "state"),
+    email: getFormString(formData, "email"),
+    address: getFormString(formData, "address"),
+    pincode: getFormString(formData, "pincode"),
+    gstin: getFormString(formData, "gstin"),
+    currency:
+      typeof rawCurrency === "string" && rawCurrency !== ""
+        ? rawCurrency
+        : LOCKED_CURRENCY,
+  });
+
+  if (!parsed.success) {
+    return buildFieldErrorResult(
+      parsed.error.flatten().fieldErrors,
+      "Please review the highlighted business profile fields and try again.",
+    );
+  }
+
+  const normalizedPhone = normalizeIndianPhone(parsed.data.phone);
+  if (!normalizedPhone) {
+    return buildFieldErrorResult(
+      { phone: ["Enter a valid 10-digit Indian phone number (or international with +)"] },
+      "Enter a valid phone number.",
+    );
+  }
+
+  const supabase = await createClient();
+  let nextLogoUrl = business.logo_url;
+  let uploadedLogoPath: string | null = null;
+  let uploadedExt: "png" | "jpg" | "webp" | null = null;
+
+  const logoEntry = formData.get("logo");
+  if (logoEntry instanceof File && (logoEntry.size > 0 || logoEntry.name.trim().length > 0)) {
+    const uploadResult = await uploadBusinessLogo(supabase, business.owner_id, logoEntry);
+    if (!uploadResult.ok) {
+      return uploadResult.result;
+    }
+    nextLogoUrl = uploadResult.logoUrl;
+    uploadedLogoPath = uploadResult.storagePath;
+    uploadedExt = uploadResult.ext;
+  }
+
+  const { error: updateError } = await supabase
+    .from("businesses")
+    .update({
+      business_name: parsed.data.business_name,
+      owner_name: parsed.data.owner_name,
+      email: parsed.data.email || null,
+      phone: normalizedPhone,
+      address: parsed.data.address || null,
+      state: parsed.data.state,
+      pincode: parsed.data.pincode || null,
+      gstin: parsed.data.gstin ? parsed.data.gstin.toUpperCase() : null,
+      logo_url: nextLogoUrl,
+      currency: LOCKED_CURRENCY,
+    })
+    .eq("id", business.id)
+    .eq("owner_id", business.owner_id);
+
+  if (updateError) {
+    if (uploadedLogoPath && !business.logo_url) {
+      await supabase.storage.from("business-logos").remove([uploadedLogoPath]);
+    }
+    return {
+      success: false,
+      error: "Unable to save business profile changes. Please try again.",
+    };
+  }
+
+  if (uploadedExt) {
+    const stalePaths = LOGO_EXTENSIONS.filter((ext) => ext !== uploadedExt).map(
+      (ext) => `${business.owner_id}/logo.${ext}`,
+    );
+    if (stalePaths.length > 0) {
+      await supabase.storage.from("business-logos").remove(stalePaths);
+    }
+  }
+
+  revalidateSettingsPaths();
+  return {
+    success: true,
+    message: "Business profile updated.",
+    logoUrl: nextLogoUrl,
+  };
+}
+
+/**
+ * Removes the current workspace's logo from Storage and clears `businesses.logo_url`.
+ */
+export async function removeBusinessLogoAction(): Promise<BusinessActionResult> {
+  const business = await requireBusiness();
+  const supabase = await createClient();
+
+  const { error: updateError } = await supabase
+    .from("businesses")
+    .update({ logo_url: null })
+    .eq("id", business.id)
+    .eq("owner_id", business.owner_id);
+
+  if (updateError) {
+    return {
+      success: false,
+      error: "Unable to remove your business logo. Please try again.",
+    };
+  }
+
+  const candidatePaths = LOGO_EXTENSIONS.map(
+    (ext) => `${business.owner_id}/logo.${ext}`,
+  );
+  await supabase.storage.from("business-logos").remove(candidatePaths);
+
+  revalidateSettingsPaths();
+  return {
+    success: true,
+    message: "Business logo removed.",
+    logoUrl: null,
+  };
+}
+
+/**
+ * Updates invoice numbering prefix/sequence and default invoice due days, notes, and terms.
+ */
+export async function updateInvoicePreferencesAction(
+  input: InvoicePreferencesInput,
+): Promise<BusinessActionResult> {
+  const business = await requireBusiness();
+
+  const parsed = invoicePreferencesSchema.safeParse(input);
+  if (!parsed.success) {
+    return buildFieldErrorResult(
+      parsed.error.flatten().fieldErrors,
+      "Please review the highlighted invoice preferences and try again.",
+    );
+  }
+
+  if (
+    parsed.data.next_invoice_seq !== undefined &&
+    parsed.data.next_invoice_seq < business.next_invoice_seq
+  ) {
+    return buildFieldErrorResult(
+      {
+        next_invoice_seq: [
+          `Next invoice sequence must be at least ${business.next_invoice_seq} to avoid duplicate invoice numbers.`,
+        ],
+      },
+      "Next invoice sequence cannot be lower than the current counter.",
+    );
+  }
+
+  const supabase = await createClient();
+  const businessUpdates: { invoice_prefix: string; next_invoice_seq?: number } = {
+    invoice_prefix: parsed.data.invoice_prefix,
+  };
+  if (parsed.data.next_invoice_seq !== undefined) {
+    businessUpdates.next_invoice_seq = parsed.data.next_invoice_seq;
+  }
+
+  const { error: businessUpdateError } = await supabase
+    .from("businesses")
+    .update(businessUpdates)
+    .eq("id", business.id)
+    .eq("owner_id", business.owner_id);
+
+  if (businessUpdateError) {
+    return {
+      success: false,
+      error: "Unable to update invoice numbering settings. Please try again.",
+    };
+  }
+
+  const { error: settingsUpsertError } = await supabase
+    .from("business_settings")
+    .upsert(
+      {
+        business_id: business.id,
+        invoice_preferences: {
+          default_due_days: parsed.data.default_due_days,
+          default_notes: parsed.data.default_notes ?? "",
+          default_terms: parsed.data.default_terms ?? "",
+        },
+      },
+      { onConflict: "business_id" },
+    );
+
+  if (settingsUpsertError) {
+    return {
+      success: false,
+      error: "Unable to save invoice preferences. Please try again.",
+    };
+  }
+
+  revalidateSettingsPaths();
+  return {
+    success: true,
+    message: "Invoice preferences updated.",
+  };
+}
+
+/**
+ * Updates default GST enablement, tax type (`none` | `cgst_sgst` | `igst`), and rate (bps).
+ */
+export async function updateTaxSettingsAction(
+  input: TaxPreferencesInput,
+): Promise<BusinessActionResult> {
+  const business = await requireBusiness();
+
+  const parsed = taxPreferencesSchema.safeParse(input);
+  if (!parsed.success) {
+    return buildFieldErrorResult(
+      parsed.error.flatten().fieldErrors,
+      "Please review the highlighted tax settings and try again.",
+    );
+  }
+
+  const normalizedTaxType: TaxType = parsed.data.gst_enabled
+    ? parsed.data.default_tax_type
+    : "none";
+  const normalizedRateBps = parsed.data.gst_enabled
+    ? parsed.data.default_tax_rate_bps
+    : 0;
+
+  const supabase = await createClient();
+  const { error: settingsUpsertError } = await supabase
+    .from("business_settings")
+    .upsert(
+      {
+        business_id: business.id,
+        tax_preferences: {
+          gst_enabled: parsed.data.gst_enabled,
+          default_tax_type: normalizedTaxType,
+          default_tax_rate_bps: normalizedRateBps,
+        },
+      },
+      { onConflict: "business_id" },
+    );
+
+  if (settingsUpsertError) {
+    return {
+      success: false,
+      error: "Unable to save tax settings. Please try again.",
+    };
+  }
+
+  revalidateSettingsPaths();
+  return {
+    success: true,
+    message: "Tax settings updated.",
+  };
+}
+
+/**
+ * Updates UPI and bank payment instructions displayed on invoices, PDFs, and public links.
+ */
+export async function updatePaymentInfoAction(
+  input: PaymentInformationInput,
+): Promise<BusinessActionResult> {
+  const business = await requireBusiness();
+
+  const parsed = paymentInformationSchema.safeParse(input);
+  if (!parsed.success) {
+    return buildFieldErrorResult(
+      parsed.error.flatten().fieldErrors,
+      "Please review the highlighted payment details and try again.",
+    );
+  }
+
+  const paymentInformation: PaymentInformation = {};
+  if (parsed.data.upi_id) paymentInformation.upi_id = parsed.data.upi_id;
+  if (parsed.data.upi_name) paymentInformation.upi_name = parsed.data.upi_name;
+  if (parsed.data.bank_name) paymentInformation.bank_name = parsed.data.bank_name;
+  if (parsed.data.account_holder) {
+    paymentInformation.account_holder = parsed.data.account_holder;
+  }
+  if (parsed.data.account_number) {
+    paymentInformation.account_number = parsed.data.account_number;
+  }
+  if (parsed.data.ifsc_code) {
+    paymentInformation.ifsc_code = parsed.data.ifsc_code.toUpperCase();
+  }
+  if (parsed.data.branch) paymentInformation.branch = parsed.data.branch;
+
+  const supabase = await createClient();
+  const { error: settingsUpsertError } = await supabase
+    .from("business_settings")
+    .upsert(
+      {
+        business_id: business.id,
+        payment_information: paymentInformation,
+      },
+      { onConflict: "business_id" },
+    );
+
+  if (settingsUpsertError) {
+    return {
+      success: false,
+      error: "Unable to save payment information. Please try again.",
+    };
+  }
+
+  revalidateSettingsPaths();
+  return {
+    success: true,
+    message: "Payment information updated.",
+  };
 }

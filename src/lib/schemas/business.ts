@@ -62,8 +62,14 @@ export const INDIAN_STATE_SET = new Set<string>(INDIAN_STATES);
 export const PINCODE_REGEX = /^[1-9][0-9]{5}$/;
 export const GSTIN_REGEX = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
 const INVOICE_PREFIX_REGEX = /^[A-Za-z0-9/_-]+$/;
+export const UPI_ID_REGEX = /^[a-zA-Z0-9._-]{2,}@[a-zA-Z0-9.-]{2,}$/;
+export const IFSC_REGEX = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+export const BANK_ACCOUNT_REGEX = /^[A-Za-z0-9]{6,34}$/;
 
-export const onboardingSchema = z.object({
+export const ALLOWED_GST_RATE_BPS = [0, 500, 1200, 1800, 2800] as const;
+const ALLOWED_GST_RATE_SET = new Set<number>(ALLOWED_GST_RATE_BPS);
+
+export const businessProfileSchema = z.object({
   business_name: z
     .string()
     .trim()
@@ -119,6 +125,14 @@ export const onboardingSchema = z.object({
       "Enter a valid 15-character GSTIN (e.g. 27AABCU9603R1ZM)",
     )
     .optional(),
+  currency: z
+    .literal(LOCKED_CURRENCY, {
+      error: "Currency is locked to INR",
+    })
+    .optional(),
+});
+
+export const onboardingSchema = businessProfileSchema.extend({
   invoice_prefix: z
     .string()
     .trim()
@@ -128,14 +142,106 @@ export const onboardingSchema = z.object({
       "Prefix can only contain letters, numbers, hyphens, underscores, or slashes",
     )
     .optional(),
-  currency: z
-    .literal(LOCKED_CURRENCY, {
-      error: "Currency is locked to INR",
-    })
+});
+
+export const invoicePreferencesSchema = z.object({
+  invoice_prefix: z
+    .string()
+    .trim()
+    .min(1, "Invoice prefix is required")
+    .max(20, "Invoice prefix must be 20 characters or fewer")
+    .refine(
+      (val) => INVOICE_PREFIX_REGEX.test(val),
+      "Prefix can only contain letters, numbers, hyphens, underscores, or slashes",
+    ),
+  next_invoice_seq: z
+    .number({ error: "Next invoice sequence must be a whole number" })
+    .int("Next invoice sequence must be a whole number")
+    .min(1, "Next invoice sequence must be at least 1")
+    .max(999_999_999, "Next invoice sequence is too large")
+    .optional(),
+  default_due_days: z
+    .number({ error: "Default due days must be a whole number" })
+    .int("Default due days must be a whole number")
+    .min(1, "Default due days must be between 1 and 365")
+    .max(365, "Default due days must be between 1 and 365"),
+  default_notes: z
+    .string()
+    .trim()
+    .max(1000, "Default notes must be 1000 characters or fewer")
+    .optional(),
+  default_terms: z
+    .string()
+    .trim()
+    .max(1000, "Default terms must be 1000 characters or fewer")
     .optional(),
 });
 
+export const taxPreferencesSchema = z.object({
+  gst_enabled: z.boolean(),
+  default_tax_type: z.enum(["none", "cgst_sgst", "igst"]),
+  default_tax_rate_bps: z
+    .number({ error: "Default GST rate must be selected" })
+    .int("Default GST rate must be an integer")
+    .refine(
+      (val) => ALLOWED_GST_RATE_SET.has(val),
+      "Default GST rate must be 0%, 5%, 12%, 18%, or 28%",
+    ),
+});
+
+export const paymentInformationSchema = z.object({
+  upi_id: z
+    .string()
+    .trim()
+    .max(100, "UPI ID must be 100 characters or fewer")
+    .refine(
+      (val) => val === "" || UPI_ID_REGEX.test(val),
+      "Enter a valid UPI ID (e.g. business@upi)",
+    )
+    .optional(),
+  upi_name: z
+    .string()
+    .trim()
+    .max(120, "UPI display name must be 120 characters or fewer")
+    .optional(),
+  bank_name: z
+    .string()
+    .trim()
+    .max(120, "Bank name must be 120 characters or fewer")
+    .optional(),
+  account_holder: z
+    .string()
+    .trim()
+    .max(120, "Account holder name must be 120 characters or fewer")
+    .optional(),
+  account_number: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || BANK_ACCOUNT_REGEX.test(val),
+      "Account number must be 6 to 34 letters or digits",
+    )
+    .optional(),
+  ifsc_code: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || IFSC_REGEX.test(val.toUpperCase()),
+      "Enter a valid 11-character IFSC code (e.g. HDFC0001234)",
+    )
+    .optional(),
+  branch: z
+    .string()
+    .trim()
+    .max(120, "Branch name must be 120 characters or fewer")
+    .optional(),
+});
+
+export type BusinessProfileInput = z.infer<typeof businessProfileSchema>;
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
+export type InvoicePreferencesInput = z.infer<typeof invoicePreferencesSchema>;
+export type TaxPreferencesInput = z.infer<typeof taxPreferencesSchema>;
+export type PaymentInformationInput = z.infer<typeof paymentInformationSchema>;
 
 export function isAllowedLogoMimeType(mimeType: string): mimeType is LogoMimeType {
   return (ALLOWED_LOGO_MIME_TYPES as readonly string[]).includes(mimeType);

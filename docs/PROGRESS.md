@@ -13,7 +13,7 @@
 | Phase 2 | Core Billing, Dashboard, Customers & PDF | Done | 5 / 5 tasks |
 | Phase 3 | Payment Management | Done | 1 / 1 task |
 | Phase 4 | WhatsApp Workflows & Public Share | Done | 2 / 2 tasks |
-| Phase 5 | Reports, Settings, Verification & Docs | In Progress | 1 / 3 tasks |
+| Phase 5 | Reports, Settings, Verification & Docs | In Progress | 2 / 3 tasks |
 
 ---
 
@@ -39,7 +39,7 @@
 
 ## Phase 5: Reports, Settings, Verification & Docs
 - [x] **Task 13:** Reports (Revenue, Invoice, Customer), Date Presets & CSV Export
-- [ ] **Task 14:** Settings Subsections (Business, Invoice, Tax, Payment Info, Account)
+- [x] **Task 14:** Settings Subsections (Business, Invoice, Tax, Payment Info, Account)
 - [ ] **Task 15:** Full Verification (`vitest`, `typecheck`, `lint`, `build`) & `README.md`
 
 ---
@@ -60,3 +60,5 @@
 - **2026-11-26 (Task 12):** Implemented WhatsApp Click-to-Chat message/URL builders (`buildInvoiceShareMessage`, `buildReminderMessage` across `gentle`/`due_today`/`overdue`/`final_notice`, `buildWhatsAppUrl` in `src/lib/whatsapp/templates.ts`), `logReminderInitiatedAction` (`src/actions/reminders.ts`) recording only `status = 'initiated'`, updated `getInvoiceDetail` (`src/lib/queries/invoices.ts`) to load `reminder_logs` ordered by `initiated_at` desc, built `WhatsAppActions` (`src/components/invoices/whatsapp-actions.tsx`) with Share & Reminder dialogs, live message editor, clipboard/native-share fallbacks, and share-link copy/regeneration, and wired `whatsappShareSlot` + Reminder History card into `src/app/(app)/invoices/[id]/page.tsx` (`tests/lib/whatsapp.test.ts` 7/7, `tests/actions/reminders.test.ts` 7/7; full suite `vitest` 157/157 passed, `typecheck` 0 errors, `lint` 0 errors).
 
 - **2026-11-26 (Task 13):** Implemented RFC-4180 formula-safe CSV utilities (`escapeCsvCell`, `buildCsv` in `src/lib/csv.ts`), IST date-preset resolver & Revenue/Invoice/Customer report engine (`resolveDateRange`, `computeReportsData`, `getReportsData`, `buildReportCsv` in `src/lib/queries/reports.ts`), authenticated CSV export route (`GET /api/reports/export`), and `<Suspense>`-wrapped `/reports` UI (`src/app/(app)/reports/page.tsx`, `src/components/reports/reports-client.tsx`) (`tests/lib/csv.test.ts` 7/7, `tests/lib/reports.test.ts` 13/13; full suite `vitest` 177/177 passed, `typecheck` 0 errors, `lint` 0 errors).
+
+- **2026-11-26 (Task 14):** Expanded `src/lib/schemas/business.ts` (`businessProfileSchema`, `invoicePreferencesSchema`, `taxPreferencesSchema`, `paymentInformationSchema`) and `src/actions/business.ts` (`updateBusinessProfileAction`, `removeBusinessLogoAction`, `updateInvoicePreferencesAction`, `updateTaxSettingsAction`, `updatePaymentInfoAction`), added `src/lib/queries/settings.ts` (`getBusinessSettings`, `getAuthenticatedUserEmail`), and built the 5-tab `/settings` UI (`src/components/settings/settings-tabs.tsx`, `src/app/(app)/settings/page.tsx`) wrapped in `<Suspense>` (`tests/actions/settings.test.ts` 14/14; full suite `vitest` 191/191 passed, `typecheck` 0 errors, `lint` 0 errors).
