@@ -2,6 +2,7 @@ import { deriveEffectiveStatus, getTodayIstDate } from "@/lib/billing/status";
 import { buildCsv } from "@/lib/csv";
 import { paiseToRupeesInput } from "@/lib/format";
 import type { MonthlyRevenuePoint } from "@/lib/queries/dashboard";
+import { fetchAllPaged } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import type {
   CustomerSnapshot,
@@ -279,6 +280,8 @@ export function resolveDateRange(
   return { from: customFrom, to: customTo };
 }
 
+const MAX_MONTH_BUCKETS = 120;
+
 function buildMonthBuckets(range: DateRange): MonthlyRevenuePoint[] {
   const [startYear, startMonth] = range.from.slice(0, 7).split("-").map(Number);
   const [endYear, endMonth] = range.to.slice(0, 7).split("-").map(Number);
@@ -288,8 +291,9 @@ function buildMonthBuckets(range: DateRange): MonthlyRevenuePoint[] {
   let cursorMonth = startMonth;
 
   while (
-    cursorYear < endYear ||
-    (cursorYear === endYear && cursorMonth <= endMonth)
+    (cursorYear < endYear ||
+      (cursorYear === endYear && cursorMonth <= endMonth)) &&
+    buckets.length < MAX_MONTH_BUCKETS
   ) {
     const utcMonthStart = new Date(Date.UTC(cursorYear, cursorMonth - 1, 1));
     buckets.push({
@@ -593,48 +597,54 @@ export async function getReportsData(
 ): Promise<ReportsData> {
   const supabase = await createClient();
 
-  const [invoicesResult, paymentsResult, customersResult] = await Promise.all([
-    supabase
-      .from("invoices")
-      .select(
-        "id, invoice_number, reference_number, customer_id, customer_snapshot, invoice_date, due_date, subtotal_paise, tax_paise, total_paise, amount_paid_paise, outstanding_paise, status, created_at",
-      )
-      .eq("business_id", businessId)
-      .gte("invoice_date", range.from)
-      .lte("invoice_date", range.to),
-    supabase
-      .from("payments")
-      .select(
-        "id, invoice_id, amount_paise, payment_method, payment_date, transaction_reference, status, created_at, invoices(invoice_number, customer_id, customer_snapshot)",
-      )
-      .eq("business_id", businessId)
-      .eq("status", "valid")
-      .gte("payment_date", range.from)
-      .lte("payment_date", range.to),
-    supabase
-      .from("customers")
-      .select("id, name, business_name, email, phone, gstin, archived_at")
-      .eq("business_id", businessId),
+  const [invoices, payments, customers] = await Promise.all([
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("invoices")
+        .select(
+          "id, invoice_number, reference_number, customer_id, customer_snapshot, invoice_date, due_date, subtotal_paise, tax_paise, total_paise, amount_paid_paise, outstanding_paise, status, created_at",
+        )
+        .eq("business_id", businessId)
+        .gte("invoice_date", range.from)
+        .lte("invoice_date", range.to)
+        .order("invoice_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load report invoices: ${err.message}`);
+    }),
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("payments")
+        .select(
+          "id, invoice_id, amount_paise, payment_method, payment_date, transaction_reference, status, created_at, invoices(invoice_number, customer_id, customer_snapshot)",
+        )
+        .eq("business_id", businessId)
+        .eq("status", "valid")
+        .gte("payment_date", range.from)
+        .lte("payment_date", range.to)
+        .order("payment_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load report payments: ${err.message}`);
+    }),
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("customers")
+        .select("id, name, business_name, email, phone, gstin, archived_at")
+        .eq("business_id", businessId)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load report customers: ${err.message}`);
+    }),
   ]);
 
-  if (invoicesResult.error) {
-    throw new Error(
-      `Failed to load report invoices: ${invoicesResult.error.message}`,
-    );
-  }
-  if (paymentsResult.error) {
-    throw new Error(
-      `Failed to load report payments: ${paymentsResult.error.message}`,
-    );
-  }
-  if (customersResult.error) {
-    throw new Error(
-      `Failed to load report customers: ${customersResult.error.message}`,
-    );
-  }
-
   const normalizedPayments: ReportPaymentSource[] = (
-    (paymentsResult.data ?? []) as PaymentJoinedQueryRow[]
+    payments as PaymentJoinedQueryRow[]
   ).map((row) => ({
     id: row.id,
     invoice_id: row.invoice_id,
@@ -650,9 +660,9 @@ export async function getReportsData(
   }));
 
   return computeReportsData({
-    invoices: (invoicesResult.data ?? []) as ReportInvoiceSource[],
+    invoices: invoices as ReportInvoiceSource[],
     payments: normalizedPayments,
-    customers: (customersResult.data ?? []) as ReportCustomerSource[],
+    customers: customers as ReportCustomerSource[],
     range,
     todayIst,
   });

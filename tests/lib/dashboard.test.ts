@@ -246,10 +246,21 @@ describe("getDashboardData", () => {
   });
 
   it("queries invoices, valid payments, and customers scoped to businessId", async () => {
-    const eqInvoices = vi.fn().mockResolvedValue({ data: [], error: null });
-    const eqPaymentsStatus = vi.fn().mockResolvedValue({ data: [], error: null });
+    const invRange = vi.fn().mockResolvedValue({ data: [], error: null });
+    const invOrderId = vi.fn(() => ({ range: invRange }));
+    const invOrderCreated = vi.fn(() => ({ order: invOrderId }));
+    const invOrderDate = vi.fn(() => ({ order: invOrderCreated }));
+    const eqInvoices = vi.fn(() => ({ order: invOrderDate }));
+
+    const payRange = vi.fn().mockResolvedValue({ data: [], error: null });
+    const payOrderId = vi.fn(() => ({ range: payRange }));
+    const payOrderDate = vi.fn(() => ({ order: payOrderId }));
+    const eqPaymentsStatus = vi.fn(() => ({ order: payOrderDate }));
     const eqPaymentsBiz = vi.fn(() => ({ eq: eqPaymentsStatus }));
-    const eqCustomers = vi.fn().mockResolvedValue({ data: [], error: null });
+
+    const custRange = vi.fn().mockResolvedValue({ data: [], error: null });
+    const custOrderId = vi.fn(() => ({ range: custRange }));
+    const eqCustomers = vi.fn(() => ({ order: custOrderId }));
 
     mockFrom.mockImplementation((table: string) => {
       if (table === "invoices") {
@@ -270,27 +281,54 @@ describe("getDashboardData", () => {
     expect(eqPaymentsBiz).toHaveBeenCalledWith("business_id", "biz-123");
     expect(eqPaymentsStatus).toHaveBeenCalledWith("status", "valid");
     expect(eqCustomers).toHaveBeenCalledWith("business_id", "biz-123");
+    expect(invRange).toHaveBeenCalledWith(0, 999);
+    expect(payRange).toHaveBeenCalledWith(0, 999);
+    expect(custRange).toHaveBeenCalledWith(0, 999);
     expect(data.todayIst).toBe("2026-11-26");
     expect(data.kpis.totalInvoices).toBe(0);
   });
 
   it("throws when a database query fails instead of returning fake zeroes", async () => {
+    const makeEmptyPagedChain = () => ({
+      order: vi.fn(() => ({
+        order: vi.fn(() => ({
+          range: vi.fn().mockResolvedValue({ data: [], error: null }),
+        })),
+        range: vi.fn().mockResolvedValue({ data: [], error: null }),
+      })),
+    });
+
     mockFrom.mockImplementation((table: string) => {
       if (table === "invoices") {
         return {
           select: () => ({
-            eq: vi.fn().mockResolvedValue({
-              data: null,
-              error: { message: "permission denied" },
-            }),
+            eq: vi.fn(() => ({
+              order: vi.fn(() => ({
+                order: vi.fn(() => ({
+                  order: vi.fn(() => ({
+                    range: vi.fn().mockResolvedValue({
+                      data: null,
+                      error: { message: "permission denied" },
+                    }),
+                  })),
+                })),
+              })),
+            })),
+          }),
+        };
+      }
+      if (table === "payments") {
+        return {
+          select: () => ({
+            eq: vi.fn(() => ({
+              eq: vi.fn(makeEmptyPagedChain),
+            })),
           }),
         };
       }
       return {
         select: () => ({
-          eq: vi.fn(() => ({
-            eq: vi.fn().mockResolvedValue({ data: [], error: null }),
-          })),
+          eq: vi.fn(makeEmptyPagedChain),
         }),
       };
     });

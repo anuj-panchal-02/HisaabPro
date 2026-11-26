@@ -1,6 +1,5 @@
 "use server";
 
-import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { calculateInvoiceTotals } from "@/lib/billing/calculations";
@@ -89,29 +88,6 @@ async function persistDraftForBusiness(
   const supabase = await createClient();
   const normalizedCustomerId = normalizeOptionalText(data.customer_id);
 
-  if (normalizedCustomerId) {
-    const { data: customer, error: customerError } = await supabase
-      .from("customers")
-      .select("id")
-      .eq("id", normalizedCustomerId)
-      .eq("business_id", business.id)
-      .maybeSingle();
-
-    if (customerError) {
-      return {
-        success: false,
-        error: "Unable to verify selected customer.",
-      };
-    }
-
-    if (!customer) {
-      return {
-        success: false,
-        error: "Selected customer does not belong to your workspace.",
-      };
-    }
-  }
-
   const totals = calculateInvoiceTotals(
     data.items.map((item) => ({
       quantity: item.quantity,
@@ -146,90 +122,9 @@ async function persistDraftForBusiness(
     status: "draft" as const,
   };
 
-  let savedInvoice: InvoiceRow;
-
-  if (invoiceId) {
-    const { data: existing, error: fetchError } = await supabase
-      .from("invoices")
-      .select("id, status")
-      .eq("id", invoiceId)
-      .eq("business_id", business.id)
-      .maybeSingle();
-
-    if (fetchError) {
-      return {
-        success: false,
-        error: "Unable to load invoice for editing.",
-      };
-    }
-
-    if (!existing) {
-      return {
-        success: false,
-        error: "Invoice not found.",
-      };
-    }
-
-    if (existing.status !== "draft") {
-      return {
-        success: false,
-        error: "Finalized or cancelled invoices cannot be edited.",
-      };
-    }
-
-    const { data: updated, error: updateError } = await supabase
-      .from("invoices")
-      .update(invoicePayload)
-      .eq("id", invoiceId)
-      .eq("business_id", business.id)
-      .eq("status", "draft")
-      .select("*")
-      .single();
-
-    if (updateError || !updated) {
-      return {
-        success: false,
-        error: "Unable to update draft invoice. Please try again.",
-      };
-    }
-
-    const { error: deleteItemsError } = await supabase
-      .from("invoice_items")
-      .delete()
-      .eq("invoice_id", invoiceId);
-
-    if (deleteItemsError) {
-      return {
-        success: false,
-        error: "Unable to replace invoice line items. Please try again.",
-      };
-    }
-
-    savedInvoice = updated;
-  } else {
-    const { data: inserted, error: insertError } = await supabase
-      .from("invoices")
-      .insert({
-        business_id: business.id,
-        ...invoicePayload,
-      })
-      .select("*")
-      .single();
-
-    if (insertError || !inserted) {
-      return {
-        success: false,
-        error: "Unable to create draft invoice. Please try again.",
-      };
-    }
-
-    savedInvoice = inserted;
-  }
-
-  const itemsPayload = data.items.map((item, index) => {
+  const itemsBasePayload = data.items.map((item, index) => {
     const calc = totals.items[index];
     return {
-      invoice_id: savedInvoice.id,
       sort_order: index,
       name: item.name.trim(),
       description: normalizeOptionalText(item.description),
@@ -243,18 +138,101 @@ async function persistDraftForBusiness(
     };
   });
 
+  if (invoiceId) {
+    const { data: updated, error: rpcError } = await supabase.rpc(
+      "update_draft_invoice_with_items",
+      {
+        p_invoice_id: invoiceId,
+        p_customer_id: normalizedCustomerId,
+        p_reference_number: invoicePayload.reference_number,
+        p_invoice_date: invoicePayload.invoice_date,
+        p_due_date: invoicePayload.due_date,
+        p_tax_type: invoicePayload.tax_type,
+        p_subtotal_paise: invoicePayload.subtotal_paise,
+        p_discount_paise: invoicePayload.discount_paise,
+        p_additional_charges_paise: invoicePayload.additional_charges_paise,
+        p_tax_paise: invoicePayload.tax_paise,
+        p_cgst_paise: invoicePayload.cgst_paise,
+        p_sgst_paise: invoicePayload.sgst_paise,
+        p_igst_paise: invoicePayload.igst_paise,
+        p_total_paise: invoicePayload.total_paise,
+        p_notes: invoicePayload.notes,
+        p_terms: invoicePayload.terms,
+        p_items: itemsBasePayload,
+      },
+    );
+
+    if (rpcError || !updated) {
+      return {
+        success: false,
+        error:
+          rpcError?.message ||
+          "Unable to update draft invoice. Please try again.",
+      };
+    }
+
+    revalidateInvoicePaths(updated.id);
+    return {
+      success: true,
+      invoiceId: updated.id,
+      invoice: updated,
+    };
+  }
+
+  if (normalizedCustomerId) {
+    const { data: customer, error: customerError } = await supabase
+      .from("customers")
+      .select("id")
+      .eq("id", normalizedCustomerId)
+      .eq("business_id", business.id)
+      .maybeSingle();
+
+    if (customerError) {
+      return {
+        success: false,
+        error: "Unable to verify selected customer.",
+      };
+    }
+
+    if (!customer) {
+      return {
+        success: false,
+        error: "Selected customer does not belong to your workspace.",
+      };
+    }
+  }
+
+  const { data: inserted, error: insertError } = await supabase
+    .from("invoices")
+    .insert({
+      business_id: business.id,
+      ...invoicePayload,
+    })
+    .select("*")
+    .single();
+
+  if (insertError || !inserted) {
+    return {
+      success: false,
+      error: "Unable to create draft invoice. Please try again.",
+    };
+  }
+
+  const itemsPayload = itemsBasePayload.map((item) => ({
+    invoice_id: inserted.id,
+    ...item,
+  }));
+
   const { error: itemsInsertError } = await supabase
     .from("invoice_items")
     .insert(itemsPayload);
 
   if (itemsInsertError) {
-    if (!invoiceId) {
-      await supabase
-        .from("invoices")
-        .delete()
-        .eq("id", savedInvoice.id)
-        .eq("business_id", business.id);
-    }
+    await supabase
+      .from("invoices")
+      .delete()
+      .eq("id", inserted.id)
+      .eq("business_id", business.id);
 
     return {
       success: false,
@@ -262,11 +240,11 @@ async function persistDraftForBusiness(
     };
   }
 
-  revalidateInvoicePaths(savedInvoice.id);
+  revalidateInvoicePaths(inserted.id);
   return {
     success: true,
-    invoiceId: savedInvoice.id,
-    invoice: savedInvoice,
+    invoiceId: inserted.id,
+    invoice: inserted,
   };
 }
 
@@ -553,12 +531,13 @@ export async function duplicateInvoiceAction(
 }
 
 /**
- * Cancels a finalized invoice only if it has zero valid payments.
+ * Cancels a finalized invoice atomically via `cancel_invoice` RPC
+ * (locks the invoice row and verifies zero valid payments in Postgres).
  */
 export async function cancelInvoiceAction(
   invoiceId: string,
 ): Promise<InvoiceActionResult> {
-  const business = await requireBusiness();
+  await requireBusiness();
 
   if (!uuidSchema.safeParse(invoiceId).success) {
     return {
@@ -568,78 +547,17 @@ export async function cancelInvoiceAction(
   }
 
   const supabase = await createClient();
+  const { data: cancelled, error: rpcError } = await supabase.rpc(
+    "cancel_invoice",
+    {
+      p_invoice_id: invoiceId,
+    },
+  );
 
-  const { data: existing, error: fetchError } = await supabase
-    .from("invoices")
-    .select("id, status, amount_paid_paise")
-    .eq("id", invoiceId)
-    .eq("business_id", business.id)
-    .maybeSingle();
-
-  if (fetchError || !existing) {
+  if (rpcError || !cancelled) {
     return {
       success: false,
-      error: "Invoice not found.",
-    };
-  }
-
-  if (existing.status === "draft") {
-    return {
-      success: false,
-      error: "Draft invoices cannot be cancelled. Delete the draft instead.",
-    };
-  }
-
-  if (existing.status === "cancelled") {
-    return {
-      success: false,
-      error: "This invoice is already cancelled.",
-    };
-  }
-
-  if (existing.amount_paid_paise > 0) {
-    return {
-      success: false,
-      error: "Reverse recorded payments before cancelling this invoice",
-    };
-  }
-
-  const { count: validPaymentCount, error: paymentCheckError } = await supabase
-    .from("payments")
-    .select("id", { count: "exact", head: true })
-    .eq("invoice_id", invoiceId)
-    .eq("business_id", business.id)
-    .eq("status", "valid");
-
-  if (paymentCheckError) {
-    return {
-      success: false,
-      error: "Unable to verify payment status before cancelling.",
-    };
-  }
-
-  if ((validPaymentCount ?? 0) > 0) {
-    return {
-      success: false,
-      error: "Reverse recorded payments before cancelling this invoice",
-    };
-  }
-
-  const { data: cancelled, error: updateError } = await supabase
-    .from("invoices")
-    .update({
-      status: "cancelled",
-      cancelled_at: new Date().toISOString(),
-    })
-    .eq("id", invoiceId)
-    .eq("business_id", business.id)
-    .select("*")
-    .single();
-
-  if (updateError || !cancelled) {
-    return {
-      success: false,
-      error: "Unable to cancel invoice. Please try again.",
+      error: rpcError?.message || "Unable to cancel invoice. Please try again.",
     };
   }
 
@@ -749,21 +667,19 @@ export async function regenerateShareTokenAction(
     };
   }
 
-  const nextToken = randomBytes(24).toString("hex");
+  const { data: updated, error: rpcError } = await supabase.rpc(
+    "regenerate_invoice_share_token",
+    {
+      p_invoice_id: invoiceId,
+    },
+  );
 
-  const { data: updated, error: updateError } = await supabase
-    .from("invoices")
-    .update({ share_token: nextToken })
-    .eq("id", invoiceId)
-    .eq("business_id", business.id)
-    .neq("status", "draft")
-    .select("*")
-    .single();
-
-  if (updateError || !updated) {
+  if (rpcError || !updated || !updated.share_token) {
     return {
       success: false,
-      error: "Unable to regenerate share link. Please try again.",
+      error:
+        rpcError?.message ||
+        "Unable to regenerate share link. Please try again.",
     };
   }
 
@@ -771,12 +687,12 @@ export async function regenerateShareTokenAction(
   if (existing.share_token) {
     revalidatePath(`/i/${existing.share_token}`);
   }
-  revalidatePath(`/i/${nextToken}`);
+  revalidatePath(`/i/${updated.share_token}`);
 
   return {
     success: true,
     invoiceId,
     invoice: updated,
-    shareToken: updated.share_token ?? nextToken,
+    shareToken: updated.share_token,
   };
 }

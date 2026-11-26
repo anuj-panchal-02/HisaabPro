@@ -1,4 +1,5 @@
 import { deriveEffectiveStatus, getTodayIstDate } from "@/lib/billing/status";
+import { fetchAllPaged } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import type {
   CustomerSnapshot,
@@ -264,38 +265,49 @@ export async function getDashboardData(
   const supabase = await createClient();
   const todayIst = getTodayIstDate(now);
 
-  const [invoicesResult, paymentsResult, customersResult] = await Promise.all([
-    supabase
-      .from("invoices")
-      .select(
-        "id, invoice_number, customer_id, customer_snapshot, invoice_date, due_date, total_paise, amount_paid_paise, outstanding_paise, status, created_at",
-      )
-      .eq("business_id", businessId),
-    supabase
-      .from("payments")
-      .select("id, amount_paise, payment_date, status")
-      .eq("business_id", businessId)
-      .eq("status", "valid"),
-    supabase
-      .from("customers")
-      .select("id, name, business_name, archived_at")
-      .eq("business_id", businessId),
+  const [invoices, payments, customers] = await Promise.all([
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("invoices")
+        .select(
+          "id, invoice_number, customer_id, customer_snapshot, invoice_date, due_date, total_paise, amount_paid_paise, outstanding_paise, status, created_at",
+        )
+        .eq("business_id", businessId)
+        .order("invoice_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load dashboard invoices: ${err.message}`);
+    }),
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("payments")
+        .select("id, amount_paise, payment_date, status")
+        .eq("business_id", businessId)
+        .eq("status", "valid")
+        .order("payment_date", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load dashboard payments: ${err.message}`);
+    }),
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("customers")
+        .select("id, name, business_name, archived_at")
+        .eq("business_id", businessId)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load dashboard customers: ${err.message}`);
+    }),
   ]);
 
-  if (invoicesResult.error) {
-    throw new Error(`Failed to load dashboard invoices: ${invoicesResult.error.message}`);
-  }
-  if (paymentsResult.error) {
-    throw new Error(`Failed to load dashboard payments: ${paymentsResult.error.message}`);
-  }
-  if (customersResult.error) {
-    throw new Error(`Failed to load dashboard customers: ${customersResult.error.message}`);
-  }
-
   return computeDashboardData({
-    invoices: (invoicesResult.data ?? []) as DashboardInvoiceSource[],
-    payments: (paymentsResult.data ?? []) as DashboardPaymentSource[],
-    customers: (customersResult.data ?? []) as DashboardCustomerSource[],
+    invoices: invoices as DashboardInvoiceSource[],
+    payments: payments as DashboardPaymentSource[],
+    customers: customers as DashboardCustomerSource[],
     todayIst,
   });
 }

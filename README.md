@@ -22,7 +22,7 @@ HisaabPro models all monetary values in exact integer paise (`bigint`) to preven
 
 ### Phase 1: Foundation, Schema, Auth & Onboarding
 - **Integer-Paise & IST Utilities:** `formatINR`, `rupeesInputToPaise`, `paiseToRupeesInput`, `normalizeIndianPhone`, and `formatDateIN`.
-- **PostgreSQL Schema & Security:** 7 relational tables (`businesses`, `business_settings`, `customers`, `invoices`, `invoice_items`, `payments`, `reminder_logs`), `invoices_with_effective_status` view (`security_invoker = true`), strict `owner_id = auth.uid()` RLS policies, `business-logos` storage bucket policies, and 4 atomic RPCs (`finalize_invoice`, `record_invoice_payment`, `reverse_invoice_payment`, `get_public_invoice_by_token`).
+- **PostgreSQL Schema & Security:** 7 relational tables (`businesses`, `business_settings`, `customers`, `invoices`, `invoice_items`, `payments`, `reminder_logs`), `invoices_with_effective_status` view (`security_invoker = true`), strict `owner_id = auth.uid()` + draft-only immutability RLS policies, `business-logos` storage bucket policies, and atomic `SECURITY DEFINER` RPCs (`finalize_invoice`, `update_draft_invoice_with_items`, `cancel_invoice`, `regenerate_invoice_share_token`, `record_payment`, `reverse_payment`, `get_public_invoice`).
 - **Authentication & Route Protection:** Email/password registration, login, forgot/reset password, `/auth/callback` exchange, and middleware route protection redirecting unauthenticated users and incomplete onboarding sessions.
 - **Business Onboarding (`/onboarding`):** Workspace creation, Indian state/GSTIN validation, invoice prefix setup, and PNG/JPEG logo upload verified by magic bytes.
 
@@ -70,13 +70,11 @@ Required variables in `.env.local`:
 - `SUPABASE_SERVICE_ROLE_KEY` — Server-only service role key (never import or expose in client bundles)
 - `NEXT_PUBLIC_APP_URL` — Application base URL (e.g. `http://localhost:3000`)
 
-### 4. Apply Database Migration, RLS & Storage Bucket
-Apply the SQL migration in `supabase/migrations/20261126000001_initial_schema.sql` to your Supabase database (either via the Supabase SQL Editor or `supabase db push` if using the Supabase CLI):
+### 4. Apply Database Migrations, RLS & Storage Bucket
+Apply both SQL migrations in order to your Supabase database (either via the Supabase SQL Editor or `supabase db push` if using the Supabase CLI):
 
-- Creates all 7 tables, indexes, `updated_at` triggers, and the `invoices_with_effective_status` view.
-- Enables Row-Level Security (RLS) across all workspace tables scoped by `owner_id = auth.uid()`.
-- Installs the 4 `SECURITY DEFINER` RPC functions (`finalize_invoice`, `record_invoice_payment`, `reverse_invoice_payment`, `get_public_invoice_by_token`).
-- Creates the `business-logos` storage bucket (`public = true`, 2 MB limit, PNG/JPEG allowed MIME types) along with authenticated per-user folder policies (`auth.uid()::text`).
+1. `supabase/migrations/20261126000001_initial_schema.sql` — Creates all 7 tables, indexes, `updated_at` triggers, `invoices_with_effective_status` view, initial RLS policies, core RPCs (`finalize_invoice`, `record_payment`, `reverse_payment`, `get_public_invoice`), and the `business-logos` storage bucket (`public = true`, 2 MB limit, PNG/JPEG allowed MIME types) with per-user folder policies (`auth.uid()::text`).
+2. `supabase/migrations/20261126000002_harden_rls_and_atomic_rpcs.sql` — Hardens `set_updated_at()` `search_path`, restricts direct `invoices` / `invoice_items` mutations to `status = 'draft'`, removes direct `payments` insert/update policies in favor of RPCs, and adds atomic `cancel_invoice`, `update_draft_invoice_with_items`, and `regenerate_invoice_share_token` RPCs.
 
 > **Note:** In Supabase Auth settings, ensure **Site URL** is set to `http://localhost:3000` (for local dev) and add `http://localhost:3000/auth/callback` to **Redirect URLs**.
 
@@ -120,7 +118,7 @@ npm run build
 
 ## Remaining Limitations & External Configuration Notes
 
-- **Live Supabase Credentials Required at Runtime:** Database queries, authentication, and logo storage require a configured Supabase project with `20261126000001_initial_schema.sql` applied.
+- **Live Supabase Credentials Required at Runtime:** Database queries, authentication, and logo storage require a configured Supabase project with both `20261126000001_initial_schema.sql` and `20261126000002_harden_rls_and_atomic_rpcs.sql` applied.
 - **WhatsApp Click-to-Chat (Manual Send):** Invoice sharing and payment reminders open WhatsApp (`wa.me`) with pre-filled text and log reminders as `initiated`. Automated background delivery via the WhatsApp Business Cloud API is intentionally outside MVP scope.
 - **No Automated GST Portal Filing:** HisaabPro computes line-item and invoice-level CGST/SGST/IGST totals and exports CSV reports, but does not submit GSTR-1/GSTR-3B filings directly to the GSTN portal.
 - **Single Business Workspace per User:** MVP enforces one business per authenticated owner (`businesses.owner_id` unique constraint).

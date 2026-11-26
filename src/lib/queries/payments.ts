@@ -7,6 +7,7 @@ import {
   type PaymentLedgerItem,
   type PaymentSummary,
 } from "@/lib/payments/ledger";
+import { fetchAllPaged } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import type {
   CustomerSnapshot,
@@ -61,20 +62,22 @@ export async function listPayments(
 ): Promise<PaymentLedgerItem[]> {
   const supabase = await createClient();
 
-  const { data, error } = await supabase
-    .from("payments")
-    .select(
-      "*, invoices(id, invoice_number, customer_id, customer_snapshot, customers(id, name, business_name))",
-    )
-    .eq("business_id", businessId)
-    .order("payment_date", { ascending: false })
-    .order("created_at", { ascending: false });
+  const data = await fetchAllPaged((from, to) =>
+    supabase
+      .from("payments")
+      .select(
+        "*, invoices(id, invoice_number, customer_id, customer_snapshot, customers(id, name, business_name))",
+      )
+      .eq("business_id", businessId)
+      .order("payment_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to),
+  ).catch((err: Error) => {
+    throw new Error(`Failed to load payments: ${err.message}`);
+  });
 
-  if (error) {
-    throw new Error(`Failed to load payments: ${error.message}`);
-  }
-
-  const rows = (data ?? []) as PaymentQueryRow[];
+  const rows = data as PaymentQueryRow[];
   return rows.map((row) => ({
     id: row.id,
     business_id: row.business_id,
@@ -112,22 +115,24 @@ export async function listPayableInvoices(
   const supabase = await createClient();
   const todayIst = getTodayIstDate();
 
-  const { data, error } = await supabase
-    .from("invoices")
-    .select(
-      "id, invoice_number, invoice_date, due_date, total_paise, outstanding_paise, status, customer_snapshot, customers(name, business_name)",
-    )
-    .eq("business_id", businessId)
-    .in("status", ["sent", "partially_paid"])
-    .gt("outstanding_paise", 0)
-    .order("due_date", { ascending: true })
-    .order("created_at", { ascending: false });
+  const data = await fetchAllPaged((from, to) =>
+    supabase
+      .from("invoices")
+      .select(
+        "id, invoice_number, invoice_date, due_date, total_paise, outstanding_paise, status, customer_snapshot, customers(name, business_name)",
+      )
+      .eq("business_id", businessId)
+      .in("status", ["sent", "partially_paid"])
+      .gt("outstanding_paise", 0)
+      .order("due_date", { ascending: true })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to),
+  ).catch((err: Error) => {
+    throw new Error(`Failed to load payable invoices: ${err.message}`);
+  });
 
-  if (error) {
-    throw new Error(`Failed to load payable invoices: ${error.message}`);
-  }
-
-  const rows = (data ?? []) as PayableInvoiceQueryRow[];
+  const rows = data as PayableInvoiceQueryRow[];
   return rows
     .filter((row) => Boolean(row.invoice_number))
     .map((row) => {

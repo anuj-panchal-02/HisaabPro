@@ -615,6 +615,40 @@ export type Database = {
         };
         Returns: InvoiceRow;
       };
+      cancel_invoice: {
+        Args: {
+          p_invoice_id: string;
+        };
+        Returns: InvoiceRow;
+      };
+      update_draft_invoice_with_items: {
+        Args: {
+          p_invoice_id: string;
+          p_customer_id: string | null;
+          p_reference_number: string | null;
+          p_invoice_date: string;
+          p_due_date: string;
+          p_tax_type: TaxType;
+          p_subtotal_paise: number;
+          p_discount_paise: number;
+          p_additional_charges_paise: number;
+          p_tax_paise: number;
+          p_cgst_paise: number;
+          p_sgst_paise: number;
+          p_igst_paise: number;
+          p_total_paise: number;
+          p_notes: string | null;
+          p_terms: string | null;
+          p_items: Json;
+        };
+        Returns: InvoiceRow;
+      };
+      regenerate_invoice_share_token: {
+        Args: {
+          p_invoice_id: string;
+        };
+        Returns: InvoiceRow;
+      };
       record_payment: {
         Args: {
           p_invoice_id: string;

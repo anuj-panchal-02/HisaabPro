@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { deriveEffectiveStatus, getTodayIstDate } from "@/lib/billing/status";
+import { fetchAllPaged } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import type {
   BusinessSettingsRow,
@@ -151,20 +152,20 @@ export async function listInvoices(
   const supabase = await createClient();
   const todayIst = getTodayIstDate();
 
-  const { data, error } = await supabase
-    .from("invoices")
-    .select(
-      "*, customers(id, name, business_name)",
-    )
-    .eq("business_id", businessId)
-    .order("invoice_date", { ascending: false })
-    .order("created_at", { ascending: false });
+  const data = await fetchAllPaged((from, to) =>
+    supabase
+      .from("invoices")
+      .select("*, customers(id, name, business_name)")
+      .eq("business_id", businessId)
+      .order("invoice_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(from, to),
+  ).catch((err: Error) => {
+    throw new Error(`Failed to load invoices: ${err.message}`);
+  });
 
-  if (error) {
-    throw new Error(`Failed to load invoices: ${error.message}`);
-  }
-
-  const rows = (data ?? []) as InvoiceQueryRow[];
+  const rows = data as InvoiceQueryRow[];
   const mapped: InvoiceListItem[] = rows.map((row) => ({
     id: row.id,
     invoice_number: row.invoice_number,
@@ -301,13 +302,19 @@ export async function getInvoiceBuilderContext(
 ): Promise<InvoiceBuilderContext> {
   const supabase = await createClient();
 
-  const [customersResult, settingsResult] = await Promise.all([
-    supabase
-      .from("customers")
-      .select("*")
-      .eq("business_id", businessId)
-      .is("archived_at", null)
-      .order("name", { ascending: true }),
+  const [customers, settingsResult] = await Promise.all([
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("customers")
+        .select("*")
+        .eq("business_id", businessId)
+        .is("archived_at", null)
+        .order("name", { ascending: true })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load customers: ${err.message}`);
+    }),
     supabase
       .from("business_settings")
       .select("*")
@@ -315,9 +322,6 @@ export async function getInvoiceBuilderContext(
       .maybeSingle(),
   ]);
 
-  if (customersResult.error) {
-    throw new Error(`Failed to load customers: ${customersResult.error.message}`);
-  }
   if (settingsResult.error) {
     throw new Error(
       `Failed to load business settings: ${settingsResult.error.message}`,
@@ -325,7 +329,7 @@ export async function getInvoiceBuilderContext(
   }
 
   return {
-    customers: customersResult.data ?? [],
+    customers,
     settings: settingsResult.data ?? null,
   };
 }

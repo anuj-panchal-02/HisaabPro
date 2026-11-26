@@ -366,6 +366,19 @@ describe("computeReportsData", () => {
     expect(anita.outstandingPaise).toBe(59000);
     expect(anita.recentPayments).toEqual([]);
   });
+  it("caps monthlyTrends at 120 months for multi-decade custom ranges", () => {
+    const result = computeReportsData({
+      invoices: [],
+      payments: [],
+      customers: [],
+      range: { from: "2000-01-01", to: "2026-11-26" },
+      todayIst: "2026-11-26",
+    });
+
+    expect(result.revenue.monthlyTrends).toHaveLength(120);
+    expect(result.revenue.monthlyTrends[0].monthKey).toBe("2000-01");
+    expect(result.revenue.monthlyTrends[119].monthKey).toBe("2009-12");
+  });
 });
 
 describe("getReportsData", () => {
@@ -374,16 +387,33 @@ describe("getReportsData", () => {
   });
 
   it("queries invoices, valid payments, and customers scoped to businessId and date range", async () => {
-    const lteInvoices = vi.fn().mockResolvedValue({ data: [], error: null });
+    const rangeInvoices = vi.fn().mockResolvedValue({ data: [], error: null });
+    const lteInvoices = vi.fn(() => ({
+      order: vi.fn(() => ({
+        order: vi.fn(() => ({
+          order: vi.fn(() => ({ range: rangeInvoices })),
+        })),
+      })),
+    }));
     const gteInvoices = vi.fn(() => ({ lte: lteInvoices }));
     const eqInvoices = vi.fn(() => ({ gte: gteInvoices }));
 
-    const ltePayments = vi.fn().mockResolvedValue({ data: [], error: null });
+    const rangePayments = vi.fn().mockResolvedValue({ data: [], error: null });
+    const ltePayments = vi.fn(() => ({
+      order: vi.fn(() => ({
+        order: vi.fn(() => ({
+          order: vi.fn(() => ({ range: rangePayments })),
+        })),
+      })),
+    }));
     const gtePayments = vi.fn(() => ({ lte: ltePayments }));
     const eqPaymentsStatus = vi.fn(() => ({ gte: gtePayments }));
     const eqPaymentsBiz = vi.fn(() => ({ eq: eqPaymentsStatus }));
 
-    const eqCustomers = vi.fn().mockResolvedValue({ data: [], error: null });
+    const rangeCustomers = vi.fn().mockResolvedValue({ data: [], error: null });
+    const eqCustomers = vi.fn(() => ({
+      order: vi.fn(() => ({ range: rangeCustomers })),
+    }));
 
     mockFrom.mockImplementation((table: string) => {
       if (table === "invoices") {
@@ -406,13 +436,16 @@ describe("getReportsData", () => {
     expect(eqInvoices).toHaveBeenCalledWith("business_id", "biz-123");
     expect(gteInvoices).toHaveBeenCalledWith("invoice_date", "2026-11-01");
     expect(lteInvoices).toHaveBeenCalledWith("invoice_date", "2026-11-26");
+    expect(rangeInvoices).toHaveBeenCalledWith(0, 999);
 
     expect(eqPaymentsBiz).toHaveBeenCalledWith("business_id", "biz-123");
     expect(eqPaymentsStatus).toHaveBeenCalledWith("status", "valid");
     expect(gtePayments).toHaveBeenCalledWith("payment_date", "2026-11-01");
     expect(ltePayments).toHaveBeenCalledWith("payment_date", "2026-11-26");
+    expect(rangePayments).toHaveBeenCalledWith(0, 999);
 
     expect(eqCustomers).toHaveBeenCalledWith("business_id", "biz-123");
+    expect(rangeCustomers).toHaveBeenCalledWith(0, 999);
     expect(data.revenue.totalInvoicedPaise).toBe(0);
     expect(data.revenue.monthlyTrends).toHaveLength(1);
   });
@@ -571,7 +604,15 @@ describe("GET /api/reports/export", () => {
           select: () => ({
             eq: () => ({
               gte: () => ({
-                lte: vi.fn().mockResolvedValue({ data: [], error: null }),
+                lte: () => ({
+                  order: () => ({
+                    order: () => ({
+                      order: () => ({
+                        range: vi.fn().mockResolvedValue({ data: [], error: null }),
+                      }),
+                    }),
+                  }),
+                }),
               }),
             }),
           }),
@@ -583,7 +624,15 @@ describe("GET /api/reports/export", () => {
             eq: () => ({
               eq: () => ({
                 gte: () => ({
-                  lte: vi.fn().mockResolvedValue({ data: [], error: null }),
+                  lte: () => ({
+                    order: () => ({
+                      order: () => ({
+                        order: () => ({
+                          range: vi.fn().mockResolvedValue({ data: [], error: null }),
+                        }),
+                      }),
+                    }),
+                  }),
                 }),
               }),
             }),
@@ -593,7 +642,11 @@ describe("GET /api/reports/export", () => {
       if (table === "customers") {
         return {
           select: () => ({
-            eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+            eq: () => ({
+              order: () => ({
+                range: vi.fn().mockResolvedValue({ data: [], error: null }),
+              }),
+            }),
           }),
         };
       }

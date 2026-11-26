@@ -179,8 +179,14 @@ describe("Supabase customer query functions", () => {
   });
 
   it("getCustomersWithMetrics scopes queries by business_id", async () => {
-    const eqCustomers = vi.fn().mockResolvedValue({ data: [], error: null });
-    const eqInvoices = vi.fn().mockResolvedValue({ data: [], error: null });
+    const rangeCustomers = vi.fn().mockResolvedValue({ data: [], error: null });
+    const eqCustomers = vi.fn(() => ({
+      order: vi.fn(() => ({ range: rangeCustomers })),
+    }));
+    const rangeInvoices = vi.fn().mockResolvedValue({ data: [], error: null });
+    const eqInvoices = vi.fn(() => ({
+      order: vi.fn(() => ({ range: rangeInvoices })),
+    }));
 
     mockFrom.mockImplementation((table: string) => {
       if (table === "customers") {
@@ -196,6 +202,8 @@ describe("Supabase customer query functions", () => {
 
     expect(eqCustomers).toHaveBeenCalledWith("business_id", "biz-1");
     expect(eqInvoices).toHaveBeenCalledWith("business_id", "biz-1");
+    expect(rangeCustomers).toHaveBeenCalledWith(0, 999);
+    expect(rangeInvoices).toHaveBeenCalledWith(0, 999);
     expect(rows).toEqual([]);
   });
 
@@ -204,16 +212,24 @@ describe("Supabase customer query functions", () => {
       if (table === "customers") {
         return {
           select: () => ({
-            eq: vi.fn().mockResolvedValue({
-              data: null,
-              error: { message: "db error" },
-            }),
+            eq: vi.fn(() => ({
+              order: vi.fn(() => ({
+                range: vi.fn().mockResolvedValue({
+                  data: null,
+                  error: { message: "db error" },
+                }),
+              })),
+            })),
           }),
         };
       }
       return {
         select: () => ({
-          eq: vi.fn().mockResolvedValue({ data: [], error: null }),
+          eq: vi.fn(() => ({
+            order: vi.fn(() => ({
+              range: vi.fn().mockResolvedValue({ data: [], error: null }),
+            })),
+          })),
         }),
       };
     });
@@ -227,7 +243,14 @@ describe("Supabase customer query functions", () => {
     const maybeSingle = vi.fn().mockResolvedValue({ data: null, error: null });
     const eqCustBiz = vi.fn(() => ({ maybeSingle }));
     const eqCustId = vi.fn(() => ({ eq: eqCustBiz }));
-    const eqInvCust = vi.fn().mockResolvedValue({ data: [], error: null });
+    const rangeInvoices = vi.fn().mockResolvedValue({ data: [], error: null });
+    const eqInvCust = vi.fn(() => ({
+      order: vi.fn(() => ({
+        order: vi.fn(() => ({
+          order: vi.fn(() => ({ range: rangeInvoices })),
+        })),
+      })),
+    }));
     const eqInvBiz = vi.fn(() => ({ eq: eqInvCust }));
 
     mockFrom.mockImplementation((table: string) => {

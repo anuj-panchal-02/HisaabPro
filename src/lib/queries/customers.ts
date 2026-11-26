@@ -1,4 +1,5 @@
 import { deriveEffectiveStatus, getTodayIstDate } from "@/lib/billing/status";
+import { fetchAllPaged } from "@/lib/supabase/paginate";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Customer,
@@ -164,29 +165,32 @@ export async function getCustomersWithMetrics(
 ): Promise<CustomerWithMetrics[]> {
   const supabase = await createClient();
 
-  const [customersResult, invoicesResult] = await Promise.all([
-    supabase
-      .from("customers")
-      .select("*")
-      .eq("business_id", businessId),
-    supabase
-      .from("invoices")
-      .select("customer_id, status, total_paise, amount_paid_paise, outstanding_paise")
-      .eq("business_id", businessId),
+  const [customers, invoices] = await Promise.all([
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("customers")
+        .select("*")
+        .eq("business_id", businessId)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load customers: ${err.message}`);
+    }),
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("invoices")
+        .select("customer_id, status, total_paise, amount_paid_paise, outstanding_paise")
+        .eq("business_id", businessId)
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load customer invoice metrics: ${err.message}`);
+    }),
   ]);
 
-  if (customersResult.error) {
-    throw new Error(`Failed to load customers: ${customersResult.error.message}`);
-  }
-  if (invoicesResult.error) {
-    throw new Error(
-      `Failed to load customer invoice metrics: ${invoicesResult.error.message}`,
-    );
-  }
-
   return computeCustomersWithMetrics({
-    customers: (customersResult.data ?? []) as Customer[],
-    invoices: (invoicesResult.data ?? []) as CustomerInvoiceMetricSource[],
+    customers: customers as Customer[],
+    invoices: invoices as CustomerInvoiceMetricSource[],
   });
 }
 
@@ -202,29 +206,32 @@ export async function getCustomerDetail(
   const supabase = await createClient();
   const todayIst = getTodayIstDate(now);
 
-  const [customerResult, invoicesResult] = await Promise.all([
+  const [customerResult, invoices] = await Promise.all([
     supabase
       .from("customers")
       .select("*")
       .eq("id", customerId)
       .eq("business_id", businessId)
       .maybeSingle(),
-    supabase
-      .from("invoices")
-      .select(
-        "id, customer_id, invoice_number, reference_number, invoice_date, due_date, total_paise, amount_paid_paise, outstanding_paise, status, created_at",
-      )
-      .eq("business_id", businessId)
-      .eq("customer_id", customerId),
+    fetchAllPaged((from, to) =>
+      supabase
+        .from("invoices")
+        .select(
+          "id, customer_id, invoice_number, reference_number, invoice_date, due_date, total_paise, amount_paid_paise, outstanding_paise, status, created_at",
+        )
+        .eq("business_id", businessId)
+        .eq("customer_id", customerId)
+        .order("invoice_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .order("id", { ascending: true })
+        .range(from, to),
+    ).catch((err: Error) => {
+      throw new Error(`Failed to load customer invoices: ${err.message}`);
+    }),
   ]);
 
   if (customerResult.error) {
     throw new Error(`Failed to load customer: ${customerResult.error.message}`);
-  }
-  if (invoicesResult.error) {
-    throw new Error(
-      `Failed to load customer invoices: ${invoicesResult.error.message}`,
-    );
   }
 
   if (!customerResult.data) {
@@ -233,7 +240,7 @@ export async function getCustomerDetail(
 
   return computeCustomerDetailData({
     customer: customerResult.data as Customer,
-    invoices: (invoicesResult.data ?? []) as CustomerLedgerInvoiceSource[],
+    invoices: invoices as CustomerLedgerInvoiceSource[],
     todayIst,
   });
 }

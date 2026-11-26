@@ -254,9 +254,7 @@ describe("regenerateShareTokenAction", () => {
     expect(result.error).toMatch(/not found/i);
   });
 
-  it("rejects draft invoices and does not generate a share token", async () => {
-    const updateSpy = vi.fn();
-
+  it("rejects draft invoices and does not call regenerate_invoice_share_token RPC", async () => {
     mockFrom.mockImplementation((table: string) => {
       if (table === "invoices") {
         return {
@@ -274,7 +272,6 @@ describe("regenerateShareTokenAction", () => {
               }),
             }),
           }),
-          update: updateSpy,
         };
       }
       return {};
@@ -284,12 +281,12 @@ describe("regenerateShareTokenAction", () => {
 
     expect(result.success).toBe(false);
     expect(result.error).toMatch(/draft/i);
-    expect(updateSpy).not.toHaveBeenCalled();
+    expect(mockRpc).not.toHaveBeenCalled();
   });
 
-  it("generates a 48-hex-char share_token and updates non-draft invoices", async () => {
+  it("regenerates share_token via regenerate_invoice_share_token RPC for non-draft invoices", async () => {
     const oldToken = "a".repeat(48);
-    let capturedPayload: { share_token?: string } | null = null;
+    const newToken = "b".repeat(48);
 
     mockFrom.mockImplementation((table: string) => {
       if (table === "invoices") {
@@ -308,40 +305,26 @@ describe("regenerateShareTokenAction", () => {
               }),
             }),
           }),
-          update: (payload: { share_token?: string }) => {
-            capturedPayload = payload;
-            return {
-              eq: () => ({
-                eq: () => ({
-                  neq: () => ({
-                    select: () => ({
-                      single: async () => ({
-                        data: {
-                          ...SAMPLE_FINALIZED_ROW,
-                          share_token: payload.share_token ?? null,
-                        },
-                        error: null,
-                      }),
-                    }),
-                  }),
-                }),
-              }),
-            };
-          },
         };
       }
       return {};
     });
 
+    mockRpc.mockResolvedValue({
+      data: {
+        ...SAMPLE_FINALIZED_ROW,
+        share_token: newToken,
+      },
+      error: null,
+    });
+
     const result = await regenerateShareTokenAction(INVOICE_ID);
 
+    expect(mockRpc).toHaveBeenCalledWith("regenerate_invoice_share_token", {
+      p_invoice_id: INVOICE_ID,
+    });
     expect(result.success).toBe(true);
     expect(result.invoiceId).toBe(INVOICE_ID);
-    expect(capturedPayload).not.toBeNull();
-    const newToken = (capturedPayload as unknown as { share_token: string })
-      .share_token;
-    expect(newToken).toMatch(/^[0-9a-f]{48}$/);
-    expect(newToken).not.toBe(oldToken);
     expect(result.invoice?.share_token).toBe(newToken);
     expect(result.shareToken).toBe(newToken);
     expect(mockRevalidatePath).toHaveBeenCalledWith(`/invoices/${INVOICE_ID}`);

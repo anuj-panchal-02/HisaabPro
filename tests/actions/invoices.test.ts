@@ -179,23 +179,81 @@ describe("invoice server actions", () => {
     ]);
   });
 
-  it("saveDraftInvoice rejects editing a non-draft invoice", async () => {
-    mockFrom.mockImplementation((table: string) => {
-      if (table === "invoices") {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({
-                  data: { id: INVOICE_ID, status: "sent" },
-                  error: null,
-                }),
-              }),
-            }),
-          }),
-        };
-      }
-      return {};
+  it("saveDraftInvoice updates an existing draft atomically via update_draft_invoice_with_items RPC", async () => {
+    const updatedDraft: InvoiceRow = {
+      ...SAMPLE_DRAFT,
+      reference_number: "PO-2",
+      total_paise: 123_000,
+      outstanding_paise: 123_000,
+    };
+    mockRpc.mockResolvedValue({ data: updatedDraft, error: null });
+
+    const result = await saveDraftInvoice(
+      {
+        customer_id: CUSTOMER_ID,
+        reference_number: "PO-2",
+        invoice_date: "2026-11-26",
+        due_date: "2026-12-11",
+        tax_type: "cgst_sgst",
+        discount_paise: 0,
+        additional_charges_paise: 5_000,
+        notes: "Updated note",
+        terms: "",
+        items: [
+          {
+            name: "Website Build",
+            description: "",
+            quantity: 2,
+            unit_price_paise: 50_000,
+            discount_paise: 0,
+            tax_rate_bps: 1800,
+          },
+        ],
+      },
+      INVOICE_ID,
+    );
+
+    expect(result.success).toBe(true);
+    expect(result.invoiceId).toBe(INVOICE_ID);
+    expect(mockFrom).not.toHaveBeenCalled();
+    expect(mockRpc).toHaveBeenCalledWith("update_draft_invoice_with_items", {
+      p_invoice_id: INVOICE_ID,
+      p_customer_id: CUSTOMER_ID,
+      p_reference_number: "PO-2",
+      p_invoice_date: "2026-11-26",
+      p_due_date: "2026-12-11",
+      p_tax_type: "cgst_sgst",
+      p_subtotal_paise: 100_000,
+      p_discount_paise: 0,
+      p_additional_charges_paise: 5_000,
+      p_tax_paise: 18_000,
+      p_cgst_paise: 9_000,
+      p_sgst_paise: 9_000,
+      p_igst_paise: 0,
+      p_total_paise: 123_000,
+      p_notes: "Updated note",
+      p_terms: null,
+      p_items: [
+        {
+          sort_order: 0,
+          name: "Website Build",
+          description: null,
+          quantity: 2,
+          unit_price_paise: 50_000,
+          discount_paise: 0,
+          taxable_paise: 100_000,
+          tax_rate_bps: 1800,
+          tax_paise: 18_000,
+          line_total_paise: 118_000,
+        },
+      ],
+    });
+  });
+
+  it("saveDraftInvoice rejects editing a non-draft invoice via RPC error", async () => {
+    mockRpc.mockResolvedValue({
+      data: null,
+      error: { message: "Finalized or cancelled invoices cannot be edited." },
     });
 
     const result = await saveDraftInvoice(
@@ -308,83 +366,43 @@ describe("invoice server actions", () => {
     expect(ok.invoice?.invoice_number).toBe("INV-2026-0001");
   });
 
-  it("cancelInvoiceAction blocks cancellation when payments exist", async () => {
-    mockFrom.mockImplementation((table: string) => {
-      if (table === "invoices") {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({
-                  data: {
-                    id: INVOICE_ID,
-                    status: "partially_paid",
-                    amount_paid_paise: 25_000,
-                  },
-                  error: null,
-                }),
-              }),
-            }),
-          }),
-        };
-      }
-      return {};
+  it("cancelInvoiceAction blocks cancellation when payments exist via cancel_invoice RPC", async () => {
+    mockRpc.mockResolvedValue({
+      data: null,
+      error: {
+        message: "Reverse recorded payments before cancelling this invoice",
+      },
     });
 
     const result = await cancelInvoiceAction(INVOICE_ID);
+    expect(mockRpc).toHaveBeenCalledWith("cancel_invoice", {
+      p_invoice_id: INVOICE_ID,
+    });
     expect(result.success).toBe(false);
     expect(result.error).toBe(
       "Reverse recorded payments before cancelling this invoice",
     );
   });
 
-  it("cancelInvoiceAction cancels unpaid sent invoice", async () => {
-    mockFrom.mockImplementation((table: string) => {
-      if (table === "invoices") {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                maybeSingle: async () => ({
-                  data: {
-                    id: INVOICE_ID,
-                    status: "sent",
-                    amount_paid_paise: 0,
-                  },
-                  error: null,
-                }),
-              }),
-            }),
-          }),
-          update: () => ({
-            eq: () => ({
-              eq: () => ({
-                select: () => ({
-                  single: async () => ({
-                    data: { ...SAMPLE_DRAFT, status: "cancelled" },
-                    error: null,
-                  }),
-                }),
-              }),
-            }),
-          }),
-        };
-      }
-      if (table === "payments") {
-        return {
-          select: () => ({
-            eq: () => ({
-              eq: () => ({
-                eq: async () => ({ count: 0, error: null }),
-              }),
-            }),
-          }),
-        };
-      }
-      return {};
-    });
+  it("cancelInvoiceAction rejects invalid UUIDs without calling RPC", async () => {
+    const result = await cancelInvoiceAction("not-a-uuid");
+    expect(result.success).toBe(false);
+    expect(result.error).toMatch(/invalid invoice/i);
+    expect(mockRpc).not.toHaveBeenCalled();
+  });
+
+  it("cancelInvoiceAction cancels unpaid sent invoice atomically via cancel_invoice RPC", async () => {
+    const cancelledRow: InvoiceRow = {
+      ...SAMPLE_DRAFT,
+      status: "cancelled",
+      cancelled_at: "2026-11-26T10:00:00Z",
+    };
+    mockRpc.mockResolvedValue({ data: cancelledRow, error: null });
 
     const result = await cancelInvoiceAction(INVOICE_ID);
+    expect(mockRpc).toHaveBeenCalledWith("cancel_invoice", {
+      p_invoice_id: INVOICE_ID,
+    });
     expect(result.success).toBe(true);
     expect(result.invoice?.status).toBe("cancelled");
   });
