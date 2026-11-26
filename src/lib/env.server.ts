@@ -23,3 +23,29 @@ export function getServerEnv(): ServerEnv {
     SUPABASE_SERVICE_ROLE_KEY: process.env.SUPABASE_SERVICE_ROLE_KEY,
   });
 }
+
+const stripeEnvSchema = z.object({
+  STRIPE_SECRET_KEY: z.string().min(1, "STRIPE_SECRET_KEY is required"),
+  STRIPE_WEBHOOK_SECRET: z.string().min(1, "STRIPE_WEBHOOK_SECRET is required"),
+  STRIPE_PRICE_PRO_MONTHLY: z.string().min(1, "STRIPE_PRICE_PRO_MONTHLY is required"),
+  STRIPE_PRICE_PRO_YEARLY: z.string().min(1, "STRIPE_PRICE_PRO_YEARLY is required"),
+});
+
+export type StripeEnv = z.infer<typeof stripeEnvSchema>;
+
+/**
+ * Returns validated server-only Stripe environment variables lazily.
+ * Validates only when called so non-Stripe pages, builds, and unit tests run without Stripe keys.
+ */
+export function getStripeEnv(): StripeEnv {
+  if (typeof window !== "undefined") {
+    throw new Error("getStripeEnv() must not be called in client bundles");
+  }
+
+  return stripeEnvSchema.parse({
+    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
+    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    STRIPE_PRICE_PRO_MONTHLY: process.env.STRIPE_PRICE_PRO_MONTHLY,
+    STRIPE_PRICE_PRO_YEARLY: process.env.STRIPE_PRICE_PRO_YEARLY,
+  });
+}
