@@ -113,9 +113,9 @@ export function InvoicePreview({
     customer && "billing_address" in customer ? customer.billing_address : null;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm print:rounded-none print:border-none print:shadow-none">
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm print:rounded-none print:border-none print:shadow-none">
       {/* Document Header */}
-      <div className="border-b border-slate-200 bg-slate-50/70 px-6 py-5 sm:px-8">
+      <div className="border-b border-border bg-muted/35 px-6 py-5 sm:px-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-3">
@@ -124,21 +124,21 @@ export function InvoicePreview({
                 <img
                   src={business.logo_url}
                   alt={business.business_name}
-                  className="h-11 w-11 rounded-lg border border-slate-200 bg-white object-contain p-1"
+                  className="h-11 w-11 rounded-lg border border-border bg-card object-contain p-1"
                 />
               ) : null}
               <div>
-                <h2 className="text-lg font-bold tracking-tight text-slate-900">
+                <h2 className="text-lg font-bold tracking-tight text-foreground">
                   {business.business_name}
                 </h2>
                 {business.gstin ? (
-                  <p className="text-xs font-medium text-slate-600">
+                  <p className="text-xs font-medium text-muted-foreground">
                     GSTIN: {business.gstin}
                   </p>
                 ) : null}
               </div>
             </div>
-            <div className="pt-1 text-xs leading-relaxed text-slate-500">
+            <div className="pt-1 text-xs leading-relaxed text-muted-foreground">
               {business.address ? <p>{business.address}</p> : null}
               {(business.state || business.pincode) && (
                 <p>
@@ -155,27 +155,27 @@ export function InvoicePreview({
 
           <div className="flex flex-col items-start gap-1.5 sm:items-end">
             <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-wider text-slate-500 uppercase">
+              <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 {taxType === "none" ? "Invoice" : "Tax Invoice"}
               </span>
               <StatusBadge status={status} />
             </div>
-            <p className="font-mono text-base font-bold text-slate-900">
+            <p className="font-mono text-base font-bold text-foreground">
               {invoiceNumber ?? "DRAFT (Unnumbered)"}
             </p>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-slate-600 sm:text-right">
-              <span className="text-slate-400">Invoice Date</span>
-              <span className="font-medium text-slate-800">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground sm:text-right">
+              <span>Invoice Date</span>
+              <span className="font-medium text-foreground">
                 {formatDateLabel(invoiceDate)}
               </span>
-              <span className="text-slate-400">Due Date</span>
-              <span className="font-medium text-slate-800">
+              <span>Due Date</span>
+              <span className="font-medium text-foreground">
                 {formatDateLabel(dueDate)}
               </span>
               {referenceNumber ? (
                 <>
-                  <span className="text-slate-400">Reference #</span>
-                  <span className="font-medium text-slate-800">
+                  <span>Reference #</span>
+                  <span className="font-medium text-foreground">
                     {referenceNumber}
                   </span>
                 </>
@@ -186,17 +186,17 @@ export function InvoicePreview({
       </div>
 
       {/* Bill To */}
-      <div className="border-b border-slate-100 px-6 py-4 sm:px-8">
-        <p className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+      <div className="border-b border-border/70 px-6 py-4 sm:px-8">
+        <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
           Bill To
         </p>
         {customer ? (
-          <div className="mt-1 space-y-0.5 text-xs text-slate-600">
-            <p className="text-sm font-semibold text-slate-900">
+          <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+            <p className="text-sm font-semibold text-foreground">
               {customer.business_name || customer.name}
             </p>
             {customer.business_name && customer.name ? (
-              <p className="text-slate-700">Attn: {customer.name}</p>
+              <p className="text-foreground/90">Attn: {customer.name}</p>
             ) : null}
             {customerAddress ? <p>{customerAddress}</p> : null}
             {(customer.state || customer.pincode) && (
@@ -205,7 +205,7 @@ export function InvoicePreview({
               </p>
             )}
             {customer.gstin ? (
-              <p className="font-medium text-slate-700">
+              <p className="font-medium text-foreground/90">
                 GSTIN: {customer.gstin}
               </p>
             ) : null}
@@ -216,7 +216,7 @@ export function InvoicePreview({
             )}
           </div>
         ) : (
-          <p className="mt-1 text-xs italic text-slate-400">
+          <p className="mt-1 text-xs italic text-muted-foreground">
             Select a customer to populate billing details
           </p>
         )}
@@ -226,23 +226,23 @@ export function InvoicePreview({
       <div className="overflow-x-auto px-6 py-4 sm:px-8">
         <table className="w-full border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-slate-200 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">
+            <tr className="border-b border-border text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
               <th className="py-2 pr-2">#</th>
               <th className="py-2 pr-3">Item</th>
-              <th className="py-2 px-2 text-right">Qty</th>
-              <th className="py-2 px-2 text-right">Rate</th>
+              <th className="px-2 py-2 text-right">Qty</th>
+              <th className="px-2 py-2 text-right">Rate</th>
               {taxType !== "none" ? (
-                <th className="py-2 px-2 text-right">GST</th>
+                <th className="px-2 py-2 text-right">GST</th>
               ) : null}
               <th className="py-2 pl-2 text-right">Amount</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border/60">
             {items.length === 0 ? (
               <tr>
                 <td
                   colSpan={taxType !== "none" ? 6 : 5}
-                  className="py-6 text-center text-slate-400"
+                  className="py-6 text-center text-muted-foreground"
                 >
                   No line items added yet
                 </td>
@@ -250,15 +250,15 @@ export function InvoicePreview({
             ) : (
               items.map((item, idx) => (
                 <tr key={`${idx}-${item.name}`} className="align-top">
-                  <td className="py-2.5 pr-2 text-slate-400 tabular-nums">
+                  <td className="py-2.5 pr-2 text-muted-foreground tabular-nums">
                     {idx + 1}
                   </td>
                   <td className="py-2.5 pr-3">
-                    <p className="font-medium text-slate-900">
+                    <p className="font-medium text-foreground">
                       {item.name || "Untitled item"}
                     </p>
                     {item.description ? (
-                      <p className="mt-0.5 text-[11px] text-slate-500">
+                      <p className="mt-0.5 text-[11px] text-muted-foreground">
                         {item.description}
                       </p>
                     ) : null}
@@ -268,21 +268,21 @@ export function InvoicePreview({
                       </p>
                     ) : null}
                   </td>
-                  <td className="py-2.5 px-2 text-right text-slate-700 tabular-nums">
+                  <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
                     {item.quantity}
                   </td>
-                  <td className="py-2.5 px-2 text-right text-slate-700 tabular-nums">
+                  <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
                     {formatINR(item.unit_price_paise)}
                   </td>
                   {taxType !== "none" ? (
-                    <td className="py-2.5 px-2 text-right text-slate-600 tabular-nums">
+                    <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
                       <div>{formatTaxPercent(item.tax_rate_bps)}</div>
-                      <div className="text-[10px] text-slate-400">
+                      <div className="text-[10px]">
                         {formatINR(item.tax_paise)}
                       </div>
                     </td>
                   ) : null}
-                  <td className="py-2.5 pl-2 text-right font-medium text-slate-900 tabular-nums">
+                  <td className="py-2.5 pl-2 text-right font-medium text-foreground tabular-nums">
                     {formatINR(item.line_total_paise)}
                   </td>
                 </tr>
@@ -293,22 +293,22 @@ export function InvoicePreview({
       </div>
 
       {/* Totals */}
-      <div className="border-t border-slate-200 bg-slate-50/50 px-6 py-4 sm:px-8">
+      <div className="border-t border-border bg-muted/30 px-6 py-4 sm:px-8">
         <div className="ml-auto max-w-xs space-y-1.5 text-xs">
-          <div className="flex justify-between text-slate-600">
+          <div className="flex justify-between text-muted-foreground">
             <span>Taxable Subtotal</span>
-            <span className="font-medium text-slate-900 tabular-nums">
+            <span className="font-medium text-foreground tabular-nums">
               {formatINR(subtotalPaise)}
             </span>
           </div>
 
           {taxType === "cgst_sgst" ? (
             <>
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-muted-foreground">
                 <span>CGST</span>
                 <span className="tabular-nums">{formatINR(cgstPaise)}</span>
               </div>
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-muted-foreground">
                 <span>SGST</span>
                 <span className="tabular-nums">{formatINR(sgstPaise)}</span>
               </div>
@@ -316,7 +316,7 @@ export function InvoicePreview({
           ) : null}
 
           {taxType === "igst" ? (
-            <div className="flex justify-between text-slate-600">
+            <div className="flex justify-between text-muted-foreground">
               <span>IGST</span>
               <span className="tabular-nums">{formatINR(igstPaise)}</span>
             </div>
@@ -330,7 +330,7 @@ export function InvoicePreview({
           ) : null}
 
           {additionalChargesPaise > 0 ? (
-            <div className="flex justify-between text-slate-600">
+            <div className="flex justify-between text-muted-foreground">
               <span>Additional Charges</span>
               <span className="tabular-nums">
                 +{formatINR(additionalChargesPaise)}
@@ -338,7 +338,7 @@ export function InvoicePreview({
             </div>
           ) : null}
 
-          <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
+          <div className="flex justify-between border-t border-border pt-2 text-sm font-bold text-foreground">
             <span>Total</span>
             <span className="tabular-nums">{formatINR(totalPaise)}</span>
           </div>
@@ -351,7 +351,7 @@ export function InvoicePreview({
                   -{formatINR(amountPaidPaise)}
                 </span>
               </div>
-              <div className="flex justify-between border-t border-slate-200 pt-1.5 text-xs font-semibold text-slate-900">
+              <div className="flex justify-between border-t border-border pt-1.5 text-xs font-semibold text-foreground">
                 <span>Balance Due</span>
                 <span className="tabular-nums">{formatINR(balanceDue)}</span>
               </div>
@@ -362,37 +362,36 @@ export function InvoicePreview({
 
       {/* Footer: Payment Info, Notes & Terms */}
       {(hasPaymentDetails(effectivePaymentInfo) || notes || terms) && (
-        <div className="space-y-3 border-t border-slate-200 px-6 py-4 text-xs text-slate-600 sm:px-8">
+        <div className="space-y-3 border-t border-border px-6 py-4 text-xs text-muted-foreground sm:px-8">
           {hasPaymentDetails(effectivePaymentInfo) && effectivePaymentInfo ? (
             <div>
-              <p className="font-semibold text-slate-800">Payment Details</p>
+              <p className="font-semibold text-foreground">Payment Details</p>
               <div className="mt-1 grid gap-1 sm:grid-cols-2">
                 {effectivePaymentInfo.upi_id ? (
                   <p>
-                    <span className="text-slate-400">UPI ID:</span>{" "}
-                    <span className="font-medium text-slate-800">
+                    <span>UPI ID:</span>{" "}
+                    <span className="font-medium text-foreground">
                       {effectivePaymentInfo.upi_id}
                     </span>
                   </p>
                 ) : null}
                 {effectivePaymentInfo.bank_name ? (
                   <p>
-                    <span className="text-slate-400">Bank:</span>{" "}
-                    {effectivePaymentInfo.bank_name}
+                    <span>Bank:</span> {effectivePaymentInfo.bank_name}
                   </p>
                 ) : null}
                 {effectivePaymentInfo.account_number ? (
                   <p>
-                    <span className="text-slate-400">A/C No:</span>{" "}
-                    <span className="font-mono">
+                    <span>A/C No:</span>{" "}
+                    <span className="font-mono text-foreground">
                       {effectivePaymentInfo.account_number}
                     </span>
                   </p>
                 ) : null}
                 {effectivePaymentInfo.ifsc_code ? (
                   <p>
-                    <span className="text-slate-400">IFSC:</span>{" "}
-                    <span className="font-mono">
+                    <span>IFSC:</span>{" "}
+                    <span className="font-mono text-foreground">
                       {effectivePaymentInfo.ifsc_code}
                     </span>
                   </p>
@@ -403,8 +402,8 @@ export function InvoicePreview({
 
           {notes ? (
             <div>
-              <p className="font-semibold text-slate-800">Notes</p>
-              <p className="mt-0.5 whitespace-pre-line text-slate-500">
+              <p className="font-semibold text-foreground">Notes</p>
+              <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
                 {notes}
               </p>
             </div>
@@ -412,8 +411,10 @@ export function InvoicePreview({
 
           {terms ? (
             <div>
-              <p className="font-semibold text-slate-800">Terms & Conditions</p>
-              <p className="mt-0.5 whitespace-pre-line text-slate-500">
+              <p className="font-semibold text-foreground">
+                Terms &amp; Conditions
+              </p>
+              <p className="mt-0.5 whitespace-pre-line text-muted-foreground">
                 {terms}
               </p>
             </div>

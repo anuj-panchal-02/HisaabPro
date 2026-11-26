@@ -28,10 +28,11 @@ import {
   InvoicePreview,
   type InvoicePreviewItem,
 } from "@/components/invoices/invoice-preview";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import {
   calculateInvoiceTotals,
   type InvoiceTotalsCalculation,
@@ -60,6 +61,7 @@ export interface InvoiceBuilderProps {
   settings: BusinessSettingsRow | null;
   initialInvoice?: InvoiceRow;
   initialItems?: InvoiceItemRow[];
+  initialCustomerId?: string;
 }
 
 function addDaysIso(isoDate: string, days: number): string {
@@ -82,16 +84,24 @@ function parseRupeeInputToPaise(raw: string): number {
 }
 
 function buildDefaultValues(
+  businessState: string | null | undefined,
+  customers: Customer[],
   settings: BusinessSettingsRow | null,
   initialInvoice?: InvoiceRow,
   initialItems?: InvoiceItemRow[],
+  initialCustomerId?: string,
 ): InvoiceFormInput {
   const todayIst = getTodayIstDate();
   const defaultDueDays = settings?.invoice_preferences?.default_due_days ?? 15;
   const gstEnabled = settings?.tax_preferences?.gst_enabled ?? true;
-  const defaultTaxType: TaxType = gstEnabled
-    ? (settings?.tax_preferences?.default_tax_type ?? "cgst_sgst")
-    : "none";
+  const matchedCustomer = initialCustomerId
+    ? customers.find((customer) => customer.id === initialCustomerId)
+    : undefined;
+  const defaultTaxType: TaxType = matchedCustomer
+    ? suggestTaxType(businessState, matchedCustomer.state, gstEnabled)
+    : gstEnabled
+      ? (settings?.tax_preferences?.default_tax_type ?? "cgst_sgst")
+      : "none";
   const defaultTaxRateBps = gstEnabled
     ? (settings?.tax_preferences?.default_tax_rate_bps ?? 1800)
     : 0;
@@ -131,7 +141,7 @@ function buildDefaultValues(
   }
 
   return {
-    customer_id: "",
+    customer_id: matchedCustomer?.id ?? "",
     reference_number: "",
     invoice_date: todayIst,
     due_date: addDaysIso(todayIst, defaultDueDays),
@@ -248,6 +258,7 @@ export function InvoiceBuilder({
   settings,
   initialInvoice,
   initialItems,
+  initialCustomerId,
 }: InvoiceBuilderProps) {
   const router = useRouter();
   const isEditing = Boolean(initialInvoice);
@@ -256,6 +267,7 @@ export function InvoiceBuilder({
     ? (settings?.tax_preferences?.default_tax_rate_bps ?? 1800)
     : 0;
 
+  const errorBannerRef = React.useRef<HTMLDivElement | null>(null);
   const [customers, setCustomers] = React.useState<Customer[]>(initialCustomers);
   const [customerDialogOpen, setCustomerDialogOpen] = React.useState(false);
   const [mobileTab, setMobileTab] = React.useState<"edit" | "preview">("edit");
@@ -266,9 +278,30 @@ export function InvoiceBuilder({
     "draft" | "finalize" | null
   >(null);
 
+  React.useEffect(() => {
+    if (serverError) {
+      errorBannerRef.current?.focus();
+    }
+  }, [serverError]);
+
   const defaultValues = React.useMemo(
-    () => buildDefaultValues(settings, initialInvoice, initialItems),
-    [settings, initialInvoice, initialItems],
+    () =>
+      buildDefaultValues(
+        business.state,
+        initialCustomers,
+        settings,
+        initialInvoice,
+        initialItems,
+        initialCustomerId,
+      ),
+    [
+      business.state,
+      initialCustomers,
+      settings,
+      initialInvoice,
+      initialItems,
+      initialCustomerId,
+    ],
   );
 
   const {
@@ -381,16 +414,19 @@ export function InvoiceBuilder({
         <div className="flex items-center gap-3">
           <Link
             href={isEditing && initialInvoice ? `/invoices/${initialInvoice.id}` : "/invoices"}
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "icon" }),
+              "size-9 cursor-pointer bg-card text-muted-foreground hover:text-foreground",
+            )}
             aria-label="Back to invoices"
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-4" aria-hidden="true" />
           </Link>
           <div>
-            <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            <h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
               {isEditing ? "Edit Draft Invoice" : "New Invoice"}
             </h1>
-            <p className="text-xs text-slate-500 sm:text-sm">
+            <p className="text-xs text-muted-foreground sm:text-sm">
               {isEditing
                 ? "Update line items or customer details before issuing."
                 : "Drafts remain unnumbered until you finalize and issue."}
@@ -404,20 +440,26 @@ export function InvoiceBuilder({
             variant="outline"
             disabled={isBusy}
             onClick={onSaveDraft}
+            className="cursor-pointer bg-card"
           >
             {submittingMode === "draft" ? (
-              <Loader2 className="mr-1.5 size-4 animate-spin" />
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             ) : (
-              <Save className="mr-1.5 size-4" />
+              <Save className="size-4" aria-hidden="true" />
             )}
             Save Draft
           </Button>
 
-          <Button type="button" disabled={isBusy} onClick={onFinalize}>
+          <Button
+            type="button"
+            disabled={isBusy}
+            onClick={onFinalize}
+            className="cursor-pointer shadow-xs"
+          >
             {submittingMode === "finalize" ? (
-              <Loader2 className="mr-1.5 size-4 animate-spin" />
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
             ) : (
-              <FileCheck2 className="mr-1.5 size-4" />
+              <FileCheck2 className="size-4" aria-hidden="true" />
             )}
             Finalize &amp; Issue
           </Button>
@@ -427,11 +469,13 @@ export function InvoiceBuilder({
       {/* Feedback banners */}
       {serverError ? (
         <div
+          ref={errorBannerRef}
+          tabIndex={-1}
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive focus-visible:ring-2 focus-visible:ring-destructive focus-visible:outline-none"
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <span>{serverError}</span>
           </div>
           {planLimitReached ? <UpgradePlanLink /> : null}
@@ -443,44 +487,49 @@ export function InvoiceBuilder({
           role="alert"
           className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
         >
-          <AlertCircle className="mt-0.5 size-4 shrink-0" />
+          <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
           <span>{calculationError}</span>
         </div>
       ) : null}
 
       {savedMessage ? (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700">
-          <CheckCircle2 className="size-4 shrink-0" />
+        <div
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm text-emerald-700"
+        >
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
           <span>{savedMessage}</span>
         </div>
       ) : null}
 
       {/* Mobile Edit / Preview Switcher */}
-      <div className="flex rounded-lg border border-slate-200 bg-slate-100 p-1 xl:hidden">
+      <div className="flex rounded-lg border border-border bg-muted p-1 xl:hidden">
         <button
           type="button"
+          aria-pressed={mobileTab === "edit"}
           onClick={() => setMobileTab("edit")}
           className={cn(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+            "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
             mobileTab === "edit"
-              ? "bg-white text-slate-900 shadow-xs"
-              : "text-slate-600 hover:text-slate-900",
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
-          <PenLine className="size-4" />
+          <PenLine className="size-4" aria-hidden="true" />
           Edit Details
         </button>
         <button
           type="button"
+          aria-pressed={mobileTab === "preview"}
           onClick={() => setMobileTab("preview")}
           className={cn(
-            "flex flex-1 items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
+            "flex flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
             mobileTab === "preview"
-              ? "bg-white text-slate-900 shadow-xs"
-              : "text-slate-600 hover:text-slate-900",
+              ? "bg-card text-foreground shadow-xs"
+              : "text-muted-foreground hover:text-foreground",
           )}
         >
-          <Eye className="size-4" />
+          <Eye className="size-4" aria-hidden="true" />
           Live Preview
         </button>
       </div>
@@ -495,7 +544,7 @@ export function InvoiceBuilder({
           )}
         >
           {/* Customer & Invoice Metadata */}
-          <Card>
+          <Card className="border-border bg-card">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Customer &amp; Dates</CardTitle>
             </CardHeader>
@@ -506,17 +555,17 @@ export function InvoiceBuilder({
                   <button
                     type="button"
                     onClick={() => setCustomerDialogOpen(true)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700"
+                    className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
                   >
-                    <UserPlus className="size-3.5" />
+                    <UserPlus className="size-3.5" aria-hidden="true" />
                     + New Customer
                   </button>
                 </div>
-                <select
+                <Select
                   id="customer_id"
                   value={watchedValues.customer_id ?? ""}
                   onChange={(e) => handleCustomerSelection(e.target.value)}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-900 shadow-xs transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                  aria-invalid={Boolean(errors.customer_id)}
                 >
                   <option value="">Select a customer (optional for draft)</option>
                   {customers.map((customer) => (
@@ -527,9 +576,9 @@ export function InvoiceBuilder({
                       {customer.state ? ` — ${customer.state}` : ""}
                     </option>
                   ))}
-                </select>
+                </Select>
                 {errors.customer_id ? (
-                  <p className="text-xs text-rose-600">
+                  <p className="text-xs text-destructive">
                     {errors.customer_id.message}
                   </p>
                 ) : null}
@@ -541,10 +590,11 @@ export function InvoiceBuilder({
                   <Input
                     id="invoice_date"
                     type="date"
+                    aria-invalid={Boolean(errors.invoice_date)}
                     {...register("invoice_date")}
                   />
                   {errors.invoice_date ? (
-                    <p className="text-xs text-rose-600">
+                    <p className="text-xs text-destructive">
                       {errors.invoice_date.message}
                     </p>
                   ) : null}
@@ -552,9 +602,14 @@ export function InvoiceBuilder({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="due_date">Due Date</Label>
-                  <Input id="due_date" type="date" {...register("due_date")} />
+                  <Input
+                    id="due_date"
+                    type="date"
+                    aria-invalid={Boolean(errors.due_date)}
+                    {...register("due_date")}
+                  />
                   {errors.due_date ? (
-                    <p className="text-xs text-rose-600">
+                    <p className="text-xs text-destructive">
                       {errors.due_date.message}
                     </p>
                   ) : null}
@@ -572,11 +627,7 @@ export function InvoiceBuilder({
 
               <div className="space-y-1.5">
                 <Label htmlFor="tax_type">GST Mode</Label>
-                <select
-                  id="tax_type"
-                  {...register("tax_type")}
-                  className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-3 py-1 text-sm text-slate-900 shadow-xs transition-colors focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
-                >
+                <Select id="tax_type" {...register("tax_type")}>
                   <option value="cgst_sgst">
                     CGST + SGST (Intra-state — same state)
                   </option>
@@ -584,9 +635,9 @@ export function InvoiceBuilder({
                     IGST (Inter-state — different state)
                   </option>
                   <option value="none">No GST / Exempt</option>
-                </select>
+                </Select>
                 {selectedCustomer?.state && business.state ? (
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-muted-foreground">
                     Business: {business.state} • Customer:{" "}
                     {selectedCustomer.state}
                   </p>
@@ -596,13 +647,14 @@ export function InvoiceBuilder({
           </Card>
 
           {/* Line Items */}
-          <Card>
+          <Card className="border-border bg-card">
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <CardTitle className="text-base">Line Items</CardTitle>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
+                className="cursor-pointer bg-card"
                 onClick={() =>
                   append({
                     name: "",
@@ -614,13 +666,13 @@ export function InvoiceBuilder({
                   })
                 }
               >
-                <Plus className="mr-1 size-3.5" />
+                <Plus className="size-3.5" aria-hidden="true" />
                 Add Item
               </Button>
             </CardHeader>
             <CardContent className="space-y-3">
               {errors.items?.root ? (
-                <p className="text-xs text-rose-600">
+                <p className="text-xs text-destructive">
                   {errors.items.root.message}
                 </p>
               ) : null}
@@ -631,7 +683,7 @@ export function InvoiceBuilder({
                 return (
                   <div
                     key={field.id}
-                    className="space-y-3 rounded-lg border border-slate-200 bg-slate-50/50 p-3.5"
+                    className="space-y-3 rounded-lg border border-border bg-muted/35 p-3.5"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
@@ -645,10 +697,12 @@ export function InvoiceBuilder({
                           <Input
                             id={`items.${index}.name`}
                             placeholder="e.g. Web Design Retainer"
+                            aria-invalid={Boolean(itemErrors?.name)}
+                            className="bg-card"
                             {...register(`items.${index}.name`)}
                           />
                           {itemErrors?.name ? (
-                            <p className="text-xs text-rose-600">
+                            <p className="text-xs text-destructive">
                               {itemErrors.name.message}
                             </p>
                           ) : null}
@@ -664,6 +718,7 @@ export function InvoiceBuilder({
                           <Input
                             id={`items.${index}.description`}
                             placeholder="Optional HSN/SAC or details"
+                            className="bg-card"
                             {...register(`items.${index}.description`)}
                           />
                         </div>
@@ -673,10 +728,10 @@ export function InvoiceBuilder({
                         <button
                           type="button"
                           onClick={() => remove(index)}
-                          className="mt-6 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600"
+                          className="mt-6 inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
                           aria-label={`Remove item ${index + 1}`}
                         >
-                          <Trash2 className="size-4" />
+                          <Trash2 className="size-4" aria-hidden="true" />
                         </button>
                       ) : null}
                     </div>
@@ -694,12 +749,14 @@ export function InvoiceBuilder({
                           type="number"
                           step="0.001"
                           min="0.001"
+                          aria-invalid={Boolean(itemErrors?.quantity)}
+                          className="bg-card tabular-nums"
                           {...register(`items.${index}.quantity`, {
                             valueAsNumber: true,
                           })}
                         />
                         {itemErrors?.quantity ? (
-                          <p className="text-xs text-rose-600">
+                          <p className="text-xs text-destructive">
                             {itemErrors.quantity.message}
                           </p>
                         ) : null}
@@ -716,6 +773,7 @@ export function InvoiceBuilder({
                           id={`items.${index}.unit_price`}
                           type="text"
                           inputMode="decimal"
+                          className="bg-card tabular-nums"
                           defaultValue={paiseToRupeesInput(
                             field.unit_price_paise,
                           )}
@@ -740,6 +798,8 @@ export function InvoiceBuilder({
                           id={`items.${index}.discount`}
                           type="text"
                           inputMode="decimal"
+                          aria-invalid={Boolean(itemErrors?.discount_paise)}
+                          className="bg-card tabular-nums"
                           defaultValue={paiseToRupeesInput(field.discount_paise)}
                           onChange={(e) => {
                             setValue(
@@ -750,7 +810,7 @@ export function InvoiceBuilder({
                           }}
                         />
                         {itemErrors?.discount_paise ? (
-                          <p className="text-xs text-rose-600">
+                          <p className="text-xs text-destructive">
                             {itemErrors.discount_paise.message}
                           </p>
                         ) : null}
@@ -763,27 +823,27 @@ export function InvoiceBuilder({
                         >
                           GST %
                         </Label>
-                        <select
+                        <Select
                           id={`items.${index}.tax_rate_bps`}
                           disabled={watchedValues.tax_type === "none"}
+                          className="px-2.5"
                           {...register(`items.${index}.tax_rate_bps`, {
                             valueAsNumber: true,
                           })}
-                          className="flex h-9 w-full rounded-md border border-slate-200 bg-white px-2.5 py-1 text-sm text-slate-900 shadow-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
                         >
                           {GST_RATE_OPTIONS.map((opt) => (
                             <option key={opt.bps} value={opt.bps}>
                               {opt.label}
                             </option>
                           ))}
-                        </select>
+                        </Select>
                       </div>
 
                       <div className="col-span-2 flex flex-col justify-end sm:col-span-1 sm:text-right">
-                        <span className="text-[11px] text-slate-400">
+                        <span className="text-[11px] text-muted-foreground">
                           Line Total
                         </span>
-                        <span className="text-sm font-semibold text-slate-900 tabular-nums">
+                        <span className="font-mono text-sm font-semibold text-foreground tabular-nums">
                           {lineCalc ? formatINR(lineCalc.lineTotalPaise) : "₹0.00"}
                         </span>
                       </div>
@@ -791,11 +851,35 @@ export function InvoiceBuilder({
                   </div>
                 );
               })}
+
+              {/* Compact Totals Strip */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/25 px-4 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
+                  <span>
+                    Subtotal{" "}
+                    <strong className="font-mono font-medium text-foreground tabular-nums">
+                      {formatINR(totals.subtotalPaise)}
+                    </strong>
+                  </span>
+                  <span>
+                    GST{" "}
+                    <strong className="font-mono font-medium text-foreground tabular-nums">
+                      {formatINR(totals.taxPaise)}
+                    </strong>
+                  </span>
+                </div>
+                <div className="text-sm font-semibold text-foreground">
+                  Grand Total{" "}
+                  <span className="ml-1 font-mono text-primary tabular-nums">
+                    {formatINR(totals.totalPaise)}
+                  </span>
+                </div>
+              </div>
             </CardContent>
           </Card>
 
           {/* Adjustments, Notes & Terms */}
-          <Card>
+          <Card className="border-border bg-card">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">
                 Adjustments &amp; Notes
@@ -809,6 +893,8 @@ export function InvoiceBuilder({
                     id="overall_discount"
                     type="text"
                     inputMode="decimal"
+                    aria-invalid={Boolean(errors.discount_paise)}
+                    className="tabular-nums"
                     defaultValue={paiseToRupeesInput(
                       defaultValues.discount_paise,
                     )}
@@ -821,7 +907,7 @@ export function InvoiceBuilder({
                     }}
                   />
                   {errors.discount_paise ? (
-                    <p className="text-xs text-rose-600">
+                    <p className="text-xs text-destructive">
                       {errors.discount_paise.message}
                     </p>
                   ) : null}
@@ -835,6 +921,8 @@ export function InvoiceBuilder({
                     id="additional_charges"
                     type="text"
                     inputMode="decimal"
+                    aria-invalid={Boolean(errors.additional_charges_paise)}
+                    className="tabular-nums"
                     defaultValue={paiseToRupeesInput(
                       defaultValues.additional_charges_paise,
                     )}
@@ -847,7 +935,7 @@ export function InvoiceBuilder({
                     }}
                   />
                   {errors.additional_charges_paise ? (
-                    <p className="text-xs text-rose-600">
+                    <p className="text-xs text-destructive">
                       {errors.additional_charges_paise.message}
                     </p>
                   ) : null}
@@ -862,7 +950,7 @@ export function InvoiceBuilder({
                     rows={3}
                     placeholder="Thank you for your business!"
                     {...register("notes")}
-                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                    className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                   />
                 </div>
 
@@ -873,7 +961,7 @@ export function InvoiceBuilder({
                     rows={3}
                     placeholder="Payment due within 15 days."
                     {...register("terms")}
-                    className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-xs placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none"
+                    className="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm text-foreground shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                   />
                 </div>
               </div>
