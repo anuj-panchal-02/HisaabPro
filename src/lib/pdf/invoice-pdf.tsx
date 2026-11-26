@@ -889,7 +889,7 @@ export function InvoicePdfDocument({
 
             <View style={styles.docTypePill}>
               <Text style={styles.docTypePillText}>
-                {showGstColumns ? "A4 Tax Invoice" : "A4 Invoice"}
+                {showGstColumns ? "Tax Invoice" : "Invoice"}
               </Text>
             </View>
           </View>

@@ -165,7 +165,7 @@ export function InvoicePreview({
 
           <div className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-xs">
             <FileText className="h-3.5 w-3.5 text-primary" />
-            <span>{taxType === "none" ? "A4 Invoice" : "A4 Tax Invoice"}</span>
+            <span>{taxType === "none" ? "Invoice" : "Tax Invoice"}</span>
           </div>
         </div>
       </div>
