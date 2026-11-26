@@ -98,7 +98,29 @@ describe("Phase 5A PublicInvoiceView", () => {
     expect(html).toContain('href="/api/public-invoices/valid-token/pdf"');
     expect(html).toContain("How to Pay");
     expect(html).toContain("kaveri@okicici");
+    expect(html).toContain("HisaabPro");
     expect(html).toContain("Read-only invoice shared via HisaabPro");
+  });
+
+  it("prints Pro signature and hides watermark when show_branding is false", async () => {
+    mockGetPublicInvoiceByToken.mockResolvedValue(
+      makePublicInvoice({
+        show_branding: false,
+        business_snapshot: {
+          ...makePublicInvoice().business_snapshot,
+          signature_url: "https://example.supabase.co/user-1/signature.png",
+        },
+      }),
+    );
+
+    const el = await PublicInvoiceView({
+      params: Promise.resolve({ token: "pro-signed-token" }),
+    });
+    const html = renderToStaticMarkup(el);
+
+    expect(html).toContain("https://example.supabase.co/user-1/signature.png");
+    expect(html).toContain("Authorised Signatory");
+    expect(html).not.toContain("Generated with HisaabPro");
   });
 
   it("renders Balance Due ₹0.00 for cancelled invoices in InvoicePreview", () => {

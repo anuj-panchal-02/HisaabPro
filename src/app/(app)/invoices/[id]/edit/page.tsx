@@ -1,5 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { InvoiceBuilder } from "@/components/invoices/invoice-builder";
+import { canUseSignature, shouldShowBranding } from "@/lib/billing/entitlements";
+import { getBusinessPlanTier } from "@/lib/queries/billing";
 import {
   getInvoiceBuilderContext,
   getInvoiceDetail,
@@ -14,9 +16,10 @@ export default async function EditInvoicePage({
   const business = await requireBusiness();
   const { id } = await params;
 
-  const [detail, builderContext] = await Promise.all([
+  const [detail, builderContext, planTier] = await Promise.all([
     getInvoiceDetail(business.id, id),
     getInvoiceBuilderContext(business.id),
+    getBusinessPlanTier(business.id),
   ]);
 
   if (!detail) {
@@ -41,6 +44,8 @@ export default async function EditInvoicePage({
       settings={builderContext.settings}
       initialInvoice={detail.invoice}
       initialItems={detail.items}
+      signatureUnlocked={canUseSignature(planTier)}
+      showBranding={shouldShowBranding(planTier)}
     />
   );
 }

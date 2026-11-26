@@ -1,4 +1,6 @@
 import { InvoiceBuilder } from "@/components/invoices/invoice-builder";
+import { canUseSignature, shouldShowBranding } from "@/lib/billing/entitlements";
+import { getBusinessPlanTier } from "@/lib/queries/billing";
 import { getInvoiceBuilderContext } from "@/lib/queries/invoices";
 import { requireBusiness } from "@/lib/workspace";
 
@@ -11,7 +13,10 @@ export default async function NewInvoicePage({
     requireBusiness(),
     searchParams ?? Promise.resolve<{ customerId?: string }>({}),
   ]);
-  const { customers, settings } = await getInvoiceBuilderContext(business.id);
+  const [{ customers, settings }, planTier] = await Promise.all([
+    getInvoiceBuilderContext(business.id),
+    getBusinessPlanTier(business.id),
+  ]);
 
   return (
     <InvoiceBuilder
@@ -19,6 +24,8 @@ export default async function NewInvoicePage({
       customers={customers}
       settings={settings}
       initialCustomerId={resolvedSearchParams.customerId}
+      signatureUnlocked={canUseSignature(planTier)}
+      showBranding={shouldShowBranding(planTier)}
     />
   );
 }

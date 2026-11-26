@@ -79,7 +79,13 @@ const COMPARISON_ROWS: ReadonlyArray<{
     freeIncluded: false,
   },
   {
-    feature: "HisaabPro branding on PDFs & public links",
+    feature: "Authorised signature on invoices & PDFs",
+    freeValue: "Not included",
+    proValue: "Included",
+    freeIncluded: false,
+  },
+  {
+    feature: "HisaabPro watermark & branding on PDFs & links",
     freeValue: "Shown",
     proValue: "Removed (White-label)",
     freeIncluded: false,

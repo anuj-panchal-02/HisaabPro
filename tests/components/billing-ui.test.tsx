@@ -51,7 +51,9 @@ vi.mock("@/actions/auth", () => ({
 
 vi.mock("@/actions/business", () => ({
   removeBusinessLogoAction: vi.fn(),
+  removeBusinessSignatureAction: vi.fn(),
   updateBusinessProfileAction: vi.fn(),
+  updateBusinessSignatureAction: vi.fn(),
   updateInvoicePreferencesAction: vi.fn(),
   updatePaymentInfoAction: vi.fn(),
   updateTaxSettingsAction: vi.fn(),
@@ -99,6 +101,7 @@ const SAMPLE_SETTINGS: ResolvedBusinessSettings = {
     default_due_days: 15,
     default_notes: "",
     default_terms: "",
+    signature_url: null,
   },
   payment_information: {
     upi_id: "",

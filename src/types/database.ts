@@ -61,6 +61,7 @@ export type InvoicePreferences = {
   default_due_days?: number;
   default_notes?: string;
   default_terms?: string;
+  signature_url?: string | null;
 };
 
 export type PaymentInformation = {
@@ -85,6 +86,7 @@ export type BusinessSnapshot = {
   gstin: string | null;
   logo_url: string | null;
   currency: string;
+  signature_url?: string | null;
   payment_information?: PaymentInformation;
 };
 

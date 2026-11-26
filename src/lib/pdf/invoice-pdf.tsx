@@ -107,7 +107,7 @@ function detectSupportedLogoMime(
 }
 
 /**
- * Resolves a business logo URL into a React-PDF-safe PNG/JPEG data URI.
+ * Resolves a business logo or signature URL into a React-PDF-safe PNG/JPEG data URI.
  * Unsupported formats (e.g. WebP/SVG) or unreachable URLs return `null` so PDF rendering never fails.
  */
 export async function resolveSafeLogoDataUri(
@@ -187,17 +187,17 @@ function formatTaxPercent(bps: number): string {
 function formatStatusLabel(status: EffectiveInvoiceStatus): string {
   switch (status) {
     case "draft":
-      return "DRAFT";
+      return "Draft";
     case "sent":
-      return "SENT";
+      return "Sent";
     case "partially_paid":
-      return "PARTIAL";
+      return "Partially Paid";
     case "paid":
-      return "PAID";
+      return "Paid";
     case "overdue":
-      return "OVERDUE";
+      return "Overdue";
     case "cancelled":
-      return "CANCELLED";
+      return "Cancelled";
   }
 }
 
@@ -205,9 +205,7 @@ function getStatusColors(status: EffectiveInvoiceStatus): {
   bg: string;
   text: string;
   border: string;
-  cardBg: string;
-  cardBorder: string;
-  accentText: string;
+  dot: string;
 } {
   switch (status) {
     case "paid":
@@ -215,45 +213,29 @@ function getStatusColors(status: EffectiveInvoiceStatus): {
         bg: "#ECFDF5",
         text: "#047857",
         border: "#A7F3D0",
-        cardBg: "#ECFDF5",
-        cardBorder: "#A7F3D0",
-        accentText: "#047857",
+        dot: "#10B981",
       };
     case "partially_paid":
       return {
         bg: "#FFFBEB",
         text: "#B45309",
         border: "#FDE68A",
-        cardBg: "#EEF2FF",
-        cardBorder: "#C7D2FE",
-        accentText: "#4338CA",
+        dot: "#F59E0B",
       };
     case "overdue":
-      return {
-        bg: "#FEF2F2",
-        text: "#B91C1C",
-        border: "#FECACA",
-        cardBg: "#FEF2F2",
-        cardBorder: "#FECACA",
-        accentText: "#B91C1C",
-      };
     case "cancelled":
       return {
         bg: "#FEF2F2",
         text: "#B91C1C",
         border: "#FECACA",
-        cardBg: "#F4F4F5",
-        cardBorder: "#E4E4E7",
-        accentText: "#52525B",
+        dot: "#EF4444",
       };
     case "sent":
       return {
         bg: "#EEF2FF",
         text: "#4338CA",
         border: "#C7D2FE",
-        cardBg: "#EEF2FF",
-        cardBorder: "#C7D2FE",
-        accentText: "#4338CA",
+        dot: "#6366F1",
       };
     case "draft":
     default:
@@ -261,9 +243,7 @@ function getStatusColors(status: EffectiveInvoiceStatus): {
         bg: "#F4F4F5",
         text: "#3F3F46",
         border: "#D4D4D8",
-        cardBg: "#FAFAFA",
-        cardBorder: "#E4E4E7",
-        accentText: "#18181B",
+        dot: "#71717A",
       };
   }
 }
@@ -290,198 +270,188 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: "#18181B",
     backgroundColor: "#FFFFFF",
-    paddingTop: 32,
-    paddingBottom: 52,
-    paddingHorizontal: 34,
-    lineHeight: 1.4,
+    paddingTop: 22,
+    paddingBottom: 38,
+    paddingHorizontal: 30,
+    lineHeight: 1.38,
   },
-  topAccentBar: {
+  watermarkLayer: {
     position: "absolute",
     top: 0,
     left: 0,
     right: 0,
-    height: 4.5,
-    backgroundColor: "#4F46E5",
+    bottom: 0,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  headerRow: {
+  watermarkText: {
+    fontFamily: BODY_FONT,
+    fontWeight: 700,
+    fontSize: 60,
+    letterSpacing: 6,
+    color: "#52525B",
+    opacity: 0.085,
+    transform: "rotate(-30deg)",
+  },
+  cardFrame: {
+    borderWidth: 1,
+    borderColor: "#E4E4E7",
+    borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+  },
+  headerBand: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    paddingBottom: 14,
+    backgroundColor: "#FAFAFA",
+    paddingVertical: 13,
+    paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: "#E4E4E7",
   },
-  businessCol: {
-    width: "56%",
-    paddingRight: 16,
-  },
-  brandRow: {
+  headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 6,
+    width: "70%",
+    paddingRight: 12,
   },
   logoWrap: {
-    width: 42,
-    height: 42,
+    width: 34,
+    height: 34,
     borderRadius: 6,
     borderWidth: 1,
     borderColor: "#E4E4E7",
     backgroundColor: "#FFFFFF",
-    padding: 3,
-    marginRight: 10,
+    padding: 2.5,
+    marginRight: 9,
     justifyContent: "center",
     alignItems: "center",
   },
   logo: {
-    width: 34,
-    height: 34,
+    width: 27,
+    height: 27,
     objectFit: "contain",
-  },
-  businessName: {
-    fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 15,
-    color: "#09090B",
-    lineHeight: 1.2,
-  },
-  businessGstin: {
-    fontFamily: BODY_FONT,
-    fontWeight: 600,
-    fontSize: 8.2,
-    color: "#4F46E5",
-    marginTop: 2,
-  },
-  mutedLine: {
-    fontFamily: BODY_FONT,
-    fontWeight: 400,
-    fontSize: 8.2,
-    color: "#52525B",
-    lineHeight: 1.4,
-  },
-  metaCol: {
-    width: "44%",
-    alignItems: "flex-end",
   },
   titleBadgeRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 4,
+    marginBottom: 2,
   },
-  docTitle: {
+  invoiceNumber: {
     fontFamily: BODY_FONT,
     fontWeight: 700,
-    fontSize: 9,
-    letterSpacing: 0.4,
-    color: "#4F46E5",
-    marginRight: 8,
+    fontSize: 12.5,
+    color: "#09090B",
+    marginRight: 7,
   },
   statusBadge: {
+    flexDirection: "row",
+    alignItems: "center",
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 99,
     borderWidth: 1,
   },
+  statusDot: {
+    width: 4.5,
+    height: 4.5,
+    borderRadius: 99,
+    marginRight: 4,
+  },
   statusBadgeText: {
     fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 7.2,
-    letterSpacing: 0.4,
-  },
-  invoiceNumber: {
-    fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 14.5,
-    color: "#09090B",
-    marginBottom: 7,
-  },
-  metaRow: {
-    flexDirection: "row",
-    justifyContent: "flex-end",
-    marginBottom: 2.5,
-  },
-  metaLabel: {
-    fontFamily: BODY_FONT,
-    fontWeight: 500,
-    fontSize: 8.2,
-    color: "#71717A",
-    marginRight: 10,
-  },
-  metaValue: {
-    fontFamily: BODY_FONT,
     fontWeight: 600,
-    fontSize: 8.2,
-    color: "#09090B",
-    minWidth: 78,
-    textAlign: "right",
+    fontSize: 7.4,
   },
-  partiesRow: {
-    marginTop: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "stretch",
+  headerSubline: {
+    fontFamily: BODY_FONT,
+    fontWeight: 400,
+    fontSize: 8.1,
+    color: "#71717A",
   },
-  billToCard: {
-    width: "59%",
-    padding: 11,
-    backgroundColor: "#FAFAFA",
-    borderRadius: 6,
+  docTypePill: {
     borderWidth: 1,
     borderColor: "#E4E4E7",
-  },
-  summaryHeroCard: {
-    width: "38%",
-    padding: 11,
+    backgroundColor: "#FFFFFF",
     borderRadius: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+  },
+  docTypePillText: {
+    fontFamily: BODY_FONT,
+    fontWeight: 600,
+    fontSize: 7.8,
+    color: "#4F46E5",
+  },
+  partiesOuter: {
+    paddingTop: 12,
+    paddingHorizontal: 20,
+    backgroundColor: "#FFFFFF",
+  },
+  partiesCard: {
+    flexDirection: "row",
     borderWidth: 1,
-    justifyContent: "space-between",
+    borderColor: "#E4E4E7",
+    borderRadius: 7,
+    backgroundColor: "#FAFAFA",
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  partyColLeft: {
+    width: "50%",
+    paddingRight: 12,
+  },
+  partyColRight: {
+    width: "50%",
+    paddingLeft: 12,
+    borderLeftWidth: 1,
+    borderLeftColor: "#E4E4E7",
   },
   sectionLabel: {
     fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 7.5,
-    letterSpacing: 0.8,
+    fontWeight: 600,
+    fontSize: 7.3,
+    letterSpacing: 0.7,
     color: "#71717A",
-    marginBottom: 4,
+    marginBottom: 3,
   },
-  customerName: {
-    fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 10.5,
-    color: "#09090B",
-    marginBottom: 2,
-  },
-  customerSubName: {
-    fontFamily: BODY_FONT,
-    fontWeight: 500,
-    fontSize: 8.5,
-    color: "#3F3F46",
-    marginBottom: 2,
-  },
-  customerGstin: {
+  partyName: {
     fontFamily: BODY_FONT,
     fontWeight: 600,
-    fontSize: 8.2,
-    color: "#18181B",
-    marginTop: 1,
+    fontSize: 9.8,
+    color: "#09090B",
+    marginBottom: 1.5,
   },
-  heroAmount: {
+  partySubName: {
     fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 16,
-    lineHeight: 1.2,
-    marginVertical: 3,
+    fontWeight: 400,
+    fontSize: 8.2,
+    color: "#27272A",
+    marginBottom: 1.5,
   },
-  heroSubline: {
+  partyGstin: {
     fontFamily: BODY_FONT,
     fontWeight: 500,
     fontSize: 8,
-    color: "#52525B",
+    color: "#18181B",
+    marginBottom: 1,
   },
-  tableContainer: {
-    marginTop: 14,
+  mutedLine: {
+    fontFamily: BODY_FONT,
+    fontWeight: 400,
+    fontSize: 8,
+    color: "#71717A",
+    lineHeight: 1.38,
+  },
+  tableOuter: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: "#FFFFFF",
+  },
+  tableFrame: {
     borderWidth: 1,
     borderColor: "#E4E4E7",
-    borderRadius: 6,
+    borderRadius: 7,
     overflow: "hidden",
   },
   tableHeader: {
@@ -490,54 +460,55 @@ const styles = StyleSheet.create({
     backgroundColor: "#F4F4F5",
     borderBottomWidth: 1,
     borderBottomColor: "#E4E4E7",
-    paddingVertical: 7,
-    paddingHorizontal: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
   },
   tableHeaderText: {
     fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 7.5,
+    fontWeight: 600,
+    fontSize: 7.4,
     letterSpacing: 0.5,
-    color: "#52525B",
+    color: "#71717A",
   },
   tableRow: {
     flexDirection: "row",
     alignItems: "flex-start",
     borderBottomWidth: 1,
     borderBottomColor: "#F4F4F5",
-    paddingVertical: 7.5,
-    paddingHorizontal: 8,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    backgroundColor: "#FFFFFF",
   },
-  tableRowAlt: {
-    backgroundColor: "#FAFAFA",
+  tableRowLast: {
+    borderBottomWidth: 0,
   },
   itemName: {
     fontFamily: BODY_FONT,
-    fontWeight: 600,
-    fontSize: 8.8,
+    fontWeight: 500,
+    fontSize: 8.6,
     color: "#09090B",
-    lineHeight: 1.3,
+    lineHeight: 1.35,
   },
   itemDesc: {
     fontFamily: BODY_FONT,
     fontWeight: 400,
-    fontSize: 7.6,
+    fontSize: 7.5,
     color: "#71717A",
-    marginTop: 2,
+    marginTop: 1.5,
     lineHeight: 1.3,
   },
   itemDiscount: {
     fontFamily: BODY_FONT,
-    fontWeight: 500,
-    fontSize: 7.5,
+    fontWeight: 400,
+    fontSize: 7.4,
     color: "#047857",
-    marginTop: 2,
+    marginTop: 1.5,
   },
   cellText: {
     fontFamily: BODY_FONT,
     fontWeight: 400,
     fontSize: 8.4,
-    color: "#3F3F46",
+    color: "#27272A",
   },
   cellTextBold: {
     fontFamily: BODY_FONT,
@@ -555,25 +526,17 @@ const styles = StyleSheet.create({
   rightAlign: {
     textAlign: "right",
   },
-  bottomGrid: {
-    marginTop: 14,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-  },
-  leftBottomCol: {
-    width: "52%",
-    paddingRight: 12,
-  },
-  rightBottomCol: {
-    width: "45%",
-  },
-  totalsBox: {
+  totalsBand: {
     backgroundColor: "#FAFAFA",
-    borderWidth: 1,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
     borderColor: "#E4E4E7",
-    borderRadius: 6,
-    padding: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    alignItems: "flex-end",
+  },
+  totalsCol: {
+    width: "52%",
   },
   totalLine: {
     flexDirection: "row",
@@ -584,19 +547,19 @@ const styles = StyleSheet.create({
   totalLabel: {
     fontFamily: BODY_FONT,
     fontWeight: 400,
-    fontSize: 8.5,
-    color: "#52525B",
+    fontSize: 8.3,
+    color: "#71717A",
   },
   totalValue: {
     fontFamily: BODY_FONT,
     fontWeight: 500,
-    fontSize: 8.5,
+    fontSize: 8.3,
     color: "#09090B",
   },
   discountText: {
     fontFamily: BODY_FONT,
-    fontWeight: 500,
-    fontSize: 8.5,
+    fontWeight: 400,
+    fontSize: 8.3,
     color: "#047857",
   },
   grandTotalRow: {
@@ -604,147 +567,158 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     alignItems: "center",
     borderTopWidth: 1,
-    borderTopColor: "#D4D4D8",
-    paddingTop: 6,
-    marginTop: 4,
+    borderTopColor: "#E4E4E7",
+    paddingTop: 5,
+    marginTop: 2,
     marginBottom: 4,
   },
   grandTotalLabel: {
     fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 10,
+    fontWeight: 600,
+    fontSize: 8.6,
     color: "#09090B",
   },
   grandTotalValue: {
     fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 10.5,
+    fontWeight: 600,
+    fontSize: 8.6,
     color: "#09090B",
   },
   balanceRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#EEF2FF",
-    borderRadius: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 5,
-    marginTop: 4,
+    borderTopWidth: 1,
+    borderTopColor: "#E4E4E7",
+    paddingTop: 6,
+    marginTop: 2,
+    marginBottom: 5,
   },
   balanceLabel: {
     fontFamily: BODY_FONT,
     fontWeight: 700,
-    fontSize: 9,
-    color: "#312E81",
+    fontSize: 10,
+    color: "#09090B",
   },
-  balanceValue: {
+  balanceValueDue: {
     fontFamily: BODY_FONT,
     fontWeight: 700,
-    fontSize: 9.5,
-    color: "#312E81",
+    fontSize: 10.5,
+    color: "#4F46E5",
   },
-  wordsBox: {
-    backgroundColor: "#FAFAFA",
-    borderWidth: 1,
-    borderColor: "#E4E4E7",
-    borderRadius: 6,
-    padding: 8.5,
-    marginBottom: 9,
-  },
-  wordsLabel: {
+  balanceValuePaid: {
     fontFamily: BODY_FONT,
     fontWeight: 700,
-    fontSize: 7.3,
-    letterSpacing: 0.6,
+    fontSize: 10.5,
+    color: "#047857",
+  },
+  balanceValueMuted: {
+    fontFamily: BODY_FONT,
+    fontWeight: 700,
+    fontSize: 10.5,
     color: "#71717A",
-    marginBottom: 2,
   },
-  wordsText: {
+  wordsLine: {
+    borderTopWidth: 1,
+    borderTopColor: "#F4F4F5",
+    paddingTop: 5,
+    marginTop: 2,
     fontFamily: BODY_FONT,
-    fontWeight: 500,
-    fontSize: 8.1,
-    color: "#18181B",
+    fontWeight: 400,
+    fontSize: 7.8,
+    color: "#71717A",
     lineHeight: 1.35,
   },
-  paymentCard: {
-    backgroundColor: "#FAFAFA",
-    borderWidth: 1,
-    borderColor: "#E4E4E7",
-    borderRadius: 6,
-    padding: 9,
-    marginBottom: 9,
+  wordsPrefix: {
+    fontFamily: BODY_FONT,
+    fontWeight: 600,
+    color: "#09090B",
+  },
+  footerSection: {
+    paddingVertical: 10,
+    paddingHorizontal: 20,
+    backgroundColor: "#FFFFFF",
+  },
+  detailBlock: {
+    marginBottom: 6,
   },
   detailHeading: {
     fontFamily: BODY_FONT,
-    fontWeight: 700,
-    fontSize: 7.5,
-    letterSpacing: 0.6,
-    color: "#52525B",
-    marginBottom: 4,
-  },
-  detailBlock: {
-    marginBottom: 8,
+    fontWeight: 600,
+    fontSize: 8.4,
+    color: "#09090B",
+    marginBottom: 2,
   },
   detailText: {
     fontFamily: BODY_FONT,
     fontWeight: 400,
-    fontSize: 8,
-    color: "#52525B",
-    lineHeight: 1.4,
+    fontSize: 8.1,
+    color: "#71717A",
+    lineHeight: 1.38,
   },
-  paymentRow: {
+  paymentGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+  },
+  paymentItem: {
+    width: "50%",
+    paddingRight: 10,
+    marginBottom: 2,
+    fontFamily: BODY_FONT,
+    fontWeight: 400,
+    fontSize: 8.1,
+    color: "#52525B",
+  },
+  signatoryRow: {
+    marginTop: 5,
+    paddingTop: 7,
+    borderTopWidth: 1,
+    borderTopColor: "#F4F4F5",
     flexDirection: "row",
     justifyContent: "space-between",
-    marginBottom: 2,
-  },
-  paymentKey: {
-    fontFamily: BODY_FONT,
-    fontWeight: 500,
-    fontSize: 8,
-    color: "#71717A",
-    width: "36%",
-  },
-  paymentVal: {
-    fontFamily: BODY_FONT,
-    fontWeight: 600,
-    fontSize: 8,
-    color: "#18181B",
-    width: "64%",
-    textAlign: "right",
-  },
-  signatoryBox: {
-    marginTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: "#E4E4E7",
-    paddingTop: 8,
     alignItems: "flex-end",
   },
-  signatoryLabel: {
+  cardBrandingText: {
     fontFamily: BODY_FONT,
-    fontWeight: 600,
-    fontSize: 8,
-    color: "#18181B",
+    fontWeight: 400,
+    fontSize: 7.8,
+    color: "#71717A",
+  },
+  signatoryBox: {
+    alignItems: "flex-end",
+  },
+  signatoryTitle: {
+    fontFamily: BODY_FONT,
+    fontWeight: 700,
+    fontSize: 9.2,
+    color: "#09090B",
+  },
+  signatureImage: {
+    width: 118,
+    height: 32,
+    objectFit: "contain",
+    marginTop: 4,
+    marginBottom: 3,
+  },
+  signatureSpacer: {
+    height: 22,
   },
   signatorySub: {
     fontFamily: BODY_FONT,
     fontWeight: 400,
-    fontSize: 7.5,
+    fontSize: 8.2,
     color: "#71717A",
-    marginTop: 14,
   },
   pageFooter: {
     position: "absolute",
-    bottom: 20,
-    left: 34,
-    right: 34,
-    borderTopWidth: 1,
-    borderTopColor: "#E4E4E7",
-    paddingTop: 6,
+    bottom: 18,
+    left: 30,
+    right: 30,
     flexDirection: "row",
     justifyContent: "space-between",
     fontFamily: BODY_FONT,
     fontWeight: 400,
-    fontSize: 7.6,
+    fontSize: 7.5,
     color: "#71717A",
   },
 });
@@ -757,12 +731,13 @@ export interface InvoicePdfDocumentProps {
   paymentInformation?: PaymentInformation | null;
   effectiveStatus?: EffectiveInvoiceStatus;
   logoSource?: string | null;
+  signatureSource?: string | null;
   showBranding?: boolean;
 }
 
 /**
- * Deterministic A4 React-PDF invoice document supporting multi-page item tables,
- * frozen snapshots, Indian numbering INR formatting, amount-in-words, and GST breakdowns.
+ * Deterministic A4 React-PDF invoice document combining the side-by-side From/Bill To card,
+ * rounded line-items frame, accented Balance Due, Pro authorised signature, and Free watermark.
  */
 export function InvoicePdfDocument({
   invoice,
@@ -772,6 +747,7 @@ export function InvoicePdfDocument({
   paymentInformation,
   effectiveStatus,
   logoSource,
+  signatureSource,
   showBranding = false,
 }: InvoicePdfDocumentProps): ReactElement<ComponentProps<typeof Document>> {
   const status =
@@ -791,6 +767,17 @@ export function InvoicePdfDocument({
         : null
       : isInlinePdfImageUri(business.logo_url)
         ? business.logo_url
+        : null;
+
+  const rawBusinessSignature =
+    "signature_url" in business ? business.signature_url : null;
+  const resolvedSignature =
+    signatureSource !== undefined
+      ? isInlinePdfImageUri(signatureSource)
+        ? signatureSource
+        : null
+      : isInlinePdfImageUri(rawBusinessSignature)
+        ? rawBusinessSignature
         : null;
 
   const balanceDuePaise =
@@ -814,12 +801,12 @@ export function InvoicePdfDocument({
       }
     : {
         index: "6%",
-        item: "50%",
+        item: "49%",
         qty: "11%",
         rate: "16%",
         taxable: "0%",
         gst: "0%",
-        amount: "17%",
+        amount: "18%",
       };
 
   const businessLocation = [business.state, business.pincode]
@@ -836,18 +823,12 @@ export function InvoicePdfDocument({
     ? [customer.phone, customer.email].filter(Boolean).join(" • ")
     : "";
 
-  const heroTitle =
-    status === "paid"
-      ? "AMOUNT PAID"
-      : status === "cancelled"
-        ? "INVOICE VOID"
-        : status === "draft"
-          ? "DRAFT TOTAL"
-          : "BALANCE DUE";
-  const heroAmountPaise =
-    status === "paid" || status === "draft"
-      ? invoice.total_paise
-      : balanceDuePaise;
+  const balanceValueStyle =
+    balanceDuePaise > 0
+      ? styles.balanceValueDue
+      : status === "paid"
+        ? styles.balanceValuePaid
+        : styles.balanceValueMuted;
 
   return (
     <Document
@@ -856,12 +837,10 @@ export function InvoicePdfDocument({
       subject={`Invoice ${displayInvoiceNumber}`}
     >
       <Page size="A4" style={styles.page}>
-        <View style={styles.topAccentBar} fixed />
-
-        {/* Header */}
-        <View style={styles.headerRow}>
-          <View style={styles.businessCol}>
-            <View style={styles.brandRow}>
+        <View style={styles.cardFrame}>
+          {/* Header Band */}
+          <View style={styles.headerBand}>
+            <View style={styles.headerLeft}>
               {resolvedLogo ? (
                 <View style={styles.logoWrap}>
                   {/* eslint-disable-next-line jsx-a11y/alt-text */}
@@ -869,223 +848,128 @@ export function InvoicePdfDocument({
                 </View>
               ) : null}
               <View style={{ flex: 1 }}>
-                <Text style={styles.businessName}>
-                  {business.business_name}
+                <View style={styles.titleBadgeRow}>
+                  <Text style={styles.invoiceNumber}>
+                    {displayInvoiceNumber}
+                  </Text>
+                  <View
+                    style={[
+                      styles.statusBadge,
+                      {
+                        backgroundColor: statusColors.bg,
+                        borderColor: statusColors.border,
+                      },
+                    ]}
+                  >
+                    <View
+                      style={[
+                        styles.statusDot,
+                        { backgroundColor: statusColors.dot },
+                      ]}
+                    />
+                    <Text
+                      style={[
+                        styles.statusBadgeText,
+                        { color: statusColors.text },
+                      ]}
+                    >
+                      {formatStatusLabel(status)}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={styles.headerSubline}>
+                  Issued {formatDateLabel(invoice.invoice_date)} • Due{" "}
+                  {formatDateLabel(invoice.due_date)}
+                  {invoice.reference_number
+                    ? ` • Ref ${invoice.reference_number}`
+                    : ""}
                 </Text>
+              </View>
+            </View>
+
+            <View style={styles.docTypePill}>
+              <Text style={styles.docTypePillText}>
+                {showGstColumns ? "A4 Tax Invoice" : "A4 Invoice"}
+              </Text>
+            </View>
+          </View>
+
+          {/* Side-by-Side From & Bill To */}
+          <View style={styles.partiesOuter} wrap={false}>
+            <View style={styles.partiesCard}>
+              <View style={styles.partyColLeft}>
+                <Text style={styles.sectionLabel}>FROM</Text>
+                <Text style={styles.partyName}>{business.business_name}</Text>
                 {business.gstin ? (
-                  <Text style={styles.businessGstin}>
+                  <Text style={styles.partyGstin}>
                     GSTIN: {business.gstin}
                   </Text>
                 ) : null}
-              </View>
-            </View>
-            {business.address ? (
-              <Text style={styles.mutedLine}>{business.address}</Text>
-            ) : null}
-            {businessLocation ? (
-              <Text style={styles.mutedLine}>{businessLocation}</Text>
-            ) : null}
-            {businessContact ? (
-              <Text style={styles.mutedLine}>{businessContact}</Text>
-            ) : null}
-          </View>
-
-          <View style={styles.metaCol}>
-            <View style={styles.titleBadgeRow}>
-              <Text style={styles.docTitle}>
-                {showGstColumns ? "TAX INVOICE" : "INVOICE"}
-              </Text>
-              <View
-                style={[
-                  styles.statusBadge,
-                  {
-                    backgroundColor: statusColors.bg,
-                    borderColor: statusColors.border,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.statusBadgeText,
-                    { color: statusColors.text },
-                  ]}
-                >
-                  {formatStatusLabel(status)}
-                </Text>
-              </View>
-            </View>
-
-            <Text style={styles.invoiceNumber}>{displayInvoiceNumber}</Text>
-
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Invoice Date</Text>
-              <Text style={styles.metaValue}>
-                {formatDateLabel(invoice.invoice_date)}
-              </Text>
-            </View>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Due Date</Text>
-              <Text style={styles.metaValue}>
-                {formatDateLabel(invoice.due_date)}
-              </Text>
-            </View>
-            {customer?.state ? (
-              <View style={styles.metaRow}>
-                <Text style={styles.metaLabel}>Place of Supply</Text>
-                <Text style={styles.metaValue}>{customer.state}</Text>
-              </View>
-            ) : null}
-            {invoice.reference_number ? (
-              <View style={styles.metaRow}>
-                <Text style={styles.metaLabel}>Reference #</Text>
-                <Text style={styles.metaValue}>{invoice.reference_number}</Text>
-              </View>
-            ) : null}
-          </View>
-        </View>
-
-        {/* Bill To + Highlight Summary */}
-        <View style={styles.partiesRow} wrap={false}>
-          <View style={styles.billToCard}>
-            <Text style={styles.sectionLabel}>BILL TO</Text>
-            {customer ? (
-              <View>
-                <Text style={styles.customerName}>
-                  {customer.business_name || customer.name}
-                </Text>
-                {customer.business_name && customer.name ? (
-                  <Text style={styles.customerSubName}>
-                    Attn: {customer.name}
-                  </Text>
+                {business.address ? (
+                  <Text style={styles.mutedLine}>{business.address}</Text>
                 ) : null}
-                {customer.billing_address ? (
-                  <Text style={styles.mutedLine}>{customer.billing_address}</Text>
+                {businessLocation ? (
+                  <Text style={styles.mutedLine}>{businessLocation}</Text>
                 ) : null}
-                {customerLocation ? (
-                  <Text style={styles.mutedLine}>{customerLocation}</Text>
-                ) : null}
-                {customer.gstin ? (
-                  <Text style={styles.customerGstin}>
-                    GSTIN: {customer.gstin}
-                  </Text>
-                ) : null}
-                {customerContact ? (
-                  <Text style={styles.mutedLine}>{customerContact}</Text>
+                {businessContact ? (
+                  <Text style={styles.mutedLine}>{businessContact}</Text>
                 ) : null}
               </View>
-            ) : (
-              <Text style={styles.mutedLine}>No customer selected</Text>
-            )}
-          </View>
 
-          <View
-            style={[
-              styles.summaryHeroCard,
-              {
-                backgroundColor: statusColors.cardBg,
-                borderColor: statusColors.cardBorder,
-              },
-            ]}
-          >
-            <View>
-              <Text style={styles.sectionLabel}>{heroTitle}</Text>
-              <Text
-                style={[styles.heroAmount, { color: statusColors.accentText }]}
-              >
-                {formatINR(heroAmountPaise)}
-              </Text>
-            </View>
-            <View>
-              <Text style={styles.heroSubline}>
-                Invoice Total: {formatINR(invoice.total_paise)}
-              </Text>
-              {status !== "paid" && status !== "cancelled" ? (
-                <Text style={styles.heroSubline}>
-                  Due {formatDateLabel(invoice.due_date)}
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        </View>
-
-        {/* Line Items Table */}
-        <View style={styles.tableContainer}>
-          <View style={styles.tableHeader} fixed>
-            <View style={{ width: colWidths.index, paddingRight: 4 }}>
-              <Text style={styles.tableHeaderText}>#</Text>
-            </View>
-            <View style={{ width: colWidths.item, paddingRight: 6 }}>
-              <Text style={styles.tableHeaderText}>ITEM</Text>
-            </View>
-            <View style={{ width: colWidths.qty, paddingHorizontal: 3 }}>
-              <Text style={[styles.tableHeaderText, styles.rightAlign]}>
-                QTY
-              </Text>
-            </View>
-            <View style={{ width: colWidths.rate, paddingHorizontal: 3 }}>
-              <Text style={[styles.tableHeaderText, styles.rightAlign]}>
-                RATE
-              </Text>
-            </View>
-            {showGstColumns ? (
-              <>
-                <View style={{ width: colWidths.taxable, paddingHorizontal: 3 }}>
-                  <Text style={[styles.tableHeaderText, styles.rightAlign]}>
-                    TAXABLE
-                  </Text>
-                </View>
-                <View style={{ width: colWidths.gst, paddingHorizontal: 3 }}>
-                  <Text style={[styles.tableHeaderText, styles.rightAlign]}>
-                    GST
-                  </Text>
-                </View>
-              </>
-            ) : null}
-            <View style={{ width: colWidths.amount, paddingLeft: 3 }}>
-              <Text style={[styles.tableHeaderText, styles.rightAlign]}>
-                {showGstColumns ? "TOTAL" : "AMOUNT"}
-              </Text>
+              <View style={styles.partyColRight}>
+                <Text style={styles.sectionLabel}>BILL TO</Text>
+                {customer ? (
+                  <View>
+                    <Text style={styles.partyName}>
+                      {customer.business_name || customer.name}
+                    </Text>
+                    {customer.business_name && customer.name ? (
+                      <Text style={styles.partySubName}>
+                        Attn: {customer.name}
+                      </Text>
+                    ) : null}
+                    {customer.billing_address ? (
+                      <Text style={styles.mutedLine}>
+                        {customer.billing_address}
+                      </Text>
+                    ) : null}
+                    {customerLocation ? (
+                      <Text style={styles.mutedLine}>{customerLocation}</Text>
+                    ) : null}
+                    {customer.gstin ? (
+                      <Text style={styles.partyGstin}>
+                        GSTIN: {customer.gstin}
+                      </Text>
+                    ) : null}
+                    {customerContact ? (
+                      <Text style={styles.mutedLine}>{customerContact}</Text>
+                    ) : null}
+                  </View>
+                ) : (
+                  <Text style={styles.mutedLine}>No customer selected</Text>
+                )}
+              </View>
             </View>
           </View>
 
-          {items.length === 0 ? (
-            <View style={styles.tableRow}>
-              <Text style={styles.mutedLine}>No line items added.</Text>
-            </View>
-          ) : (
-            items.map((item, idx) => (
-              <View
-                key={item.id || `${idx}-${item.name}`}
-                style={[
-                  styles.tableRow,
-                  idx % 2 === 1 ? styles.tableRowAlt : {},
-                ]}
-                wrap={false}
-              >
+          {/* Line Items (Rounded Inner Table Frame) */}
+          <View style={styles.tableOuter}>
+            <View style={styles.tableFrame}>
+              <View style={styles.tableHeader} fixed>
                 <View style={{ width: colWidths.index, paddingRight: 4 }}>
-                  <Text style={styles.mutedLine}>{idx + 1}</Text>
+                  <Text style={styles.tableHeaderText}>#</Text>
                 </View>
                 <View style={{ width: colWidths.item, paddingRight: 6 }}>
-                  <Text style={styles.itemName}>
-                    {item.name || "Untitled item"}
-                  </Text>
-                  {item.description ? (
-                    <Text style={styles.itemDesc}>{item.description}</Text>
-                  ) : null}
-                  {item.discount_paise > 0 ? (
-                    <Text style={styles.itemDiscount}>
-                      Discount: -{formatINR(item.discount_paise)}
-                    </Text>
-                  ) : null}
+                  <Text style={styles.tableHeaderText}>ITEM</Text>
                 </View>
                 <View style={{ width: colWidths.qty, paddingHorizontal: 3 }}>
-                  <Text style={[styles.cellText, styles.rightAlign]}>
-                    {item.quantity}
+                  <Text style={[styles.tableHeaderText, styles.rightAlign]}>
+                    QTY
                   </Text>
                 </View>
                 <View style={{ width: colWidths.rate, paddingHorizontal: 3 }}>
-                  <Text style={[styles.cellText, styles.rightAlign]}>
-                    {formatINR(item.unit_price_paise)}
+                  <Text style={[styles.tableHeaderText, styles.rightAlign]}>
+                    RATE
                   </Text>
                 </View>
                 {showGstColumns ? (
@@ -1093,119 +977,105 @@ export function InvoicePdfDocument({
                     <View
                       style={{ width: colWidths.taxable, paddingHorizontal: 3 }}
                     >
-                      <Text style={[styles.cellText, styles.rightAlign]}>
-                        {formatINR(item.taxable_paise)}
+                      <Text style={[styles.tableHeaderText, styles.rightAlign]}>
+                        TAXABLE
                       </Text>
                     </View>
                     <View style={{ width: colWidths.gst, paddingHorizontal: 3 }}>
-                      <Text style={[styles.cellText, styles.rightAlign]}>
-                        {formatTaxPercent(item.tax_rate_bps)}
-                      </Text>
-                      <Text style={[styles.taxSubText, styles.rightAlign]}>
-                        {formatINR(item.tax_paise)}
+                      <Text style={[styles.tableHeaderText, styles.rightAlign]}>
+                        GST
                       </Text>
                     </View>
                   </>
                 ) : null}
                 <View style={{ width: colWidths.amount, paddingLeft: 3 }}>
-                  <Text style={[styles.cellTextBold, styles.rightAlign]}>
-                    {formatINR(item.line_total_paise)}
+                  <Text style={[styles.tableHeaderText, styles.rightAlign]}>
+                    TOTAL
                   </Text>
                 </View>
               </View>
-            ))
-          )}
-        </View>
 
-        {/* Bottom 2-Column Block: Left = Amount in Words + Payment Details + Notes/Terms, Right = Totals + Signatory */}
-        <View style={styles.bottomGrid} wrap={false}>
-          <View style={styles.leftBottomCol}>
-            <View style={styles.wordsBox}>
-              <Text style={styles.wordsLabel}>AMOUNT IN WORDS</Text>
-              <Text style={styles.wordsText}>
-                {formatINRWords(invoice.total_paise)}
-              </Text>
+              {items.length === 0 ? (
+                <View style={[styles.tableRow, styles.tableRowLast]}>
+                  <Text style={styles.mutedLine}>No line items added.</Text>
+                </View>
+              ) : (
+                items.map((item, idx) => (
+                  <View
+                    key={item.id || `${idx}-${item.name}`}
+                    style={
+                      idx === items.length - 1
+                        ? [styles.tableRow, styles.tableRowLast]
+                        : styles.tableRow
+                    }
+                    wrap={false}
+                  >
+                    <View style={{ width: colWidths.index, paddingRight: 4 }}>
+                      <Text style={styles.mutedLine}>{idx + 1}</Text>
+                    </View>
+                    <View style={{ width: colWidths.item, paddingRight: 6 }}>
+                      <Text style={styles.itemName}>
+                        {item.name || "Untitled item"}
+                      </Text>
+                      {item.description ? (
+                        <Text style={styles.itemDesc}>{item.description}</Text>
+                      ) : null}
+                      {item.discount_paise > 0 ? (
+                        <Text style={styles.itemDiscount}>
+                          Discount: -{formatINR(item.discount_paise)}
+                        </Text>
+                      ) : null}
+                    </View>
+                    <View style={{ width: colWidths.qty, paddingHorizontal: 3 }}>
+                      <Text style={[styles.cellText, styles.rightAlign]}>
+                        {item.quantity}
+                      </Text>
+                    </View>
+                    <View
+                      style={{ width: colWidths.rate, paddingHorizontal: 3 }}
+                    >
+                      <Text style={[styles.cellText, styles.rightAlign]}>
+                        {formatINR(item.unit_price_paise)}
+                      </Text>
+                    </View>
+                    {showGstColumns ? (
+                      <>
+                        <View
+                          style={{
+                            width: colWidths.taxable,
+                            paddingHorizontal: 3,
+                          }}
+                        >
+                          <Text style={[styles.cellText, styles.rightAlign]}>
+                            {formatINR(item.taxable_paise)}
+                          </Text>
+                        </View>
+                        <View
+                          style={{ width: colWidths.gst, paddingHorizontal: 3 }}
+                        >
+                          <Text style={[styles.cellText, styles.rightAlign]}>
+                            {formatTaxPercent(item.tax_rate_bps)}
+                          </Text>
+                          <Text style={[styles.taxSubText, styles.rightAlign]}>
+                            {formatINR(item.tax_paise)}
+                          </Text>
+                        </View>
+                      </>
+                    ) : null}
+                    <View style={{ width: colWidths.amount, paddingLeft: 3 }}>
+                      <Text style={[styles.cellTextBold, styles.rightAlign]}>
+                        {formatINR(item.line_total_paise)}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )}
             </View>
-
-            {hasPaymentDetails(effectivePaymentInfo) && effectivePaymentInfo ? (
-              <View style={styles.paymentCard}>
-                <Text style={styles.detailHeading}>PAYMENT DETAILS</Text>
-                {effectivePaymentInfo.upi_id ? (
-                  <View style={styles.paymentRow}>
-                    <Text style={styles.paymentKey}>UPI ID</Text>
-                    <Text style={styles.paymentVal}>
-                      {effectivePaymentInfo.upi_id}
-                    </Text>
-                  </View>
-                ) : null}
-                {effectivePaymentInfo.upi_name ? (
-                  <View style={styles.paymentRow}>
-                    <Text style={styles.paymentKey}>UPI Name</Text>
-                    <Text style={styles.paymentVal}>
-                      {effectivePaymentInfo.upi_name}
-                    </Text>
-                  </View>
-                ) : null}
-                {effectivePaymentInfo.bank_name ? (
-                  <View style={styles.paymentRow}>
-                    <Text style={styles.paymentKey}>Bank</Text>
-                    <Text style={styles.paymentVal}>
-                      {effectivePaymentInfo.bank_name}
-                    </Text>
-                  </View>
-                ) : null}
-                {effectivePaymentInfo.account_holder ? (
-                  <View style={styles.paymentRow}>
-                    <Text style={styles.paymentKey}>Account Holder</Text>
-                    <Text style={styles.paymentVal}>
-                      {effectivePaymentInfo.account_holder}
-                    </Text>
-                  </View>
-                ) : null}
-                {effectivePaymentInfo.account_number ? (
-                  <View style={styles.paymentRow}>
-                    <Text style={styles.paymentKey}>A/C No</Text>
-                    <Text style={styles.paymentVal}>
-                      {effectivePaymentInfo.account_number}
-                    </Text>
-                  </View>
-                ) : null}
-                {effectivePaymentInfo.ifsc_code ? (
-                  <View style={styles.paymentRow}>
-                    <Text style={styles.paymentKey}>IFSC</Text>
-                    <Text style={styles.paymentVal}>
-                      {effectivePaymentInfo.ifsc_code}
-                    </Text>
-                  </View>
-                ) : null}
-                {effectivePaymentInfo.branch ? (
-                  <View style={styles.paymentRow}>
-                    <Text style={styles.paymentKey}>Branch</Text>
-                    <Text style={styles.paymentVal}>
-                      {effectivePaymentInfo.branch}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
-
-            {invoice.notes ? (
-              <View style={styles.detailBlock}>
-                <Text style={styles.detailHeading}>NOTES</Text>
-                <Text style={styles.detailText}>{invoice.notes}</Text>
-              </View>
-            ) : null}
-
-            {invoice.terms ? (
-              <View style={styles.detailBlock}>
-                <Text style={styles.detailHeading}>TERMS & CONDITIONS</Text>
-                <Text style={styles.detailText}>{invoice.terms}</Text>
-              </View>
-            ) : null}
           </View>
 
-          <View style={styles.rightBottomCol}>
-            <View style={styles.totalsBox}>
+          {/* Totals Band */}
+          <View style={styles.totalsBand} wrap={false}>
+            <View style={styles.totalsCol}>
               <View style={styles.totalLine}>
                 <Text style={styles.totalLabel}>Taxable Subtotal</Text>
                 <Text style={styles.totalValue}>
@@ -1284,27 +1154,109 @@ export function InvoicePdfDocument({
 
               <View style={styles.balanceRow}>
                 <Text style={styles.balanceLabel}>Balance Due</Text>
-                <Text style={styles.balanceValue}>
+                <Text style={balanceValueStyle}>
                   {formatINR(balanceDuePaise)}
                 </Text>
               </View>
-            </View>
 
-            <View style={styles.signatoryBox}>
-              <Text style={styles.signatoryLabel}>
-                For {business.business_name}
+              <Text style={styles.wordsLine}>
+                <Text style={styles.wordsPrefix}>In words: </Text>
+                {formatINRWords(invoice.total_paise)}
               </Text>
-              <Text style={styles.signatorySub}>Authorised Signatory</Text>
+            </View>
+          </View>
+
+          {/* Footer: Payment Details, Notes, Terms & Authorised Signatory */}
+          <View style={styles.footerSection} wrap={false}>
+            {hasPaymentDetails(effectivePaymentInfo) && effectivePaymentInfo ? (
+              <View style={styles.detailBlock}>
+                <Text style={styles.detailHeading}>Payment Details</Text>
+                <View style={styles.paymentGrid}>
+                  {effectivePaymentInfo.upi_id ? (
+                    <Text style={styles.paymentItem}>
+                      UPI ID: {effectivePaymentInfo.upi_id}
+                    </Text>
+                  ) : null}
+                  {effectivePaymentInfo.upi_name ? (
+                    <Text style={styles.paymentItem}>
+                      UPI Name: {effectivePaymentInfo.upi_name}
+                    </Text>
+                  ) : null}
+                  {effectivePaymentInfo.bank_name ? (
+                    <Text style={styles.paymentItem}>
+                      Bank: {effectivePaymentInfo.bank_name}
+                    </Text>
+                  ) : null}
+                  {effectivePaymentInfo.account_holder ? (
+                    <Text style={styles.paymentItem}>
+                      Account Holder: {effectivePaymentInfo.account_holder}
+                    </Text>
+                  ) : null}
+                  {effectivePaymentInfo.account_number ? (
+                    <Text style={styles.paymentItem}>
+                      A/C No: {effectivePaymentInfo.account_number}
+                    </Text>
+                  ) : null}
+                  {effectivePaymentInfo.ifsc_code ? (
+                    <Text style={styles.paymentItem}>
+                      IFSC: {effectivePaymentInfo.ifsc_code}
+                    </Text>
+                  ) : null}
+                  {effectivePaymentInfo.branch ? (
+                    <Text style={styles.paymentItem}>
+                      Branch: {effectivePaymentInfo.branch}
+                    </Text>
+                  ) : null}
+                </View>
+              </View>
+            ) : null}
+
+            {invoice.notes ? (
+              <View style={styles.detailBlock}>
+                <Text style={styles.detailHeading}>Notes</Text>
+                <Text style={styles.detailText}>{invoice.notes}</Text>
+              </View>
+            ) : null}
+
+            {invoice.terms ? (
+              <View style={styles.detailBlock}>
+                <Text style={styles.detailHeading}>Terms & Conditions</Text>
+                <Text style={styles.detailText}>{invoice.terms}</Text>
+              </View>
+            ) : null}
+
+            <View style={styles.signatoryRow}>
+              <Text style={styles.cardBrandingText}>
+                {showBranding ? "Generated with HisaabPro" : ""}
+              </Text>
+              <View style={styles.signatoryBox}>
+                <Text style={styles.signatoryTitle}>
+                  For {business.business_name}
+                </Text>
+                {resolvedSignature ? (
+                  // eslint-disable-next-line jsx-a11y/alt-text
+                  <Image src={resolvedSignature} style={styles.signatureImage} />
+                ) : (
+                  <View style={styles.signatureSpacer} />
+                )}
+                <Text style={styles.signatorySub}>Authorised Signatory</Text>
+              </View>
             </View>
           </View>
         </View>
+
+        {/* Free Tier Diagonal Watermark (fixed on every page, rendered above card background) */}
+        {showBranding ? (
+          <View style={styles.watermarkLayer} fixed>
+            <Text style={styles.watermarkText}>HISAABPRO</Text>
+          </View>
+        ) : null}
 
         {/* Fixed Page Footer */}
         <View style={styles.pageFooter} fixed>
           <Text>
             {business.business_name} • {displayInvoiceNumber}
           </Text>
-          {showBranding ? <Text>Generated with HisaabPro</Text> : null}
           <Text
             render={({ pageNumber, totalPages }) =>
               `Page ${pageNumber} of ${totalPages}`

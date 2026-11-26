@@ -73,10 +73,17 @@ export function canExportCsv(tier: PlanTier): boolean {
 }
 
 /**
- * Returns true when HisaabPro branding should appear on PDFs and public share links.
+ * Returns true when HisaabPro watermark & branding should appear on PDFs and public share links.
  */
 export function shouldShowBranding(tier: PlanTier): boolean {
   return tier !== "pro";
+}
+
+/**
+ * Checks whether uploading and printing an authorised signature on invoices & PDFs is unlocked.
+ */
+export function canUseSignature(tier: PlanTier): boolean {
+  return tier === "pro";
 }
 
 /**

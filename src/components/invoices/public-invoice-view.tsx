@@ -173,6 +173,12 @@ export async function PublicInvoiceView({
               notes={invoice.notes}
               terms={invoice.terms}
               paymentInformation={paymentInfo}
+              signatureUrl={
+                invoice.show_branding === false
+                  ? (invoice.business_snapshot.signature_url ?? null)
+                  : null
+              }
+              showBranding={invoice.show_branding !== false}
             />
           </div>
 

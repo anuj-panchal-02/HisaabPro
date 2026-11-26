@@ -54,7 +54,9 @@ vi.mock("@/actions/auth", () => ({
 
 vi.mock("@/actions/business", () => ({
   removeBusinessLogoAction: vi.fn(),
+  removeBusinessSignatureAction: vi.fn(),
   updateBusinessProfileAction: vi.fn(),
+  updateBusinessSignatureAction: vi.fn(),
   updateInvoicePreferencesAction: vi.fn(),
   updatePaymentInfoAction: vi.fn(),
   updateTaxSettingsAction: vi.fn(),
@@ -102,6 +104,7 @@ const SAMPLE_SETTINGS: ResolvedBusinessSettings = {
     default_due_days: 15,
     default_notes: "Thank you!",
     default_terms: "Due in 15 days.",
+    signature_url: null,
   },
   payment_information: {
     upi_id: "kaveri@okicici",
@@ -334,6 +337,37 @@ describe("Phase 5B SettingsTabs", () => {
     expect(html).toContain('data-slot="select"');
     expect(html).toContain("INR (₹)");
     expect(html).toContain("Save Business Profile");
+    expect(html).toContain("Authorised Signature");
+    expect(html).toContain("Upgrade to Pro");
+  });
+
+  it("renders unlocked Authorised Signature controls on Pro tier", () => {
+    const html = renderHtml(
+      <SettingsTabs
+        business={SAMPLE_BUSINESS}
+        settings={{
+          ...SAMPLE_SETTINGS,
+          invoice_preferences: {
+            ...SAMPLE_SETTINGS.invoice_preferences,
+            signature_url: "https://example.supabase.co/user-1/signature.png",
+          },
+        }}
+        billingContext={{
+          subscription: null,
+          effectiveTier: "pro",
+          isWarningPastDue: false,
+          finalizedInvoicesThisMonth: 0,
+          activeCustomersCount: 0,
+        }}
+        userEmail="ananya@kaveri.in"
+        initialTab="profile"
+      />,
+    );
+
+    expect(html).toContain("Authorised Signature");
+    expect(html).toContain("Replace image");
+    expect(html).toContain("Draw signature");
+    expect(html).not.toContain("Unlock Digital Signature");
   });
 
   it("renders Tax Settings tab with default GST Select controls", () => {

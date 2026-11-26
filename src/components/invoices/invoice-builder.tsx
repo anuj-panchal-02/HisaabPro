@@ -64,6 +64,8 @@ export interface InvoiceBuilderProps {
   initialInvoice?: InvoiceRow;
   initialItems?: InvoiceItemRow[];
   initialCustomerId?: string;
+  signatureUnlocked?: boolean;
+  showBranding?: boolean;
 }
 
 function addDaysIso(isoDate: string, days: number): string {
@@ -438,6 +440,8 @@ export function InvoiceBuilder({
   initialInvoice,
   initialItems,
   initialCustomerId,
+  signatureUnlocked = false,
+  showBranding = true,
 }: InvoiceBuilderProps) {
   const router = useRouter();
   const isEditing = Boolean(initialInvoice);
@@ -1201,6 +1205,12 @@ export function InvoiceBuilder({
             notes={watchedValues.notes}
             terms={watchedValues.terms}
             paymentInformation={settings?.payment_information}
+            signatureUrl={
+              signatureUnlocked
+                ? (settings?.invoice_preferences?.signature_url ?? null)
+                : null
+            }
+            showBranding={showBranding}
           />
         </div>
       </div>

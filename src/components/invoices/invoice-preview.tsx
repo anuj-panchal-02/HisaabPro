@@ -1,5 +1,7 @@
+import { FileText } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatINR, formatINRWords } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import type {
   Business,
   BusinessSnapshot,
@@ -45,6 +47,8 @@ export interface InvoicePreviewProps {
   notes?: string | null;
   terms?: string | null;
   paymentInformation?: PaymentInformation | null;
+  signatureUrl?: string | null;
+  showBranding?: boolean;
 }
 
 function formatDateLabel(isoDate: string): string {
@@ -101,6 +105,8 @@ export function InvoicePreview({
   notes,
   terms,
   paymentInformation,
+  signatureUrl,
+  showBranding = false,
 }: InvoicePreviewProps) {
   const effectivePaymentInfo =
     paymentInformation ??
@@ -115,191 +121,199 @@ export function InvoicePreview({
     customer && "billing_address" in customer ? customer.billing_address : null;
 
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm print:rounded-none print:border-none print:shadow-none">
+    <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm print:rounded-none print:border-none print:shadow-none">
+      {showBranding ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center overflow-hidden select-none"
+        >
+          <span className="-rotate-30 text-5xl font-bold tracking-[0.18em] text-foreground/[0.045] uppercase sm:text-6xl">
+            HisaabPro
+          </span>
+        </div>
+      ) : null}
       {/* Document Header */}
-      <div className="border-b border-border bg-muted/35 px-6 py-5 sm:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1">
-            <div className="flex items-center gap-3">
-              {business.logo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={business.logo_url}
-                  alt={business.business_name}
-                  className="h-11 w-11 rounded-lg border border-border bg-card object-contain p-1"
-                />
-              ) : null}
-              <div>
-                <h2 className="text-lg font-bold tracking-tight text-foreground">
-                  {business.business_name}
-                </h2>
-                {business.gstin ? (
-                  <p className="text-xs font-medium text-muted-foreground">
-                    GSTIN: {business.gstin}
-                  </p>
-                ) : null}
+      <div className="border-b border-border px-6 py-5 sm:px-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3">
+            {business.logo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={business.logo_url}
+                alt={business.business_name}
+                className="h-10 w-10 shrink-0 rounded-lg border border-border bg-card object-contain p-1"
+              />
+            ) : null}
+            <div>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="font-mono text-base font-bold tracking-tight text-foreground sm:text-lg">
+                  {invoiceNumber ?? "DRAFT (Unnumbered)"}
+                </span>
+                <StatusBadge status={status} />
               </div>
-            </div>
-            <div className="pt-1 text-xs leading-relaxed text-muted-foreground">
-              {business.address ? <p>{business.address}</p> : null}
-              {(business.state || business.pincode) && (
-                <p>
-                  {[business.state, business.pincode].filter(Boolean).join(" — ")}
-                </p>
-              )}
-              {(business.phone || business.email) && (
-                <p>
-                  {[business.phone, business.email].filter(Boolean).join(" • ")}
-                </p>
-              )}
+              <p className="mt-1 text-xs text-muted-foreground">
+                {[
+                  `Issued ${formatDateLabel(invoiceDate)}`,
+                  `Due ${formatDateLabel(dueDate)}`,
+                  referenceNumber ? `Ref ${referenceNumber}` : null,
+                ]
+                  .filter(Boolean)
+                  .join(" • ")}
+              </p>
             </div>
           </div>
 
-          <div className="flex flex-col items-start gap-1.5 sm:items-end">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                {taxType === "none" ? "Invoice" : "Tax Invoice"}
-              </span>
-              <StatusBadge status={status} />
-            </div>
-            <p className="font-mono text-base font-bold text-foreground">
-              {invoiceNumber ?? "DRAFT (Unnumbered)"}
-            </p>
-            <div className="grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs text-muted-foreground sm:text-right">
-              <span>Invoice Date</span>
-              <span className="font-medium text-foreground">
-                {formatDateLabel(invoiceDate)}
-              </span>
-              <span>Due Date</span>
-              <span className="font-medium text-foreground">
-                {formatDateLabel(dueDate)}
-              </span>
-              {referenceNumber ? (
-                <>
-                  <span>Reference #</span>
-                  <span className="font-medium text-foreground">
-                    {referenceNumber}
-                  </span>
-                </>
-              ) : null}
-            </div>
+          <div className="inline-flex w-fit items-center gap-1.5 rounded-lg border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground shadow-xs">
+            <FileText className="h-3.5 w-3.5 text-primary" />
+            <span>{taxType === "none" ? "A4 Invoice" : "A4 Tax Invoice"}</span>
           </div>
         </div>
       </div>
 
-      {/* Bill To */}
-      <div className="border-b border-border/70 px-6 py-4 sm:px-8">
-        <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-          Bill To
-        </p>
-        {customer ? (
-          <div className="mt-1 space-y-0.5 text-xs text-muted-foreground">
-            <p className="text-sm font-semibold text-foreground">
-              {customer.business_name || customer.name}
+      {/* From & Bill To Card */}
+      <div className="px-6 pt-5 sm:px-8">
+        <div className="grid gap-5 rounded-xl border border-border bg-muted/25 p-4 sm:grid-cols-2 sm:p-5">
+          <div className="space-y-0.5 text-xs text-muted-foreground">
+            <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              From
             </p>
-            {customer.business_name && customer.name ? (
-              <p className="text-foreground/90">Attn: {customer.name}</p>
+            <p className="pt-1 text-sm font-semibold text-foreground">
+              {business.business_name}
+            </p>
+            {business.gstin ? (
+              <p className="font-medium text-foreground/90">
+                GSTIN: {business.gstin}
+              </p>
             ) : null}
-            {customerAddress ? <p>{customerAddress}</p> : null}
-            {(customer.state || customer.pincode) && (
+            {business.address ? <p>{business.address}</p> : null}
+            {(business.state || business.pincode) && (
               <p>
-                {[customer.state, customer.pincode].filter(Boolean).join(" — ")}
+                {[business.state, business.pincode].filter(Boolean).join(" — ")}
               </p>
             )}
-            {customer.gstin ? (
-              <p className="font-medium text-foreground/90">
-                GSTIN: {customer.gstin}
-              </p>
-            ) : null}
-            {(customer.phone || customer.email) && (
+            {(business.phone || business.email) && (
               <p>
-                {[customer.phone, customer.email].filter(Boolean).join(" • ")}
+                {[business.phone, business.email].filter(Boolean).join(" • ")}
               </p>
             )}
           </div>
-        ) : (
-          <p className="mt-1 text-xs italic text-muted-foreground">
-            Select a customer to populate billing details
-          </p>
-        )}
+
+          <div className="space-y-0.5 text-xs text-muted-foreground">
+            <p className="text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+              Bill To
+            </p>
+            {customer ? (
+              <>
+                <p className="pt-1 text-sm font-semibold text-foreground">
+                  {customer.business_name || customer.name}
+                </p>
+                {customer.business_name && customer.name ? (
+                  <p className="text-foreground/90">Attn: {customer.name}</p>
+                ) : null}
+                {customer.gstin ? (
+                  <p className="font-medium text-foreground/90">
+                    GSTIN: {customer.gstin}
+                  </p>
+                ) : null}
+                {customerAddress ? <p>{customerAddress}</p> : null}
+                {(customer.state || customer.pincode) && (
+                  <p>
+                    {[customer.state, customer.pincode].filter(Boolean).join(" — ")}
+                  </p>
+                )}
+                {(customer.phone || customer.email) && (
+                  <p>
+                    {[customer.phone, customer.email].filter(Boolean).join(" • ")}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="pt-1 text-xs italic text-muted-foreground">
+                Select a customer to populate billing details
+              </p>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* Line Items */}
-      <div className="overflow-x-auto px-6 py-4 sm:px-8">
-        <table className="w-full border-collapse text-left text-xs">
-          <thead>
-            <tr className="border-b border-border text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
-              <th className="py-2 pr-2">#</th>
-              <th className="py-2 pr-3">Item</th>
-              <th className="px-2 py-2 text-right">Qty</th>
-              <th className="px-2 py-2 text-right">Rate</th>
-              {taxType !== "none" ? (
-                <>
-                  <th className="px-2 py-2 text-right">Taxable</th>
-                  <th className="px-2 py-2 text-right">GST</th>
-                </>
-              ) : null}
-              <th className="py-2 pl-2 text-right">Total</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border/60">
-            {items.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={taxType !== "none" ? 7 : 5}
-                  className="py-6 text-center text-muted-foreground"
-                >
-                  No line items added yet
-                </td>
+      <div className="px-6 py-4 sm:px-8">
+        <div className="overflow-x-auto rounded-xl border border-border">
+          <table className="w-full border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-border bg-muted/40 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
+                <th className="py-2.5 pr-2 pl-4">#</th>
+                <th className="py-2.5 pr-3">Item</th>
+                <th className="px-2 py-2.5 text-right">Qty</th>
+                <th className="px-2 py-2.5 text-right">Rate</th>
+                {taxType !== "none" ? (
+                  <>
+                    <th className="px-2 py-2.5 text-right">Taxable</th>
+                    <th className="px-2 py-2.5 text-right">GST</th>
+                  </>
+                ) : null}
+                <th className="py-2.5 pr-4 pl-2 text-right">Total</th>
               </tr>
-            ) : (
-              items.map((item, idx) => (
-                <tr key={`${idx}-${item.name}`} className="align-top">
-                  <td className="py-2.5 pr-2 text-muted-foreground tabular-nums">
-                    {idx + 1}
-                  </td>
-                  <td className="py-2.5 pr-3">
-                    <p className="font-medium text-foreground">
-                      {item.name || "Untitled item"}
-                    </p>
-                    {item.description ? (
-                      <p className="mt-0.5 text-[11px] text-muted-foreground">
-                        {item.description}
-                      </p>
-                    ) : null}
-                    {item.discount_paise > 0 ? (
-                      <p className="mt-0.5 text-[11px] text-emerald-700">
-                        Discount: -{formatINR(item.discount_paise)}
-                      </p>
-                    ) : null}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
-                    {item.quantity}
-                  </td>
-                  <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
-                    {formatINR(item.unit_price_paise)}
-                  </td>
-                  {taxType !== "none" ? (
-                    <>
-                      <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
-                        {formatINR(item.taxable_paise)}
-                      </td>
-                      <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
-                        <div>{formatTaxPercent(item.tax_rate_bps)}</div>
-                        <div className="text-[10px]">
-                          {formatINR(item.tax_paise)}
-                        </div>
-                      </td>
-                    </>
-                  ) : null}
-                  <td className="py-2.5 pl-2 text-right font-medium text-foreground tabular-nums">
-                    {formatINR(item.line_total_paise)}
+            </thead>
+            <tbody className="divide-y divide-border/60">
+              {items.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={taxType !== "none" ? 7 : 5}
+                    className="px-4 py-6 text-center text-muted-foreground"
+                  >
+                    No line items added yet
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                items.map((item, idx) => (
+                  <tr key={`${idx}-${item.name}`} className="align-top">
+                    <td className="py-2.5 pr-2 pl-4 text-muted-foreground tabular-nums">
+                      {idx + 1}
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <p className="font-medium text-foreground">
+                        {item.name || "Untitled item"}
+                      </p>
+                      {item.description ? (
+                        <p className="mt-0.5 text-[11px] text-muted-foreground">
+                          {item.description}
+                        </p>
+                      ) : null}
+                      {item.discount_paise > 0 ? (
+                        <p className="mt-0.5 text-[11px] text-emerald-700">
+                          Discount: -{formatINR(item.discount_paise)}
+                        </p>
+                      ) : null}
+                    </td>
+                    <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
+                      {item.quantity}
+                    </td>
+                    <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
+                      {formatINR(item.unit_price_paise)}
+                    </td>
+                    {taxType !== "none" ? (
+                      <>
+                        <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
+                          {formatINR(item.taxable_paise)}
+                        </td>
+                        <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
+                          <div>{formatTaxPercent(item.tax_rate_bps)}</div>
+                          <div className="text-[10px]">
+                            {formatINR(item.tax_paise)}
+                          </div>
+                        </td>
+                      </>
+                    ) : null}
+                    <td className="py-2.5 pr-4 pl-2 text-right font-medium text-foreground tabular-nums">
+                      {formatINR(item.line_total_paise)}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Totals */}
@@ -355,25 +369,35 @@ export function InvoicePreview({
             </div>
           ) : null}
 
-          <div className="flex justify-between border-t border-border pt-2 text-sm font-bold text-foreground">
+          <div className="flex justify-between border-t border-border pt-2 text-xs font-semibold text-foreground">
             <span>Total</span>
             <span className="tabular-nums">{formatINR(totalPaise)}</span>
           </div>
 
           {amountPaidPaise > 0 ? (
-            <>
-              <div className="flex justify-between text-emerald-700">
-                <span>Amount Paid</span>
-                <span className="tabular-nums">
-                  -{formatINR(amountPaidPaise)}
-                </span>
-              </div>
-              <div className="flex justify-between border-t border-border pt-1.5 text-xs font-semibold text-foreground">
-                <span>Balance Due</span>
-                <span className="tabular-nums">{formatINR(balanceDue)}</span>
-              </div>
-            </>
+            <div className="flex justify-between text-emerald-700">
+              <span>Amount Paid</span>
+              <span className="tabular-nums">
+                -{formatINR(amountPaidPaise)}
+              </span>
+            </div>
           ) : null}
+
+          <div className="flex justify-between border-t border-border pt-2 text-sm font-bold text-foreground">
+            <span>Balance Due</span>
+            <span
+              className={cn(
+                "font-mono tabular-nums",
+                balanceDue > 0
+                  ? "text-primary"
+                  : status === "paid"
+                    ? "text-emerald-700"
+                    : "text-muted-foreground",
+              )}
+            >
+              {formatINR(balanceDue)}
+            </span>
+          </div>
 
           <p className="border-t border-border/60 pt-2 text-[11px] leading-relaxed text-muted-foreground">
             <span className="font-medium text-foreground">In words:</span>{" "}
@@ -382,9 +406,13 @@ export function InvoicePreview({
         </div>
       </div>
 
-      {/* Footer: Payment Info, Notes & Terms */}
-      {(hasPaymentDetails(effectivePaymentInfo) || notes || terms) && (
-        <div className="space-y-3 border-t border-border px-6 py-4 text-xs text-muted-foreground sm:px-8">
+      {/* Footer: Payment Info, Notes, Terms & Authorised Signatory */}
+      {(hasPaymentDetails(effectivePaymentInfo) ||
+        notes ||
+        terms ||
+        signatureUrl ||
+        showBranding) && (
+        <div className="space-y-4 border-t border-border px-6 py-4 text-xs text-muted-foreground sm:px-8">
           {hasPaymentDetails(effectivePaymentInfo) && effectivePaymentInfo ? (
             <div>
               <p className="font-semibold text-foreground">Payment Details</p>
@@ -441,6 +469,30 @@ export function InvoicePreview({
               </p>
             </div>
           ) : null}
+
+          <div className="flex flex-wrap items-end justify-between gap-4 border-t border-border/60 pt-3">
+            <div className="text-[11px] text-muted-foreground">
+              {showBranding ? "Generated with HisaabPro" : null}
+            </div>
+            <div className="ml-auto text-right">
+              <p className="font-semibold text-foreground">
+                For {business.business_name}
+              </p>
+              {signatureUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={signatureUrl}
+                  alt={`${business.business_name} signature`}
+                  className="mt-2 ml-auto max-h-12 w-auto max-w-[160px] object-contain"
+                />
+              ) : (
+                <div className="h-8" />
+              )}
+              <p className="mt-1 text-[11px] text-muted-foreground">
+                Authorised Signatory
+              </p>
+            </div>
+          </div>
         </div>
       )}
     </div>

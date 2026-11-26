@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Building2,
   CreditCard,
+  Eraser,
   FileText,
   ImagePlus,
   Landmark,
@@ -14,14 +16,18 @@ import {
   Lock,
   LogOut,
   Mail,
+  PenTool,
   Percent,
   ShieldCheck,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { signOut, updatePassword } from "@/actions/auth";
 import {
   removeBusinessLogoAction,
+  removeBusinessSignatureAction,
   updateBusinessProfileAction,
+  updateBusinessSignatureAction,
   updateInvoicePreferencesAction,
   updatePaymentInfoAction,
   updateTaxSettingsAction,
@@ -30,7 +36,7 @@ import {
 import { AuthAlert, PasswordInput } from "@/components/auth/auth-feedback";
 import { BillingSettingsTab } from "@/components/billing/billing-settings-tab";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -41,6 +47,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
+import { canUseSignature } from "@/lib/billing/entitlements";
 import type { BusinessBillingContext } from "@/lib/queries/billing";
 import type { ResolvedBusinessSettings } from "@/lib/queries/settings";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/schemas/auth";
@@ -133,9 +140,13 @@ function applyServerFieldErrors<TField extends string>(
 
 function BusinessProfileTab({
   business,
+  initialSignatureUrl,
+  signatureUnlocked,
   onSaved,
 }: {
   business: Business;
+  initialSignatureUrl: string | null;
+  signatureUnlocked: boolean;
   onSaved: () => void;
 }) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
@@ -302,7 +313,8 @@ function BusinessProfileTab({
   const displayedLogo = logoPreviewUrl ?? savedLogoUrl;
 
   return (
-    <Card>
+    <div className="space-y-6">
+      <Card>
       <CardHeader className="border-b border-border">
         <CardTitle>Business Profile</CardTitle>
         <CardDescription>
@@ -577,6 +589,368 @@ function BusinessProfileTab({
             </Button>
           </div>
         </form>
+      </CardContent>
+    </Card>
+
+      <AuthorisedSignatureCard
+        businessName={business.business_name}
+        initialSignatureUrl={initialSignatureUrl}
+        signatureUnlocked={signatureUnlocked}
+        onSaved={onSaved}
+      />
+    </div>
+  );
+}
+
+function AuthorisedSignatureCard({
+  businessName,
+  initialSignatureUrl,
+  signatureUnlocked,
+  onSaved,
+}: {
+  businessName: string;
+  initialSignatureUrl: string | null;
+  signatureUnlocked: boolean;
+  onSaved: () => void;
+}) {
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const canvasRef = React.useRef<HTMLCanvasElement | null>(null);
+  const [savedSignatureUrl, setSavedSignatureUrl] = React.useState<string | null>(
+    initialSignatureUrl,
+  );
+  const [showDrawPad, setShowDrawPad] = React.useState(false);
+  const [isDrawing, setIsDrawing] = React.useState(false);
+  const [hasStroke, setHasStroke] = React.useState(false);
+  const [busyAction, setBusyAction] = React.useState<"upload" | "remove" | null>(
+    null,
+  );
+  const [feedback, setFeedback] = React.useState<{
+    variant: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  async function uploadSignatureFile(file: File) {
+    setFeedback(null);
+    setBusyAction("upload");
+    try {
+      const fd = new FormData();
+      fd.set("signature", file);
+      const result = await updateBusinessSignatureAction(fd);
+      if (!result.success) {
+        setFeedback({
+          variant: "error",
+          message: result.error ?? "Unable to save signature.",
+        });
+        return;
+      }
+      setSavedSignatureUrl(result.signatureUrl ?? null);
+      setShowDrawPad(false);
+      setHasStroke(false);
+      setFeedback({
+        variant: "success",
+        message: result.message ?? "Authorised signature updated.",
+      });
+      onSaved();
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const metaErr = validateLogoFileMeta({ size: file.size, type: file.type });
+    if (metaErr) {
+      setFeedback({
+        variant: "error",
+        message: metaErr.replace(/logo/gi, "signature"),
+      });
+      return;
+    }
+    void uploadSignatureFile(file);
+  }
+
+  async function handleRemoveSignature() {
+    setFeedback(null);
+    setBusyAction("remove");
+    try {
+      const result = await removeBusinessSignatureAction();
+      if (!result.success) {
+        setFeedback({
+          variant: "error",
+          message: result.error ?? "Unable to remove signature.",
+        });
+        return;
+      }
+      setSavedSignatureUrl(null);
+      setFeedback({
+        variant: "success",
+        message: result.message ?? "Authorised signature removed.",
+      });
+      onSaved();
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  function getCanvasCoords(event: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current;
+    if (!canvas) return { x: 0, y: 0 };
+    const rect = canvas.getBoundingClientRect();
+    return {
+      x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+      y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+    };
+  }
+
+  function handlePointerDown(event: React.PointerEvent<HTMLCanvasElement>) {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    canvas.setPointerCapture(event.pointerId);
+    const { x, y } = getCanvasCoords(event);
+    ctx.strokeStyle = "#09090B";
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    setIsDrawing(true);
+    setHasStroke(true);
+  }
+
+  function handlePointerMove(event: React.PointerEvent<HTMLCanvasElement>) {
+    if (!isDrawing) return;
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    const { x, y } = getCanvasCoords(event);
+    ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+
+  function handlePointerUp() {
+    if (isDrawing) {
+      setIsDrawing(false);
+    }
+  }
+
+  function clearCanvas() {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    setHasStroke(false);
+  }
+
+  async function saveDrawnSignature() {
+    const canvas = canvasRef.current;
+    if (!canvas || !hasStroke) return;
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob((result) => resolve(result), "image/png"),
+    );
+    if (!blob) {
+      setFeedback({
+        variant: "error",
+        message: "Unable to export drawn signature. Please try again.",
+      });
+      return;
+    }
+    const file = new File([blob], "signature.png", { type: "image/png" });
+    await uploadSignatureFile(file);
+  }
+
+  return (
+    <Card>
+      <CardHeader className="border-b border-border">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <span>Authorised Signature</span>
+              <Badge variant={signatureUnlocked ? "default" : "secondary"}>
+                Pro Feature
+              </Badge>
+            </CardTitle>
+            <CardDescription className="mt-1">
+              Print your digital signature above &ldquo;Authorised Signatory&rdquo;
+              on invoice previews, shared links, and downloaded PDFs.
+            </CardDescription>
+          </div>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-4 pt-6">
+        {feedback ? (
+          <AuthAlert variant={feedback.variant} message={feedback.message} />
+        ) : null}
+
+        {!signatureUnlocked ? (
+          <div className="flex flex-col gap-4 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start gap-3">
+              <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Lock className="size-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-1">
+                <p className="text-sm font-semibold text-foreground">
+                  Unlock Digital Signature &amp; Remove HisaabPro Watermark
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Free invoices carry a subtle HisaabPro watermark. Upgrade to Pro
+                  to upload or draw your authorised signature and send clean,
+                  white-label PDFs.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/pricing"
+              className={cn(buttonVariants({ size: "sm" }), "shrink-0")}
+            >
+              <Sparkles className="size-3.5" aria-hidden="true" />
+              Upgrade to Pro
+            </Link>
+          </div>
+        ) : null}
+
+        <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-44 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-white px-3 py-1.5">
+              {savedSignatureUrl && signatureUnlocked ? (
+                <Image
+                  src={savedSignatureUrl}
+                  alt={`${businessName} authorised signature`}
+                  width={150}
+                  height={48}
+                  unoptimized
+                  className="max-h-11 w-auto object-contain"
+                />
+              ) : (
+                <span className="text-[11px] text-muted-foreground">
+                  No signature added
+                </span>
+              )}
+            </div>
+
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-foreground">
+                For {businessName}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                PNG, JPG, or WebP up to 2 MB (transparent PNG recommended), or
+                draw directly below.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              ref={fileInputRef}
+              id="settings-business-signature"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={handleFileChange}
+              disabled={!signatureUnlocked || busyAction !== null}
+              className="sr-only"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!signatureUnlocked || busyAction !== null}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {busyAction === "upload" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <ImagePlus className="size-4" />
+              )}
+              {savedSignatureUrl ? "Replace image" : "Upload image"}
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={!signatureUnlocked || busyAction !== null}
+              onClick={() => setShowDrawPad((prev) => !prev)}
+            >
+              <PenTool className="size-4" />
+              {showDrawPad ? "Close pad" : "Draw signature"}
+            </Button>
+
+            {savedSignatureUrl && signatureUnlocked ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                disabled={busyAction !== null}
+                onClick={() => void handleRemoveSignature()}
+                className="text-muted-foreground hover:text-destructive"
+              >
+                {busyAction === "remove" ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <Trash2 className="size-4" />
+                )}
+                Remove
+              </Button>
+            ) : null}
+          </div>
+        </div>
+
+        {showDrawPad && signatureUnlocked ? (
+          <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-muted-foreground">
+                Sign inside the box below using your mouse or touch screen
+              </p>
+              <Button
+                type="button"
+                variant="ghost"
+                size="xs"
+                onClick={clearCanvas}
+              >
+                <Eraser className="size-3.5" />
+                Clear
+              </Button>
+            </div>
+            <canvas
+              ref={canvasRef}
+              width={420}
+              height={120}
+              onPointerDown={handlePointerDown}
+              onPointerMove={handlePointerMove}
+              onPointerUp={handlePointerUp}
+              onPointerLeave={handlePointerUp}
+              className="h-28 w-full max-w-md cursor-crosshair touch-none rounded-lg border border-dashed border-border bg-white"
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setShowDrawPad(false);
+                  clearCanvas();
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                disabled={!hasStroke || busyAction !== null}
+                onClick={() => void saveDrawnSignature()}
+              >
+                {busyAction === "upload" ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : null}
+                Save Drawn Signature
+              </Button>
+            </div>
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -1410,7 +1784,14 @@ export function SettingsTabs({
 
       <div role="tabpanel">
         {activeTab === "profile" ? (
-          <BusinessProfileTab business={business} onSaved={handleSaved} />
+          <BusinessProfileTab
+            business={business}
+            initialSignatureUrl={
+              settings.invoice_preferences.signature_url ?? null
+            }
+            signatureUnlocked={canUseSignature(billingContext.effectiveTier)}
+            onSaved={handleSaved}
+          />
         ) : null}
         {activeTab === "invoice" ? (
           <InvoicePreferencesTab

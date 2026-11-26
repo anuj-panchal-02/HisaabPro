@@ -82,9 +82,15 @@ export async function GET(
     updated_at: publicInvoice.invoice_date,
   }));
 
-  const logoSource = await resolveSafeLogoDataUri(
-    publicInvoice.business_snapshot.logo_url,
-  );
+  const isProWhiteLabel = publicInvoice.show_branding === false;
+  const rawSignatureUrl = isProWhiteLabel
+    ? (publicInvoice.business_snapshot.signature_url ?? null)
+    : null;
+
+  const [logoSource, signatureSource] = await Promise.all([
+    resolveSafeLogoDataUri(publicInvoice.business_snapshot.logo_url),
+    resolveSafeLogoDataUri(rawSignatureUrl),
+  ]);
 
   const pdfBuffer = await renderToBuffer(
     InvoicePdfDocument({
@@ -96,7 +102,8 @@ export async function GET(
         publicInvoice.business_snapshot.payment_information ?? null,
       effectiveStatus: publicInvoice.effective_status,
       logoSource,
-      showBranding: publicInvoice.show_branding !== false,
+      signatureSource,
+      showBranding: !isProWhiteLabel,
     }),
   );
 

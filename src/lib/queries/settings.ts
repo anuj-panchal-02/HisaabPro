@@ -18,6 +18,7 @@ export interface ResolvedInvoicePreferences {
   default_due_days: number;
   default_notes: string;
   default_terms: string;
+  signature_url: string | null;
 }
 
 export interface ResolvedBusinessSettings {
@@ -40,6 +41,7 @@ export const DEFAULT_INVOICE_PREFERENCES: ResolvedInvoicePreferences = {
   default_due_days: 15,
   default_notes: "Thank you for your business!",
   default_terms: "Payment is due within 15 days from the invoice date.",
+  signature_url: null,
 };
 
 const ALLOWED_TAX_TYPES = new Set<TaxType>(["none", "cgst_sgst", "igst"]);
@@ -99,6 +101,11 @@ export function normalizeBusinessSettings(
         typeof rawInvoice.default_terms === "string"
           ? rawInvoice.default_terms
           : DEFAULT_INVOICE_PREFERENCES.default_terms,
+      signature_url:
+        typeof rawInvoice.signature_url === "string" &&
+        rawInvoice.signature_url.trim().length > 0
+          ? rawInvoice.signature_url.trim()
+          : null,
     },
     payment_information: {
       upi_id: rawPayment.upi_id ?? "",

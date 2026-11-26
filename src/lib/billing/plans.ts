@@ -33,7 +33,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     features: [
       `Up to ${FREE_LIMITS.MAX_FINALIZED_INVOICES_PER_MONTH} finalized invoices per month`,
       `Up to ${FREE_LIMITS.MAX_ACTIVE_CUSTOMERS} active customers`,
-      "GST-compliant PDF & WhatsApp sharing",
+      "GST-compliant PDF & WhatsApp sharing (with HisaabPro watermark)",
       "Payment tracking & overdue alerts",
     ],
   },
@@ -41,7 +41,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     tier: "pro",
     name: "Pro",
     description:
-      "Unlimited GST invoicing, CSV exports, and white-label public invoice links.",
+      "Unlimited GST invoicing, CSV exports, custom signature, and watermark-free PDFs.",
     monthlyPriceInr: 499,
     yearlyPriceInr: 4990,
     maxFinalizedInvoicesPerMonth: null,
@@ -52,7 +52,8 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
       "Unlimited finalized invoices",
       "Unlimited active customers",
       "CSV report exports for CA & GST filing",
-      "Remove HisaabPro branding from public invoices & PDFs",
+      "Authorised signature printed on invoices & PDFs",
+      "Remove HisaabPro watermark & branding from PDFs & links",
     ],
   },
 } as const;

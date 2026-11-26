@@ -736,4 +736,22 @@ describe("GET /api/invoices/[id]/pdf", () => {
       }),
     );
   });
+
+  it("renders signature image cleanly in InvoicePdfDocument for Pro invoices without branding", async () => {
+    const buffer = await renderToBuffer(
+      InvoicePdfDocument({
+        invoice: SAMPLE_INVOICE,
+        items: [makeItem(0)],
+        business: SAMPLE_BUSINESS_SNAPSHOT,
+        customer: SAMPLE_CUSTOMER_SNAPSHOT,
+        paymentInformation: SAMPLE_PAYMENT_INFO,
+        effectiveStatus: "paid",
+        logoSource: SAMPLE_PNG_DATA_URI,
+        signatureSource: SAMPLE_PNG_DATA_URI,
+        showBranding: false,
+      }),
+    );
+
+    expect(buffer.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+  });
 });

@@ -10,8 +10,10 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { canUseSignature, shouldShowBranding } from "@/lib/billing/entitlements";
 import { getPublicEnv } from "@/lib/env";
 import { formatINR } from "@/lib/format";
+import { getBusinessPlanTier } from "@/lib/queries/billing";
 import { getInvoiceDetail } from "@/lib/queries/invoices";
 import { PAYMENT_METHOD_LABELS } from "@/lib/schemas/payment";
 import { cn } from "@/lib/utils";
@@ -55,7 +57,10 @@ export default async function InvoiceDetailPage({
   const business = await requireBusiness();
   const { id } = await params;
 
-  const detail = await getInvoiceDetail(business.id, id);
+  const [detail, planTier] = await Promise.all([
+    getInvoiceDetail(business.id, id),
+    getBusinessPlanTier(business.id),
+  ]);
   if (!detail) {
     notFound();
   }
@@ -183,6 +188,14 @@ export default async function InvoiceDetailPage({
                 ? invoice.business_snapshot.payment_information
                 : settings?.payment_information
             }
+            signatureUrl={
+              canUseSignature(planTier)
+                ? (isFinalized && invoice.business_snapshot?.signature_url
+                    ? invoice.business_snapshot.signature_url
+                    : settings?.invoice_preferences?.signature_url ?? null)
+                : null
+            }
+            showBranding={shouldShowBranding(planTier)}
           />
         </div>
 

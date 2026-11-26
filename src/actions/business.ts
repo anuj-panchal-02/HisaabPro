@@ -2,7 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { canUseSignature } from "@/lib/billing/entitlements";
 import { normalizeIndianPhone } from "@/lib/format";
+import { getBusinessPlanTier } from "@/lib/queries/billing";
 import { sanitizeRedirectPath } from "@/lib/schemas/auth";
 import {
   businessProfileSchema,
@@ -23,10 +25,12 @@ import type { PaymentInformation, TaxType } from "@/types/database";
 
 export interface BusinessActionResult {
   success: boolean;
+  code?: "PLAN_LIMIT_REACHED";
   error?: string;
   message?: string;
   fieldErrors?: Record<string, string[]>;
   logoUrl?: string | null;
+  signatureUrl?: string | null;
 }
 
 const LOGO_EXTENSIONS = ["png", "jpg", "webp"] as const;
@@ -447,16 +451,39 @@ export async function updateInvoicePreferencesAction(
     };
   }
 
+  const { data: existingSettings } = await supabase
+    .from("business_settings")
+    .select("invoice_preferences")
+    .eq("business_id", business.id)
+    .maybeSingle();
+
+  const existingSignatureUrl =
+    existingSettings?.invoice_preferences &&
+    typeof existingSettings.invoice_preferences.signature_url === "string" &&
+    existingSettings.invoice_preferences.signature_url.trim().length > 0
+      ? existingSettings.invoice_preferences.signature_url.trim()
+      : null;
+
+  const nextInvoicePreferences: {
+    default_due_days: number;
+    default_notes: string;
+    default_terms: string;
+    signature_url?: string;
+  } = {
+    default_due_days: parsed.data.default_due_days,
+    default_notes: parsed.data.default_notes ?? "",
+    default_terms: parsed.data.default_terms ?? "",
+  };
+  if (existingSignatureUrl) {
+    nextInvoicePreferences.signature_url = existingSignatureUrl;
+  }
+
   const { error: settingsUpsertError } = await supabase
     .from("business_settings")
     .upsert(
       {
         business_id: business.id,
-        invoice_preferences: {
-          default_due_days: parsed.data.default_due_days,
-          default_notes: parsed.data.default_notes ?? "",
-          default_terms: parsed.data.default_terms ?? "",
-        },
+        invoice_preferences: nextInvoicePreferences,
       },
       { onConflict: "business_id" },
     );
@@ -580,5 +607,155 @@ export async function updatePaymentInfoAction(
   return {
     success: true,
     message: "Payment information updated.",
+  };
+}
+
+/**
+ * Pro-only: uploads or replaces the workspace's authorised signature image in Storage
+ * and stores its URL in `business_settings.invoice_preferences.signature_url`.
+ */
+export async function updateBusinessSignatureAction(
+  formData: FormData,
+): Promise<BusinessActionResult> {
+  const business = await requireBusiness();
+  const planTier = await getBusinessPlanTier(business.id);
+
+  if (!canUseSignature(planTier)) {
+    return {
+      success: false,
+      code: "PLAN_LIMIT_REACHED",
+      error:
+        "Authorised signature on invoices is a Pro feature. Upgrade to Pro to upload and print your signature.",
+    };
+  }
+
+  const signatureEntry = formData.get("signature");
+  if (
+    !(signatureEntry instanceof File) ||
+    (signatureEntry.size === 0 && signatureEntry.name.trim().length === 0)
+  ) {
+    return buildFieldErrorResult(
+      { signature: ["Please upload or draw a signature image first."] },
+      "Please select a signature image.",
+    );
+  }
+
+  const validation = await validateLogoUpload(signatureEntry);
+  if (!validation.ok) {
+    return buildFieldErrorResult(
+      { signature: [validation.error.replace(/logo/gi, "signature")] },
+      validation.error.replace(/logo/gi, "signature"),
+    );
+  }
+
+  const supabase = await createClient();
+  const storagePath = `${business.owner_id}/signature.${validation.ext}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("business-logos")
+    .upload(storagePath, validation.buffer, {
+      contentType: validation.mimeType,
+      upsert: true,
+    });
+
+  if (uploadError) {
+    return {
+      success: false,
+      error: "Could not upload your signature image. Please try again.",
+    };
+  }
+
+  const { data: publicUrlData } = supabase.storage
+    .from("business-logos")
+    .getPublicUrl(storagePath);
+
+  const signatureUrl = `${publicUrlData.publicUrl}?v=${Date.now()}`;
+
+  const { data: existingSettings } = await supabase
+    .from("business_settings")
+    .select("invoice_preferences")
+    .eq("business_id", business.id)
+    .maybeSingle();
+
+  const currentPrefs = existingSettings?.invoice_preferences ?? {};
+  const { error: settingsUpsertError } = await supabase
+    .from("business_settings")
+    .upsert(
+      {
+        business_id: business.id,
+        invoice_preferences: {
+          ...currentPrefs,
+          signature_url: signatureUrl,
+        },
+      },
+      { onConflict: "business_id" },
+    );
+
+  if (settingsUpsertError) {
+    return {
+      success: false,
+      error: "Unable to save signature settings. Please try again.",
+    };
+  }
+
+  const stalePaths = LOGO_EXTENSIONS.filter((ext) => ext !== validation.ext).map(
+    (ext) => `${business.owner_id}/signature.${ext}`,
+  );
+  if (stalePaths.length > 0) {
+    await supabase.storage.from("business-logos").remove(stalePaths);
+  }
+
+  revalidateSettingsPaths();
+  return {
+    success: true,
+    message: "Authorised signature updated.",
+    signatureUrl,
+  };
+}
+
+/**
+ * Removes the saved authorised signature image from Storage and `business_settings`.
+ */
+export async function removeBusinessSignatureAction(): Promise<BusinessActionResult> {
+  const business = await requireBusiness();
+  const supabase = await createClient();
+
+  const { data: existingSettings } = await supabase
+    .from("business_settings")
+    .select("invoice_preferences")
+    .eq("business_id", business.id)
+    .maybeSingle();
+
+  const currentPrefs = existingSettings?.invoice_preferences ?? {};
+  const { signature_url: _removed, ...restPrefs } = currentPrefs;
+  void _removed;
+
+  const { error: upsertError } = await supabase
+    .from("business_settings")
+    .upsert(
+      {
+        business_id: business.id,
+        invoice_preferences: restPrefs,
+      },
+      { onConflict: "business_id" },
+    );
+
+  if (upsertError) {
+    return {
+      success: false,
+      error: "Unable to remove your signature. Please try again.",
+    };
+  }
+
+  const candidatePaths = LOGO_EXTENSIONS.map(
+    (ext) => `${business.owner_id}/signature.${ext}`,
+  );
+  await supabase.storage.from("business-logos").remove(candidatePaths);
+
+  revalidateSettingsPaths();
+  return {
+    success: true,
+    message: "Authorised signature removed.",
+    signatureUrl: null,
   };
 }

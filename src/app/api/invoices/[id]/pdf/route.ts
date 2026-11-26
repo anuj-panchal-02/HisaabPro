@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
-import { shouldShowBranding } from "@/lib/billing/entitlements";
+import { canUseSignature, shouldShowBranding } from "@/lib/billing/entitlements";
 import {
   InvoicePdfDocument,
   resolveSafeLogoDataUri,
@@ -72,9 +72,16 @@ export async function GET(
       ? invoice.business_snapshot.payment_information
       : settings?.payment_information ?? null;
 
-  const [logoSource, planTier] = await Promise.all([
+  const planTier = await getBusinessPlanTier(business.id);
+  const rawSignatureUrl = canUseSignature(planTier)
+    ? (isFinalized && invoice.business_snapshot?.signature_url
+        ? invoice.business_snapshot.signature_url
+        : settings?.invoice_preferences?.signature_url ?? null)
+    : null;
+
+  const [logoSource, signatureSource] = await Promise.all([
     resolveSafeLogoDataUri(displayBusiness.logo_url),
-    getBusinessPlanTier(business.id),
+    resolveSafeLogoDataUri(rawSignatureUrl),
   ]);
 
   const pdfBuffer = await renderToBuffer(
@@ -86,6 +93,7 @@ export async function GET(
       paymentInformation,
       effectiveStatus: effective_status,
       logoSource,
+      signatureSource,
       showBranding: shouldShowBranding(planTier),
     }),
   );

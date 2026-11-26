@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockRequireBusiness = vi.fn();
+const mockGetBusinessPlanTier = vi.fn();
 const mockRevalidatePath = vi.fn();
 const mockBusinessesUpdateEqOwner = vi.fn();
 const mockSettingsUpsert = vi.fn();
@@ -46,6 +47,10 @@ vi.mock("@/lib/workspace", () => ({
   requireBusiness: () => mockRequireBusiness(),
 }));
 
+vi.mock("@/lib/queries/billing", () => ({
+  getBusinessPlanTier: () => mockGetBusinessPlanTier(),
+}));
+
 vi.mock("next/cache", () => ({
   revalidatePath: (path: string) => mockRevalidatePath(path),
 }));
@@ -65,7 +70,9 @@ vi.mock("next/navigation", () => ({
 
 import {
   removeBusinessLogoAction,
+  removeBusinessSignatureAction,
   updateBusinessProfileAction,
+  updateBusinessSignatureAction,
   updateInvoicePreferencesAction,
   updatePaymentInfoAction,
   updateTaxSettingsAction,
@@ -115,6 +122,7 @@ describe("settings server actions & queries", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRequireBusiness.mockResolvedValue(BUSINESS);
+    mockGetBusinessPlanTier.mockResolvedValue("free");
     mockBusinessesUpdateEqOwner.mockResolvedValue({ error: null });
     mockSettingsUpsert.mockResolvedValue({ error: null });
     mockSettingsMaybeSingle.mockResolvedValue({ data: null, error: null });
@@ -383,6 +391,86 @@ describe("settings server actions & queries", () => {
       );
       expect(mockRevalidatePath).toHaveBeenCalledWith("/settings");
       expect(mockRevalidatePath).toHaveBeenCalledWith("/invoices");
+    });
+  });
+
+  describe("updateBusinessSignatureAction & removeBusinessSignatureAction", () => {
+    it("blocks signature uploads on the Free tier with PLAN_LIMIT_REACHED", async () => {
+      mockGetBusinessPlanTier.mockResolvedValueOnce("free");
+      const pngBytes = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+      ]);
+      const fd = new FormData();
+      fd.set(
+        "signature",
+        new File([pngBytes.buffer as ArrayBuffer], "sign.png", {
+          type: "image/png",
+        }),
+      );
+
+      const res = await updateBusinessSignatureAction(fd);
+      expect(res.success).toBe(false);
+      expect(res.code).toBe("PLAN_LIMIT_REACHED");
+      expect(mockStorageUpload).not.toHaveBeenCalled();
+    });
+
+    it("uploads PNG signature for Pro workspaces and persists signature_url", async () => {
+      mockGetBusinessPlanTier.mockResolvedValueOnce("pro");
+      mockStorageGetPublicUrl.mockReturnValueOnce({
+        data: {
+          publicUrl:
+            "https://example.supabase.co/storage/v1/object/public/business-logos/user-999/signature.png",
+        },
+      });
+      const pngBytes = new Uint8Array([
+        0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00,
+      ]);
+      const fd = new FormData();
+      fd.set(
+        "signature",
+        new File([pngBytes.buffer as ArrayBuffer], "sign.png", {
+          type: "image/png",
+        }),
+      );
+
+      const res = await updateBusinessSignatureAction(fd);
+      expect(res.success).toBe(true);
+      expect(res.signatureUrl).toContain("user-999/signature.png");
+      expect(mockStorageUpload).toHaveBeenCalledWith(
+        "user-999/signature.png",
+        expect.any(ArrayBuffer),
+        { contentType: "image/png", upsert: true },
+      );
+      expect(mockSettingsUpsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          business_id: BUSINESS.id,
+          invoice_preferences: expect.objectContaining({
+            signature_url: expect.stringContaining("user-999/signature.png"),
+          }),
+        }),
+        { onConflict: "business_id" },
+      );
+    });
+
+    it("clears signature_url and deletes storage files on removeBusinessSignatureAction", async () => {
+      mockSettingsMaybeSingle.mockResolvedValueOnce({
+        data: {
+          invoice_preferences: {
+            default_due_days: 15,
+            signature_url: "https://example.supabase.co/user-999/signature.png",
+          },
+        },
+        error: null,
+      });
+
+      const res = await removeBusinessSignatureAction();
+      expect(res.success).toBe(true);
+      expect(res.signatureUrl).toBeNull();
+      expect(mockStorageRemove).toHaveBeenCalledWith([
+        "user-999/signature.png",
+        "user-999/signature.jpg",
+        "user-999/signature.webp",
+      ]);
     });
   });
 
