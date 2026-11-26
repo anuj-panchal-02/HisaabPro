@@ -6,14 +6,18 @@ import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Ban,
+  Check,
   Copy,
   Download,
+  ExternalLink,
   FileCheck2,
   IndianRupee,
+  Link2,
   Loader2,
   MessageCircle,
   Pencil,
   Printer,
+  RefreshCw,
   Trash2,
 } from "lucide-react";
 import {
@@ -21,6 +25,7 @@ import {
   deleteDraftInvoiceAction,
   duplicateInvoiceAction,
   finalizeDraftByIdAction,
+  regenerateShareTokenAction,
 } from "@/actions/invoices";
 import { Button } from "@/components/ui/button";
 import type { EffectiveInvoiceStatus } from "@/types/database";
@@ -31,13 +36,14 @@ export interface InvoiceDetailActionsProps {
   status: EffectiveInvoiceStatus;
   amountPaidPaise: number;
   hasCustomer: boolean;
+  shareToken?: string | null;
   recordPaymentSlot?: React.ReactNode;
   whatsappShareSlot?: React.ReactNode;
 }
 
 /**
  * Contextual action bar for `/invoices/[id]` handling draft editing/finalization,
- * duplication, payment-guarded cancellation, PDF download, and print.
+ * duplication, payment-guarded cancellation, share-link copy/regeneration, PDF download, and print.
  */
 export function InvoiceDetailActions({
   invoiceId,
@@ -45,15 +51,26 @@ export function InvoiceDetailActions({
   status,
   amountPaidPaise,
   hasCustomer,
+  shareToken = null,
   recordPaymentSlot,
   whatsappShareSlot,
 }: InvoiceDetailActionsProps) {
   const router = useRouter();
   const [busyAction, setBusyAction] = React.useState<string | null>(null);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+  const [copiedLink, setCopiedLink] = React.useState(false);
+  const [tokenOverride, setTokenOverride] = React.useState<{
+    fromProp: string | null;
+    token: string | null;
+  } | null>(null);
   const [confirmMode, setConfirmMode] = React.useState<
-    "cancel" | "delete" | null
+    "cancel" | "delete" | "regenerate" | null
   >(null);
+
+  const activeShareToken =
+    tokenOverride && tokenOverride.fromProp === shareToken
+      ? tokenOverride.token
+      : shareToken;
 
   const isDraft = status === "draft";
   const isCancelled = status === "cancelled";
@@ -118,6 +135,43 @@ export function InvoiceDetailActions({
         return;
       }
       router.push("/invoices");
+      router.refresh();
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleCopyShareLink = async () => {
+    if (!activeShareToken) {
+      return;
+    }
+    setErrorMessage(null);
+    try {
+      const shareUrl = `${window.location.origin}/i/${activeShareToken}`;
+      await navigator.clipboard.writeText(shareUrl);
+      setCopiedLink(true);
+      window.setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      setErrorMessage("Unable to copy share link to clipboard.");
+    }
+  };
+
+  const handleRegenerateShareLink = async () => {
+    setErrorMessage(null);
+    setBusyAction("regenerate");
+    try {
+      const result = await regenerateShareTokenAction(invoiceId);
+      if (!result.success) {
+        setErrorMessage(result.error ?? "Unable to regenerate share link.");
+        setConfirmMode(null);
+        return;
+      }
+      setTokenOverride({
+        fromProp: shareToken,
+        token: result.shareToken ?? result.invoice?.share_token ?? null,
+      });
+      setCopiedLink(false);
+      setConfirmMode(null);
       router.refresh();
     } finally {
       setBusyAction(null);
@@ -218,6 +272,47 @@ export function InvoiceDetailActions({
             >
               <Printer className="mr-1.5 size-4" />
               Print
+            </Button>
+
+            {activeShareToken ? (
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busyAction !== null}
+                  onClick={handleCopyShareLink}
+                >
+                  {copiedLink ? (
+                    <Check className="mr-1.5 size-4 text-emerald-600" />
+                  ) : (
+                    <Link2 className="mr-1.5 size-4" />
+                  )}
+                  {copiedLink ? "Link Copied" : "Copy Link"}
+                </Button>
+
+                <a
+                  href={`/i/${activeShareToken}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+                >
+                  <ExternalLink className="size-4" />
+                  Public View
+                </a>
+              </>
+            ) : null}
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busyAction !== null}
+              onClick={() => {
+                setErrorMessage(null);
+                setConfirmMode("regenerate");
+              }}
+            >
+              <RefreshCw className="mr-1.5 size-4" />
+              Regenerate Link
             </Button>
           </>
         ) : null}
@@ -323,6 +418,41 @@ export function InvoiceDetailActions({
                 <Loader2 className="mr-1.5 size-3.5 animate-spin" />
               ) : null}
               Confirm Delete
+            </Button>
+          </div>
+        </div>
+      ) : null}
+
+      {confirmMode === "regenerate" ? (
+        <div className="flex flex-col gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-amber-900">
+            <p className="font-semibold">Regenerate public share link?</p>
+            <p className="text-xs text-amber-800">
+              This immediately revokes the previous share link. Anyone opening
+              the old URL will see an unavailable notice.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busyAction !== null}
+              onClick={() => setConfirmMode(null)}
+            >
+              Keep Current Link
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={busyAction !== null}
+              onClick={handleRegenerateShareLink}
+              className="bg-amber-700 text-white hover:bg-amber-800"
+            >
+              {busyAction === "regenerate" ? (
+                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+              ) : null}
+              Confirm Regenerate
             </Button>
           </div>
         </div>

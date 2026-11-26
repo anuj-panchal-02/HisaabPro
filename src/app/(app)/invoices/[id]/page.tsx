@@ -87,6 +87,7 @@ export default async function InvoiceDetailPage({
         status={effective_status}
         amountPaidPaise={invoice.amount_paid_paise}
         hasCustomer={Boolean(invoice.customer_id)}
+        shareToken={invoice.share_token}
         recordPaymentSlot={
           isFinalized && invoice.status !== "cancelled" ? (
             <RecordPaymentDialog

@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { calculateInvoiceTotals } from "@/lib/billing/calculations";
@@ -17,6 +18,7 @@ export interface InvoiceActionResult {
   success: boolean;
   invoiceId?: string;
   invoice?: InvoiceRow;
+  shareToken?: string;
   error?: string;
   fieldErrors?: Record<string, string[]>;
 }
@@ -705,5 +707,76 @@ export async function deleteDraftInvoiceAction(
   return {
     success: true,
     invoiceId,
+  };
+}
+
+/**
+ * Generates a new 48-hex-character public share token for a non-draft invoice,
+ * revoking the previous `/i/[token]` link immediately.
+ */
+export async function regenerateShareTokenAction(
+  invoiceId: string,
+): Promise<InvoiceActionResult> {
+  const business = await requireBusiness();
+
+  if (!uuidSchema.safeParse(invoiceId).success) {
+    return {
+      success: false,
+      error: "Invalid invoice identifier.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: existing, error: fetchError } = await supabase
+    .from("invoices")
+    .select("id, status, share_token")
+    .eq("id", invoiceId)
+    .eq("business_id", business.id)
+    .maybeSingle();
+
+  if (fetchError || !existing) {
+    return {
+      success: false,
+      error: "Invoice not found.",
+    };
+  }
+
+  if (existing.status === "draft") {
+    return {
+      success: false,
+      error:
+        "Draft invoices do not have a public share link. Finalize the invoice first.",
+    };
+  }
+
+  const nextToken = randomBytes(24).toString("hex");
+
+  const { data: updated, error: updateError } = await supabase
+    .from("invoices")
+    .update({ share_token: nextToken })
+    .eq("id", invoiceId)
+    .eq("business_id", business.id)
+    .neq("status", "draft")
+    .select("*")
+    .single();
+
+  if (updateError || !updated) {
+    return {
+      success: false,
+      error: "Unable to regenerate share link. Please try again.",
+    };
+  }
+
+  revalidateInvoicePaths(invoiceId);
+  if (existing.share_token) {
+    revalidatePath(`/i/${existing.share_token}`);
+  }
+  revalidatePath(`/i/${nextToken}`);
+
+  return {
+    success: true,
+    invoiceId,
+    invoice: updated,
+    shareToken: updated.share_token ?? nextToken,
   };
 }
