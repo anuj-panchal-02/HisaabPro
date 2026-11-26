@@ -13,7 +13,7 @@
 | Phase 2 | Core Billing, Dashboard, Customers & PDF | Done | 5 / 5 tasks |
 | Phase 3 | Payment Management | Done | 1 / 1 task |
 | Phase 4 | WhatsApp Workflows & Public Share | Done | 2 / 2 tasks |
-| Phase 5 | Reports, Settings, Verification & Docs | In Progress | 2 / 3 tasks |
+| Phase 5 | Reports, Settings, Verification & Docs | Done | 3 / 3 tasks |
 
 ---
 
@@ -40,7 +40,7 @@
 ## Phase 5: Reports, Settings, Verification & Docs
 - [x] **Task 13:** Reports (Revenue, Invoice, Customer), Date Presets & CSV Export
 - [x] **Task 14:** Settings Subsections (Business, Invoice, Tax, Payment Info, Account)
-- [ ] **Task 15:** Full Verification (`vitest`, `typecheck`, `lint`, `build`) & `README.md`
+- [x] **Task 15:** Full Verification (`vitest`, `typecheck`, `lint`, `build`) & `README.md`
 
 ---
 
@@ -62,3 +62,5 @@
 - **2026-11-26 (Task 13):** Implemented RFC-4180 formula-safe CSV utilities (`escapeCsvCell`, `buildCsv` in `src/lib/csv.ts`), IST date-preset resolver & Revenue/Invoice/Customer report engine (`resolveDateRange`, `computeReportsData`, `getReportsData`, `buildReportCsv` in `src/lib/queries/reports.ts`), authenticated CSV export route (`GET /api/reports/export`), and `<Suspense>`-wrapped `/reports` UI (`src/app/(app)/reports/page.tsx`, `src/components/reports/reports-client.tsx`) (`tests/lib/csv.test.ts` 7/7, `tests/lib/reports.test.ts` 13/13; full suite `vitest` 177/177 passed, `typecheck` 0 errors, `lint` 0 errors).
 
 - **2026-11-26 (Task 14):** Expanded `src/lib/schemas/business.ts` (`businessProfileSchema`, `invoicePreferencesSchema`, `taxPreferencesSchema`, `paymentInformationSchema`) and `src/actions/business.ts` (`updateBusinessProfileAction`, `removeBusinessLogoAction`, `updateInvoicePreferencesAction`, `updateTaxSettingsAction`, `updatePaymentInfoAction`), added `src/lib/queries/settings.ts` (`getBusinessSettings`, `getAuthenticatedUserEmail`), and built the 5-tab `/settings` UI (`src/components/settings/settings-tabs.tsx`, `src/app/(app)/settings/page.tsx`) wrapped in `<Suspense>` (`tests/actions/settings.test.ts` 14/14; full suite `vitest` 191/191 passed, `typecheck` 0 errors, `lint` 0 errors).
+
+- **2026-11-26 (Task 15):** Bundled `src/lib/pdf/fonts/Geist-Regular.ttf` and configured `next.config.ts` `outputFileTracingIncludes` for `/api/invoices/[id]/pdf`; added HTTP logo fetch & snapshot-prop tests in `tests/lib/pdf.test.ts` (12/12); fixed Next.js build blockers (removed `export const runtime = "nodejs"` incompatible with `cacheComponents`, extracted client-safe `src/lib/payments/ledger.ts`, switched `src/app/layout.tsx` to `next/font/local` with `Geist-Regular.ttf`); added `tsconfig.tsbuildinfo` to `.gitignore`; wrote comprehensive `README.md` (`vitest` 195/195 passed, `typecheck` 0 errors, `lint` 0 errors, `npx next build --webpack` passed 22/22 routes; default Turbopack `npm run build` hits sandbox child-process IPC panic on `globals.css`).

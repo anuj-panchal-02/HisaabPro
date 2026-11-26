@@ -1,36 +1,127 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HisaabPro
 
-## Getting Started
+**WhatsApp-first invoicing, GST billing, payment tracking, and public invoice sharing built for Indian freelancers, agencies, and SMBs.**
 
-First, run the development server:
+HisaabPro models all monetary values in exact integer paise (`bigint`) to prevent floating-point rounding drift, formats currency in Indian numbering (`₹1,23,456.00`), enforces multi-tenant isolation via Supabase Row-Level Security (RLS) plus server-side workspace checks, and connects Indian billing workflows directly to WhatsApp Click-to-Chat.
 
+---
+
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router, React 19, TypeScript)
+- **Styling & UI:** Tailwind CSS v4, shadcn/ui (`@base-ui/react`), Lucide icons
+- **Backend & Database:** Supabase (PostgreSQL, Auth, Storage, RLS, atomic `SECURITY DEFINER` RPCs)
+- **Validation & Forms:** Zod v4, React Hook Form (`@hookform/resolvers`)
+- **PDF Engine:** `@react-pdf/renderer` (deterministic A4 PDF generation with bundled `Geist-Regular.ttf` for `₹` glyph rendering)
+- **Charts:** Recharts (6-month INR revenue & collections chart)
+- **Testing & Tooling:** Vitest (`vitest`), TypeScript (`tsc --noEmit`), ESLint (`eslint`)
+
+---
+
+## Implemented MVP Features
+
+### Phase 1: Foundation, Schema, Auth & Onboarding
+- **Integer-Paise & IST Utilities:** `formatINR`, `rupeesInputToPaise`, `paiseToRupeesInput`, `normalizeIndianPhone`, and `formatDateIN`.
+- **PostgreSQL Schema & Security:** 7 relational tables (`businesses`, `business_settings`, `customers`, `invoices`, `invoice_items`, `payments`, `reminder_logs`), `invoices_with_effective_status` view (`security_invoker = true`), strict `owner_id = auth.uid()` RLS policies, `business-logos` storage bucket policies, and 4 atomic RPCs (`finalize_invoice`, `record_invoice_payment`, `reverse_invoice_payment`, `get_public_invoice_by_token`).
+- **Authentication & Route Protection:** Email/password registration, login, forgot/reset password, `/auth/callback` exchange, and middleware route protection redirecting unauthenticated users and incomplete onboarding sessions.
+- **Business Onboarding (`/onboarding`):** Workspace creation, Indian state/GSTIN validation, invoice prefix setup, and PNG/JPEG logo upload verified by magic bytes.
+
+### Phase 2: Core Billing, Dashboard, Customers & PDF Engine
+- **Pure GST Calculation Engine:** Line-item discount, taxable value, basis-point (`tax_rate_bps`) GST math, `CGST + SGST` / `IGST` / `None` modes, overall invoice discount, additional charges, and IST-aware `overdue` status derivation.
+- **App Shell & Dashboard (`/dashboard`):** Responsive desktop sidebar + mobile drawer/bottom navigation, KPI cards (total invoiced, collected, outstanding, overdue), 6-month Recharts INR bar chart, recent invoices, and quick actions.
+- **Customer Management (`/customers`, `/customers/[id]`):** Searchable customer directory, active/archived tabs, inline/modal creation & editing, soft archive/restore, and per-customer invoice & payment ledger.
+- **Split-Screen Invoice Builder (`/invoices`, `/invoices/new`, `/invoices/[id]/edit`, `/invoices/[id]`):** Live A4 preview, inline customer creation, draft saving, atomic finalization (`INV-YYYY-XXXX` numbering + immutable `business_snapshot` & `customer_snapshot`), duplication, and cancellation.
+- **Server-Side PDF Generation (`/api/invoices/[id]/pdf`):** Authenticated A4 PDF streaming (`attachment` and `inline` dispositions), snapshot-preserving rendering, multi-page item tables, safe PNG/JPEG logo fetching, and bundled `Geist-Regular.ttf` font for `₹`.
+
+### Phase 3: Payment Management
+- **Payments Ledger (`/payments`) & Invoice Payment Actions:** Atomic payment recording (UPI, Bank Transfer, Cash, Card, Cheque, Other) via `record_invoice_payment` RPC, overpayment prevention, full/partial payment status transitions, and audited payment reversal (`reverse_invoice_payment` with mandatory reason).
+
+### Phase 4: WhatsApp Workflows & Public Invoice Link
+- **Public Share View (`/i/[token]`):** Unauthenticated read-only invoice view backed by `get_public_invoice_by_token` RPC, payment summary, print button, cancelled state banner, and share token regeneration.
+- **WhatsApp Click-to-Chat & Reminder History:** Pre-filled invoice sharing message and 4 reminder templates (`gentle`, `due_today`, `overdue`, `final_notice`) with live editable text, clipboard/native share fallbacks, `wa.me` launch, and `reminder_logs` audit trail (`status = 'initiated'`).
+
+### Phase 5: Reports, Settings & Verification
+- **Reports & CSV Export (`/reports`, `/api/reports/export`):** IST date range presets (`Today`, `This Week`, `This Month`, `Last Month`, `This Year`, custom range), Revenue, Invoice, and Customer reports, payment method breakdown, and RFC-4180 formula-safe CSV downloads.
+- **Workspace Settings (`/settings`):** 5-tab settings UI covering Business Profile & Logo, Invoice Preferences (prefix & next sequence), Tax Settings (GSTIN & default GST mode/rate), Payment Information (UPI & bank details), and Account Security (password update & sign out).
+
+---
+
+## Local Setup
+
+### 1. Prerequisites
+- Node.js 20+ and npm
+- A [Supabase](https://supabase.com) project
+
+### 2. Install Dependencies
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Configure Environment Variables
+Copy `.env.example` to `.env.local` and fill in your Supabase project credentials:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cp .env.example .env.local
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Required variables in `.env.local`:
+- `NEXT_PUBLIC_SUPABASE_URL` — Your Supabase project URL
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY` — Your Supabase anonymous/publishable key
+- `SUPABASE_SERVICE_ROLE_KEY` — Server-only service role key (never import or expose in client bundles)
+- `NEXT_PUBLIC_APP_URL` — Application base URL (e.g. `http://localhost:3000`)
 
-## Learn More
+### 4. Apply Database Migration, RLS & Storage Bucket
+Apply the SQL migration in `supabase/migrations/20261126000001_initial_schema.sql` to your Supabase database (either via the Supabase SQL Editor or `supabase db push` if using the Supabase CLI):
 
-To learn more about Next.js, take a look at the following resources:
+- Creates all 7 tables, indexes, `updated_at` triggers, and the `invoices_with_effective_status` view.
+- Enables Row-Level Security (RLS) across all workspace tables scoped by `owner_id = auth.uid()`.
+- Installs the 4 `SECURITY DEFINER` RPC functions (`finalize_invoice`, `record_invoice_payment`, `reverse_invoice_payment`, `get_public_invoice_by_token`).
+- Creates the `business-logos` storage bucket (`public = true`, 2 MB limit, PNG/JPEG allowed MIME types) along with authenticated per-user folder policies (`auth.uid()::text`).
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+> **Note:** In Supabase Auth settings, ensure **Site URL** is set to `http://localhost:3000` (for local dev) and add `http://localhost:3000/auth/callback` to **Redirect URLs**.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+---
 
-## Deploy on Vercel
+## Running Locally & Verification
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+# Start development server
+npm run dev
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+# Run unit & route test suite (Vitest)
+npm test
+
+# Run TypeScript type check
+npm run typecheck
+
+# Run ESLint
+npm run lint
+
+# Build production bundle
+npm run build
+```
+
+---
+
+## Deployment (Vercel + Supabase)
+
+1. Push the repository to GitHub/GitLab/Bitbucket and import the project into **Vercel**.
+2. Set the environment variables in Vercel Project Settings:
+   - `NEXT_PUBLIC_SUPABASE_URL`
+   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   - `SUPABASE_SERVICE_ROLE_KEY`
+   - `NEXT_PUBLIC_APP_URL` (your production `https://...` URL)
+3. Update **Supabase Authentication → URL Configuration**:
+   - Set **Site URL** to your production domain (`https://your-domain.com`)
+   - Add `https://your-domain.com/auth/callback` to **Redirect URLs**
+4. `next.config.ts` configures `outputFileTracingIncludes` for `/api/invoices/[id]/pdf` so `src/lib/pdf/fonts/Geist-Regular.ttf` is automatically traced and bundled into serverless deployments for `₹` PDF rendering.
+
+---
+
+## Remaining Limitations & External Configuration Notes
+
+- **Live Supabase Credentials Required at Runtime:** Database queries, authentication, and logo storage require a configured Supabase project with `20261126000001_initial_schema.sql` applied.
+- **WhatsApp Click-to-Chat (Manual Send):** Invoice sharing and payment reminders open WhatsApp (`wa.me`) with pre-filled text and log reminders as `initiated`. Automated background delivery via the WhatsApp Business Cloud API is intentionally outside MVP scope.
+- **No Automated GST Portal Filing:** HisaabPro computes line-item and invoice-level CGST/SGST/IGST totals and exports CSV reports, but does not submit GSTR-1/GSTR-3B filings directly to the GSTN portal.
+- **Single Business Workspace per User:** MVP enforces one business per authenticated owner (`businesses.owner_id` unique constraint).
+- **Single Currency (`INR`):** Currency is locked to `INR` (`₹`) with integer paise (`bigint`) storage and Indian numbering format.

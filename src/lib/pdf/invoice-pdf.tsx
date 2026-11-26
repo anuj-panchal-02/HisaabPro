@@ -25,12 +25,10 @@ import type {
 
 const GEIST_FONT_PATH = path.join(
   process.cwd(),
-  "node_modules",
-  "next",
-  "dist",
-  "compiled",
-  "@vercel",
-  "og",
+  "src",
+  "lib",
+  "pdf",
+  "fonts",
   "Geist-Regular.ttf",
 );
 

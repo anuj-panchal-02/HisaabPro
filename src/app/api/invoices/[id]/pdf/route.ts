@@ -7,8 +7,6 @@ import {
 import { getInvoiceDetail } from "@/lib/queries/invoices";
 import { createClient } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 function sanitizePdfFilename(rawName: string): string {
   const cleaned = rawName.replace(/[^a-zA-Z0-9._-]/g, "_").replace(/^_+|_+$/g, "");
   return cleaned.length > 0 ? `${cleaned}.pdf` : "invoice.pdf";

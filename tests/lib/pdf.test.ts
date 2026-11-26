@@ -1,6 +1,6 @@
 import { renderToBuffer } from "@react-pdf/renderer";
 import { NextRequest } from "next/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
@@ -13,6 +13,14 @@ vi.mock("@/lib/supabase/server", () => ({
     from: mockFrom,
   })),
 }));
+
+vi.mock("@/lib/pdf/invoice-pdf", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/lib/pdf/invoice-pdf")>();
+  return {
+    ...actual,
+    InvoicePdfDocument: vi.fn((props) => actual.InvoicePdfDocument(props)),
+  };
+});
 
 import { GET } from "@/app/api/invoices/[id]/pdf/route";
 import {
@@ -148,6 +156,10 @@ describe("PDF invoice generation", () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("renders a valid %PDF- buffer for a multi-item GST invoice", async () => {
     const items = [makeItem(0), makeItem(1), makeItem(2)];
     const buffer = await renderToBuffer(
@@ -230,6 +242,86 @@ describe("PDF invoice generation", () => {
     await expect(
       resolveSafeLogoDataUri(SAMPLE_PNG_DATA_URI),
     ).resolves.toBe(SAMPLE_PNG_DATA_URI);
+  });
+
+  it("resolveSafeLogoDataUri fetches valid HTTP PNG and JPEG logos as base64 data URIs", async () => {
+    const pngBytes = new Uint8Array([
+      0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x01,
+    ]);
+    const jpegBytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(pngBytes, {
+          status: 200,
+          headers: { "content-length": String(pngBytes.byteLength) },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(jpegBytes, {
+          status: 200,
+          headers: { "content-length": String(jpegBytes.byteLength) },
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const pngUri = await resolveSafeLogoDataUri("https://cdn.example.com/logo.png");
+    expect(pngUri).toBe(
+      `data:image/png;base64,${Buffer.from(pngBytes).toString("base64")}`,
+    );
+
+    const jpegUri = await resolveSafeLogoDataUri("https://cdn.example.com/logo.jpg");
+    expect(jpegUri).toBe(
+      `data:image/jpeg;base64,${Buffer.from(jpegBytes).toString("base64")}`,
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("resolveSafeLogoDataUri rejects HTTP WebP logos and payloads exceeding 2MB", async () => {
+    const webpBytes = Buffer.from("RIFF\x00\x00\x00\x00WEBPVP8 ", "latin1");
+    const overLimitBytes = new Uint8Array(2 * 1024 * 1024 + 1);
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response(webpBytes, { status: 200 }))
+      .mockResolvedValueOnce(
+        new Response(new Uint8Array([0x89, 0x50]), {
+          status: 200,
+          headers: { "content-length": String(2 * 1024 * 1024 + 1) },
+        }),
+      )
+      .mockResolvedValueOnce(new Response(overLimitBytes, { status: 200 }));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      resolveSafeLogoDataUri("https://cdn.example.com/logo.webp"),
+    ).resolves.toBeNull();
+    await expect(
+      resolveSafeLogoDataUri("https://cdn.example.com/huge-header.png"),
+    ).resolves.toBeNull();
+    await expect(
+      resolveSafeLogoDataUri("https://cdn.example.com/huge-body.png"),
+    ).resolves.toBeNull();
+  });
+
+  it("resolveSafeLogoDataUri returns null on HTTP error, timeout, or network failure", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(new Response("Not found", { status: 404 }))
+      .mockRejectedValueOnce(new DOMException("The operation was aborted", "AbortError"))
+      .mockRejectedValueOnce(new Error("ECONNRESET"));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(
+      resolveSafeLogoDataUri("https://cdn.example.com/missing.png"),
+    ).resolves.toBeNull();
+    await expect(
+      resolveSafeLogoDataUri("https://cdn.example.com/slow.png"),
+    ).resolves.toBeNull();
+    await expect(
+      resolveSafeLogoDataUri("https://cdn.example.com/offline.png"),
+    ).resolves.toBeNull();
   });
 });
 
@@ -422,6 +514,142 @@ describe("GET /api/invoices/[id]/pdf", () => {
     expect(inlineRes.status).toBe(200);
     expect(inlineRes.headers.get("Content-Disposition")).toBe(
       'inline; filename="INV-2026-0042.pdf"',
+    );
+  });
+
+  it("uses frozen business/customer/payment snapshots instead of live records for finalized invoices", async () => {
+    mockGetUser.mockResolvedValue({
+      data: { user: { id: "user-1", email: "aarav@mehta.in" } },
+      error: null,
+    });
+
+    const liveCustomer = {
+      id: CUSTOMER_ID,
+      business_id: BUSINESS_ID,
+      name: "Live Customer (Should Not Override Snapshot)",
+      business_name: "Live Retail Co",
+      email: "live@customer.in",
+      phone: "919999999999",
+      billing_address: "Live Customer Address",
+      state: "Delhi",
+      pincode: "110001",
+      gstin: null,
+      is_archived: false,
+      created_at: "2026-11-01T00:00:00Z",
+      updated_at: "2026-11-01T00:00:00Z",
+    };
+
+    const liveSettings = {
+      id: "55555555-5555-4555-8555-555555555555",
+      business_id: BUSINESS_ID,
+      default_tax_type: "cgst_sgst",
+      default_tax_rate_bps: 1800,
+      default_due_days: 15,
+      default_notes: null,
+      default_terms: null,
+      payment_information: {
+        upi_id: "live-override@upi",
+      },
+      created_at: "2026-11-01T00:00:00Z",
+      updated_at: "2026-11-01T00:00:00Z",
+    };
+
+    mockFrom.mockImplementation((table: string) => {
+      if (table === "businesses") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({
+                data: SAMPLE_BUSINESS_ROW,
+                error: null,
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "invoices") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({
+                  data: SAMPLE_INVOICE,
+                  error: null,
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "invoice_items") {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: async () => ({ data: [makeItem(0)], error: null }),
+            }),
+          }),
+        };
+      }
+      if (table === "payments") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                order: () => ({
+                  order: async () => ({ data: [], error: null }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "reminder_logs") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                order: async () => ({ data: [], error: null }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "business_settings") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: liveSettings, error: null }),
+            }),
+          }),
+        };
+      }
+      if (table === "customers") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: liveCustomer, error: null }),
+              }),
+            }),
+          }),
+        };
+      }
+      throw new Error(`Unexpected table ${table}`);
+    });
+
+    const response = await GET(
+      new NextRequest(`http://localhost:3000/api/invoices/${INVOICE_ID}/pdf`),
+      { params: Promise.resolve({ id: INVOICE_ID }) },
+    );
+
+    expect(response.status).toBe(200);
+    expect(InvoicePdfDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        business: SAMPLE_BUSINESS_SNAPSHOT,
+        customer: SAMPLE_CUSTOMER_SNAPSHOT,
+        paymentInformation: SAMPLE_PAYMENT_INFO,
+        logoSource: SAMPLE_PNG_DATA_URI,
+      }),
     );
   });
 });

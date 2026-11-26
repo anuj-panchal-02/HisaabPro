@@ -26,7 +26,7 @@ import {
   filterPayments,
   type PayableInvoiceOption,
   type PaymentLedgerItem,
-} from "@/lib/queries/payments";
+} from "@/lib/payments/ledger";
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,

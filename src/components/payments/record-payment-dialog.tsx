@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getTodayIstDate } from "@/lib/billing/status";
 import { formatINR, paiseToRupeesInput } from "@/lib/format";
-import type { PayableInvoiceOption } from "@/lib/queries/payments";
+import type { PayableInvoiceOption } from "@/lib/payments/ledger";
 import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_METHODS,

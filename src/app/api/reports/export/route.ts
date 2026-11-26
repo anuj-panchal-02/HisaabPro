@@ -10,8 +10,6 @@ import {
 } from "@/lib/queries/reports";
 import { createClient } from "@/lib/supabase/server";
 
-export const runtime = "nodejs";
-
 function sanitizeFilenameSegment(value: string): string {
   return value.replace(/[^a-zA-Z0-9_-]/g, "_");
 }
