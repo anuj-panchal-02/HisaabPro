@@ -11,6 +11,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatINR } from "@/lib/format";
 import type { MonthlyRevenuePoint } from "@/lib/queries/dashboard";
 
@@ -75,8 +76,8 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
   }
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs shadow-md">
-      <p className="mb-1.5 font-semibold text-slate-900">{label}</p>
+    <div className="rounded-lg border border-border bg-card px-3.5 py-2.5 text-xs shadow-md">
+      <p className="mb-1.5 font-semibold text-foreground">{label}</p>
       <div className="space-y-1">
         {payload.map((entry) => {
           const numericValue =
@@ -90,15 +91,15 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
               key={String(entry.dataKey ?? entry.name)}
               className="flex items-center justify-between gap-4"
             >
-              <span className="flex items-center gap-1.5 text-slate-600">
+              <span className="flex items-center gap-1.5 text-muted-foreground">
                 <span
                   aria-hidden="true"
                   className="size-2 rounded-full"
-                  style={{ backgroundColor: entry.color ?? "#4f46e5" }}
+                  style={{ backgroundColor: entry.color ?? "var(--chart-1)" }}
                 />
                 {entry.name}
               </span>
-              <span className="font-mono font-medium text-slate-950 tabular-nums">
+              <span className="font-mono font-medium text-foreground tabular-nums">
                 {formatINR(safePaise)}
               </span>
             </div>
@@ -121,63 +122,90 @@ export function RevenueChart({ data }: RevenueChartProps) {
 
   if (!isClient) {
     return (
-      <div
+      <Skeleton
         aria-label="Loading revenue chart"
-        className="h-[300px] w-full animate-pulse rounded-lg bg-slate-100"
+        className="h-[300px] w-full rounded-lg"
       />
     );
   }
 
   return (
-    <div className="h-[300px] w-full min-w-0">
-      <ResponsiveContainer width="100%" height={300}>
-        <BarChart
-          data={data}
-          margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
-          barGap={6}
-        >
-          <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-          <XAxis
-            dataKey="monthLabel"
-            axisLine={false}
-            tickLine={false}
-            tick={{ fill: "#64748b", fontSize: 12 }}
-            dy={6}
-          />
-          <YAxis
-            axisLine={false}
-            tickLine={false}
-            tick={{ fill: "#64748b", fontSize: 12 }}
-            tickFormatter={formatAxisINR}
-            width={64}
-          />
-          <Tooltip
-            cursor={{ fill: "#f1f5f9" }}
-            content={<ChartTooltip />}
-          />
-          <Legend
-            verticalAlign="top"
-            align="right"
-            iconType="circle"
-            iconSize={8}
-            wrapperStyle={{ fontSize: "12px", paddingBottom: "12px" }}
-          />
-          <Bar
-            dataKey="revenuePaise"
-            name="Revenue (Invoiced)"
-            fill="#4f46e5"
-            radius={[6, 6, 0, 0]}
-            maxBarSize={36}
-          />
-          <Bar
-            dataKey="collectionPaise"
-            name="Collection (Paid)"
-            fill="#10b981"
-            radius={[6, 6, 0, 0]}
-            maxBarSize={36}
-          />
-        </BarChart>
-      </ResponsiveContainer>
+    <div className="space-y-2">
+      <div
+        role="img"
+        aria-label="Monthly invoiced revenue versus collections bar chart in INR"
+        className="h-[300px] w-full min-w-0"
+      >
+        <ResponsiveContainer width="100%" height={300}>
+          <BarChart
+            data={data}
+            margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
+            barGap={6}
+          >
+            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+            <XAxis
+              dataKey="monthLabel"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#64748b", fontSize: 12 }}
+              dy={6}
+            />
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#64748b", fontSize: 12 }}
+              tickFormatter={formatAxisINR}
+              width={64}
+            />
+            <Tooltip
+              cursor={{ fill: "#f1f5f9" }}
+              content={<ChartTooltip />}
+            />
+            <Legend
+              verticalAlign="top"
+              align="right"
+              iconType="circle"
+              iconSize={8}
+              wrapperStyle={{ fontSize: "12px", paddingBottom: "12px" }}
+            />
+            <Bar
+              dataKey="revenuePaise"
+              name="Revenue (Invoiced)"
+              fill="var(--chart-1)"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={36}
+            />
+            <Bar
+              dataKey="collectionPaise"
+              name="Collection (Paid)"
+              fill="var(--chart-2)"
+              radius={[6, 6, 0, 0]}
+              maxBarSize={36}
+            />
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Screen-reader data table fallback for chart accessibility */}
+      <table className="sr-only">
+        <caption>Monthly revenue and collection summary</caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Revenue (Invoiced)</th>
+            <th scope="col">Collection (Paid)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((point) => (
+            <tr key={point.monthKey}>
+              <td>{point.monthLabel}</td>
+              <td>{formatINR(point.revenuePaise)}</td>
+              <td>{formatINR(point.collectionPaise)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

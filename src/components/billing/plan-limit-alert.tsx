@@ -35,7 +35,7 @@ export function UpgradePlanLink({
       href="/pricing"
       onClick={onClick}
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 rounded-md bg-indigo-600 px-2.5 py-1 text-xs font-medium text-white shadow-xs transition-colors hover:bg-indigo-700",
+        "inline-flex shrink-0 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground shadow-xs transition-colors hover:bg-primary/90",
         className,
       )}
     >
