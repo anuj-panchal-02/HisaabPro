@@ -71,10 +71,11 @@ Required variables in `.env.local`:
 - `NEXT_PUBLIC_APP_URL` — Application base URL (e.g. `http://localhost:3000`)
 
 ### 4. Apply Database Migrations, RLS & Storage Bucket
-Apply both SQL migrations in order to your Supabase database (either via the Supabase SQL Editor or `supabase db push` if using the Supabase CLI):
+Apply all SQL migrations in order to your Supabase database (either via the Supabase SQL Editor or `supabase db push` if using the Supabase CLI):
 
-1. `supabase/migrations/20261126000001_initial_schema.sql` — Creates all 7 tables, indexes, `updated_at` triggers, `invoices_with_effective_status` view, initial RLS policies, core RPCs (`finalize_invoice`, `record_payment`, `reverse_payment`, `get_public_invoice`), and the `business-logos` storage bucket (`public = true`, 2 MB limit, PNG/JPEG allowed MIME types) with per-user folder policies (`auth.uid()::text`).
+1. `supabase/migrations/20261126000001_initial_schema.sql` — Creates all 7 tables, indexes, `updated_at` triggers, `invoices_with_effective_status` view, initial RLS policies, core RPCs (`finalize_invoice`, `record_payment`, `reverse_payment`, `get_public_invoice`), and the `business-logos` storage bucket (`public = true`, 2 MB limit, PNG/JPEG/WebP allowed MIME types) with per-user folder policies (`auth.uid()::text`).
 2. `supabase/migrations/20261126000002_harden_rls_and_atomic_rpcs.sql` — Hardens `set_updated_at()` `search_path`, restricts direct `invoices` / `invoice_items` mutations to `status = 'draft'`, removes direct `payments` insert/update policies in favor of RPCs, and adds atomic `cancel_invoice`, `update_draft_invoice_with_items`, and `regenerate_invoice_share_token` RPCs.
+3. `supabase/migrations/20261126000003_grant_table_privileges.sql` — Grants explicit least-privilege DML permissions to `authenticated` and `service_role` on `public` tables and views while revoking broad `anon` table access.
 
 > **Note:** In Supabase Auth settings, ensure **Site URL** is set to `http://localhost:3000` (for local dev) and add `http://localhost:3000/auth/callback` to **Redirect URLs**.
 
