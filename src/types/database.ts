@@ -38,6 +38,19 @@ export type ReminderChannel = "whatsapp";
 
 export type ReminderStatus = "initiated";
 
+export type PlanTier = "free" | "pro";
+
+export type BillingInterval = "month" | "year";
+
+export type SubscriptionStatus =
+  | "active"
+  | "trialing"
+  | "past_due"
+  | "canceled"
+  | "incomplete"
+  | "unpaid"
+  | "incomplete_expired";
+
 export type TaxPreferences = {
   default_tax_type?: TaxType;
   default_tax_rate_bps?: number;
@@ -217,6 +230,28 @@ export type ReminderLogRow = {
   status: ReminderStatus;
 };
 
+export type SubscriptionRow = {
+  id: string;
+  business_id: string;
+  stripe_customer_id: string | null;
+  stripe_subscription_id: string | null;
+  stripe_price_id: string | null;
+  plan_tier: PlanTier;
+  billing_interval: BillingInterval | null;
+  status: SubscriptionStatus;
+  cancel_at_period_end: boolean;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type StripeWebhookEventRow = {
+  event_id: string;
+  event_type: string;
+  processed_at: string;
+};
+
 export type PublicInvoiceItem = {
   id: string;
   sort_order: number;
@@ -253,6 +288,7 @@ export type PublicInvoice = {
   business_snapshot: BusinessSnapshot;
   customer_snapshot: CustomerSnapshot;
   items: PublicInvoiceItem[];
+  show_branding?: boolean;
 };
 
 export type Database = {
@@ -585,6 +621,62 @@ export type Database = {
           },
         ];
       };
+      subscriptions: {
+        Row: SubscriptionRow;
+        Insert: {
+          id?: string;
+          business_id: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          stripe_price_id?: string | null;
+          plan_tier?: PlanTier;
+          billing_interval?: BillingInterval | null;
+          status?: SubscriptionStatus;
+          cancel_at_period_end?: boolean;
+          current_period_start?: string | null;
+          current_period_end?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          business_id?: string;
+          stripe_customer_id?: string | null;
+          stripe_subscription_id?: string | null;
+          stripe_price_id?: string | null;
+          plan_tier?: PlanTier;
+          billing_interval?: BillingInterval | null;
+          status?: SubscriptionStatus;
+          cancel_at_period_end?: boolean;
+          current_period_start?: string | null;
+          current_period_end?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_business_id_fkey";
+            columns: ["business_id"];
+            isOneToOne: true;
+            referencedRelation: "businesses";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      stripe_webhook_events: {
+        Row: StripeWebhookEventRow;
+        Insert: {
+          event_id: string;
+          event_type: string;
+          processed_at?: string;
+        };
+        Update: {
+          event_id?: string;
+          event_type?: string;
+          processed_at?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: {
       invoices_with_effective_status: {
@@ -683,6 +775,9 @@ export type Database = {
       reminder_type: ReminderType;
       reminder_channel: ReminderChannel;
       reminder_status: ReminderStatus;
+      plan_tier: PlanTier;
+      billing_interval: BillingInterval;
+      subscription_status: SubscriptionStatus;
     };
   };
 }
