@@ -1,5 +1,14 @@
 import Link from "next/link";
 import { FileText, Plus, Search } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { StatusBadge } from "@/components/ui/status-badge";
@@ -83,19 +92,22 @@ export default async function InvoicesPage({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Invoices
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Create, finalize, and track GST invoices for {business.business_name}.
           </p>
         </div>
 
         <Link
           href="/invoices/new"
-          className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
+          className={cn(
+            buttonVariants({ variant: "default", size: "default" }),
+            "h-9 cursor-pointer px-4 shadow-xs sm:self-start",
+          )}
         >
-          <Plus className="size-4" />
+          <Plus className="size-4" aria-hidden="true" />
           Create Invoice
         </Link>
       </div>
@@ -111,25 +123,32 @@ export default async function InvoicesPage({
             <input type="hidden" name="status" value={activeStatus} />
           ) : null}
           <div className="relative flex-1 sm:max-w-sm">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden="true"
+            />
             <Input
               name="q"
               defaultValue={searchQuery}
+              aria-label="Search invoices"
               placeholder="Search invoice #, reference, or customer..."
-              className="pl-9"
+              className="h-9 bg-card pl-9"
             />
           </div>
           <div className="flex items-center gap-2">
             <button
               type="submit"
-              className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-medium text-slate-700 shadow-xs hover:bg-slate-50"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "default" }),
+                "h-9 cursor-pointer bg-card px-3.5",
+              )}
             >
               Search
             </button>
             {searchQuery ? (
               <Link
                 href={buildInvoicesHref({ status: activeStatus })}
-                className="text-xs font-medium text-slate-500 hover:text-slate-900"
+                className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
               >
                 Clear
               </Link>
@@ -137,7 +156,10 @@ export default async function InvoicesPage({
           </div>
         </form>
 
-        <div className="flex flex-wrap gap-1.5 border-b border-slate-200 pb-3">
+        <nav
+          aria-label="Invoice status filter"
+          className="flex flex-wrap gap-1.5 border-b border-border pb-3"
+        >
           {STATUS_TABS.map((tab) => {
             const isActive = activeStatus === tab.value;
             const count = result.statusCounts[tab.value];
@@ -149,11 +171,12 @@ export default async function InvoicesPage({
                   q: searchQuery,
                   page: 1,
                 })}
+                aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
                   isActive
-                    ? "border-indigo-200 bg-indigo-50 text-indigo-700"
-                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                    ? "border-primary/25 bg-primary/10 text-primary"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
                 <span>{tab.label}</span>
@@ -161,8 +184,8 @@ export default async function InvoicesPage({
                   className={cn(
                     "rounded-full px-1.5 py-0.5 text-[10px] tabular-nums",
                     isActive
-                      ? "bg-indigo-100 text-indigo-800"
-                      : "bg-slate-100 text-slate-600",
+                      ? "bg-primary/15 text-primary"
+                      : "bg-muted text-muted-foreground",
                   )}
                 >
                   {count}
@@ -170,13 +193,13 @@ export default async function InvoicesPage({
               </Link>
             );
           })}
-        </div>
+        </nav>
       </div>
 
       {/* Invoice Table / Empty State */}
       {result.items.length === 0 ? (
         <EmptyState
-          icon={<FileText className="size-6" />}
+          icon={<FileText className="size-6" aria-hidden="true" />}
           title={
             searchQuery || activeStatus !== "all"
               ? "No matching invoices"
@@ -190,91 +213,153 @@ export default async function InvoicesPage({
           action={
             <Link
               href="/invoices/new"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
+              className={cn(
+                buttonVariants({ variant: "default", size: "default" }),
+                "h-9 cursor-pointer px-4 shadow-xs",
+              )}
             >
-              <Plus className="size-4" />
+              <Plus className="size-4" aria-hidden="true" />
               Create Invoice
             </Link>
           }
+          className="border-border bg-card shadow-xs"
         />
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                  <th className="px-4 py-3">Invoice</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Date</th>
-                  <th className="px-4 py-3">Due</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3 text-right">Total</th>
-                  <th className="px-4 py-3 text-right">Balance</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+        <div className="space-y-4">
+          {/* Mobile Card List */}
+          <div className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card shadow-xs md:hidden">
+            {result.items.map((inv) => {
+              const href =
+                inv.status === "draft"
+                  ? `/invoices/${inv.id}/edit`
+                  : `/invoices/${inv.id}`;
+              const balanceText =
+                inv.status === "draft" || inv.status === "cancelled"
+                  ? "—"
+                  : formatINR(inv.outstanding_paise);
+
+              return (
+                <Link
+                  key={inv.id}
+                  href={href}
+                  className="block space-y-2.5 p-4 transition-colors hover:bg-muted/45"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="font-mono text-sm font-semibold text-primary">
+                        {inv.invoice_number ?? "DRAFT"}
+                      </span>
+                      <p className="truncate text-sm font-medium text-foreground">
+                        {inv.customer_business_name ||
+                          inv.customer_name ||
+                          "No customer selected"}
+                      </p>
+                    </div>
+                    <StatusBadge status={inv.effective_status} />
+                  </div>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                      Issued {formatDateShort(inv.invoice_date)} · Due{" "}
+                      {formatDateShort(inv.due_date)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-border/60 pt-2 text-xs">
+                    <span className="text-muted-foreground">
+                      Total{" "}
+                      <strong className="font-mono text-foreground tabular-nums">
+                        {formatINR(inv.total_paise)}
+                      </strong>
+                    </span>
+                    <span className="text-muted-foreground">
+                      Balance{" "}
+                      <strong className="font-mono text-foreground tabular-nums">
+                        {balanceText}
+                      </strong>
+                    </span>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Desktop DataTable */}
+          <div className="hidden md:block">
+            <DataTable containerClassName="shadow-xs">
+              <DataTableHeader>
+                <DataTableRow className="hover:bg-transparent">
+                  <DataTableHead className="uppercase">Invoice</DataTableHead>
+                  <DataTableHead className="uppercase">Customer</DataTableHead>
+                  <DataTableHead className="uppercase">Date</DataTableHead>
+                  <DataTableHead className="uppercase">Due</DataTableHead>
+                  <DataTableHead className="uppercase">Status</DataTableHead>
+                  <DataTableHead className="text-right uppercase">
+                    Total
+                  </DataTableHead>
+                  <DataTableHead className="text-right uppercase">
+                    Balance
+                  </DataTableHead>
+                </DataTableRow>
+              </DataTableHeader>
+              <DataTableBody>
                 {result.items.map((inv) => {
                   const href =
                     inv.status === "draft"
                       ? `/invoices/${inv.id}/edit`
                       : `/invoices/${inv.id}`;
                   return (
-                    <tr
-                      key={inv.id}
-                      className="transition-colors hover:bg-slate-50/80"
-                    >
-                      <td className="px-4 py-3 font-medium">
+                    <DataTableRow key={inv.id}>
+                      <DataTableCell className="font-medium">
                         <Link
                           href={href}
-                          className="font-mono text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                          className="font-mono text-sm font-semibold text-primary hover:underline"
                         >
                           {inv.invoice_number ?? "DRAFT"}
                         </Link>
                         {inv.reference_number ? (
-                          <p className="text-xs text-slate-400">
+                          <p className="text-xs text-muted-foreground">
                             Ref: {inv.reference_number}
                           </p>
                         ) : null}
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-medium text-slate-900">
+                      </DataTableCell>
+                      <DataTableCell>
+                        <p className="font-medium text-foreground">
                           {inv.customer_business_name ||
                             inv.customer_name ||
                             "No customer selected"}
                         </p>
                         {inv.customer_business_name && inv.customer_name ? (
-                          <p className="text-xs text-slate-500">
+                          <p className="text-xs text-muted-foreground">
                             {inv.customer_name}
                           </p>
                         ) : null}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                      </DataTableCell>
+                      <DataTableCell className="text-muted-foreground whitespace-nowrap">
                         {formatDateShort(inv.invoice_date)}
-                      </td>
-                      <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
+                      </DataTableCell>
+                      <DataTableCell className="text-muted-foreground whitespace-nowrap">
                         {formatDateShort(inv.due_date)}
-                      </td>
-                      <td className="px-4 py-3">
+                      </DataTableCell>
+                      <DataTableCell>
                         <StatusBadge status={inv.effective_status} />
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium text-slate-900 tabular-nums whitespace-nowrap">
+                      </DataTableCell>
+                      <DataTableCell className="text-right font-mono font-medium text-foreground tabular-nums whitespace-nowrap">
                         {formatINR(inv.total_paise)}
-                      </td>
-                      <td className="px-4 py-3 text-right font-medium text-slate-700 tabular-nums whitespace-nowrap">
+                      </DataTableCell>
+                      <DataTableCell className="text-right font-mono font-medium text-muted-foreground tabular-nums whitespace-nowrap">
                         {inv.status === "draft" || inv.status === "cancelled"
                           ? "—"
                           : formatINR(inv.outstanding_paise)}
-                      </td>
-                    </tr>
+                      </DataTableCell>
+                    </DataTableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </DataTableBody>
+            </DataTable>
           </div>
 
           {/* Pagination */}
           {result.totalPages > 1 ? (
-            <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/60 px-4 py-3 text-xs text-slate-600">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-card px-4 py-3 text-xs text-muted-foreground">
               <span>
                 Page {result.page} of {result.totalPages} ({result.totalCount}{" "}
                 invoices)
@@ -287,7 +372,10 @@ export default async function InvoicesPage({
                       q: searchQuery,
                       page: result.page - 1,
                     })}
-                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "xs" }),
+                      "cursor-pointer bg-card",
+                    )}
                   >
                     Previous
                   </Link>
@@ -299,7 +387,10 @@ export default async function InvoicesPage({
                       q: searchQuery,
                       page: result.page + 1,
                     })}
-                    className="rounded-md border border-slate-200 bg-white px-2.5 py-1 font-medium text-slate-700 hover:bg-slate-50"
+                    className={cn(
+                      buttonVariants({ variant: "outline", size: "xs" }),
+                      "cursor-pointer bg-card",
+                    )}
                   >
                     Next
                   </Link>

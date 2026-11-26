@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { z } from "zod";
 import { CustomerDetailActions } from "@/components/customers/customer-detail-actions";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -25,7 +26,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatINR } from "@/lib/format";
 import {
@@ -66,17 +76,17 @@ function getInvoiceHref(invoice: CustomerLedgerInvoice): string {
 function CustomerDetailSkeleton() {
   return (
     <div className="space-y-6">
-      <div className="h-5 w-32 animate-pulse rounded bg-slate-200/70" />
-      <div className="h-12 w-72 animate-pulse rounded-md bg-slate-200/80" />
+      <Skeleton className="h-5 w-32" />
+      <Skeleton className="h-12 w-72" />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div
+          <Skeleton
             key={index}
-            className="h-28 animate-pulse rounded-xl border border-slate-200/80 bg-white"
+            className="h-28 rounded-xl border border-border bg-card"
           />
         ))}
       </div>
-      <div className="h-64 animate-pulse rounded-xl border border-slate-200/80 bg-white" />
+      <Skeleton className="h-64 rounded-xl border border-border bg-card" />
     </div>
   );
 }
@@ -102,8 +112,8 @@ async function CustomerDetailContent({ id }: { id: string }) {
       value: formatINR(metrics.totalInvoicedPaise),
       helper: "Finalized non-cancelled bills",
       icon: TrendingUp,
-      iconClass: "bg-indigo-50 text-indigo-600",
-      valueClass: "text-slate-950",
+      iconClass: "bg-primary/10 text-primary",
+      valueClass: "text-foreground",
     },
     {
       label: "Total Paid",
@@ -121,9 +131,9 @@ async function CustomerDetailContent({ id }: { id: string }) {
       iconClass:
         metrics.outstandingPaise > 0
           ? "bg-amber-50 text-amber-600"
-          : "bg-slate-100 text-slate-500",
+          : "bg-muted text-muted-foreground",
       valueClass:
-        metrics.outstandingPaise > 0 ? "text-amber-700" : "text-slate-950",
+        metrics.outstandingPaise > 0 ? "text-amber-700" : "text-foreground",
     },
     {
       label: "Total Invoices",
@@ -131,7 +141,7 @@ async function CustomerDetailContent({ id }: { id: string }) {
       helper: "All drafts & finalized invoices",
       icon: FileText,
       iconClass: "bg-blue-50 text-blue-600",
-      valueClass: "text-slate-950",
+      valueClass: "text-foreground",
     },
   ] as const;
 
@@ -141,9 +151,9 @@ async function CustomerDetailContent({ id }: { id: string }) {
       <div>
         <Link
           href="/customers"
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition-colors hover:text-slate-900"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
-          <ArrowLeft className="size-3.5" />
+          <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to Customers
         </Link>
       </div>
@@ -152,18 +162,14 @@ async function CustomerDetailContent({ id }: { id: string }) {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2.5">
-            <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">
               {customer.name}
             </h1>
-            {isArchived ? (
-              <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600">
-                Archived
-              </span>
-            ) : null}
+            {isArchived ? <Badge variant="secondary">Archived</Badge> : null}
           </div>
           {customer.business_name ? (
-            <p className="flex items-center gap-1.5 text-sm text-slate-600">
-              <Building2 className="size-4 text-slate-400" />
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              <Building2 className="size-4" aria-hidden="true" />
               {customer.business_name}
             </p>
           ) : null}
@@ -178,10 +184,10 @@ async function CustomerDetailContent({ id }: { id: string }) {
           {summaryCards.map((card) => {
             const Icon = card.icon;
             return (
-              <Card key={card.label} className="gap-3 py-5">
+              <Card key={card.label} className="gap-3 border-border bg-card py-5">
                 <CardContent className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
-                    <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                    <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                       {card.label}
                     </p>
                     <p
@@ -192,7 +198,7 @@ async function CustomerDetailContent({ id }: { id: string }) {
                     >
                       {card.value}
                     </p>
-                    <p className="text-xs text-slate-500">{card.helper}</p>
+                    <p className="text-xs text-muted-foreground">{card.helper}</p>
                   </div>
                   <span
                     className={cn(
@@ -200,7 +206,7 @@ async function CustomerDetailContent({ id }: { id: string }) {
                       card.iconClass,
                     )}
                   >
-                    <Icon className="size-5" />
+                    <Icon className="size-5" aria-hidden="true" />
                   </span>
                 </CardContent>
               </Card>
@@ -210,59 +216,70 @@ async function CustomerDetailContent({ id }: { id: string }) {
       </section>
 
       {/* Customer Details Card */}
-      <Card>
+      <Card className="border-border bg-card">
         <CardHeader>
           <CardTitle className="text-base">Customer Profile</CardTitle>
           <CardDescription>
-            Contact information, GST registration, and billing address used for new invoices.
+            Contact information, GST registration, and billing address used for
+            new invoices.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <dl className="grid gap-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1">
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <Phone className="size-3.5" />
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Phone className="size-3.5" aria-hidden="true" />
                 Phone / WhatsApp
               </dt>
-              <dd className="font-mono text-slate-900">{customer.phone || "—"}</dd>
+              <dd className="font-mono text-foreground">
+                {customer.phone || "—"}
+              </dd>
             </div>
 
             <div className="space-y-1">
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <Mail className="size-3.5" />
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <Mail className="size-3.5" aria-hidden="true" />
                 Email
               </dt>
-              <dd className="truncate text-slate-900">{customer.email || "—"}</dd>
+              <dd className="truncate text-foreground">
+                {customer.email || "—"}
+              </dd>
             </div>
 
             <div className="space-y-1">
-              <dt className="text-xs font-medium text-slate-500">GSTIN</dt>
-              <dd className="font-mono text-slate-900">
+              <dt className="text-xs font-medium text-muted-foreground">GSTIN</dt>
+              <dd className="font-mono text-foreground">
                 {customer.gstin || "Unregistered"}
               </dd>
             </div>
 
             <div className="space-y-1">
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-slate-500">
-                <MapPin className="size-3.5" />
-                State & PIN Code
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                <MapPin className="size-3.5" aria-hidden="true" />
+                State &amp; PIN Code
               </dt>
-              <dd className="text-slate-900">
-                {[customer.state, customer.pincode].filter(Boolean).join(" — ") || "—"}
+              <dd className="text-foreground">
+                {[customer.state, customer.pincode]
+                  .filter(Boolean)
+                  .join(" — ") || "—"}
               </dd>
             </div>
 
             <div className="space-y-1 sm:col-span-2">
-              <dt className="text-xs font-medium text-slate-500">Billing Address</dt>
-              <dd className="whitespace-pre-line text-slate-900">
+              <dt className="text-xs font-medium text-muted-foreground">
+                Billing Address
+              </dt>
+              <dd className="whitespace-pre-line text-foreground">
                 {customer.billing_address || "—"}
               </dd>
             </div>
 
             {customer.notes ? (
               <div className="space-y-1 sm:col-span-2 lg:col-span-3">
-                <dt className="text-xs font-medium text-slate-500">Internal Notes</dt>
-                <dd className="rounded-lg bg-slate-50 px-3 py-2 whitespace-pre-line text-slate-700">
+                <dt className="text-xs font-medium text-muted-foreground">
+                  Internal Notes
+                </dt>
+                <dd className="rounded-lg border border-border/70 bg-muted/35 px-3 py-2 whitespace-pre-line text-foreground/90">
                   {customer.notes}
                 </dd>
               </div>
@@ -272,12 +289,13 @@ async function CustomerDetailContent({ id }: { id: string }) {
       </Card>
 
       {/* Invoice History Table */}
-      <Card>
+      <Card className="border-border bg-card">
         <CardHeader className="flex flex-row items-center justify-between gap-2">
           <div>
             <CardTitle className="text-base">Invoice History</CardTitle>
             <CardDescription>
-              Chronological ledger of all drafts and finalized invoices for this customer.
+              Chronological ledger of all drafts and finalized invoices for this
+              customer.
             </CardDescription>
           </div>
           {!isArchived && invoices.length > 0 ? (
@@ -285,9 +303,10 @@ async function CustomerDetailContent({ id }: { id: string }) {
               href={`/invoices/new?customerId=${customer.id}`}
               className={cn(
                 buttonVariants({ variant: "outline", size: "sm" }),
+                "cursor-pointer bg-card",
               )}
             >
-              <FilePlus2 className="size-3.5" />
+              <FilePlus2 className="size-3.5" aria-hidden="true" />
               New Invoice
             </Link>
           ) : null}
@@ -296,7 +315,7 @@ async function CustomerDetailContent({ id }: { id: string }) {
           {invoices.length === 0 ? (
             <EmptyState
               compact
-              icon={<ReceiptIndianRupee className="size-5" />}
+              icon={<ReceiptIndianRupee className="size-5" aria-hidden="true" />}
               title="No invoices yet"
               description="Invoices created for this customer will appear here with payment status and remaining balances."
               action={
@@ -304,81 +323,76 @@ async function CustomerDetailContent({ id }: { id: string }) {
                   <Link
                     href={`/invoices/new?customerId=${customer.id}`}
                     className={cn(
-                      buttonVariants({ size: "sm" }),
-                      "bg-indigo-600 text-white hover:bg-indigo-700",
+                      buttonVariants({ variant: "default", size: "sm" }),
+                      "cursor-pointer shadow-xs",
                     )}
                   >
-                    <FilePlus2 className="size-3.5" />
+                    <FilePlus2 className="size-3.5" aria-hidden="true" />
                     Create Invoice
                   </Link>
                 ) : undefined
               }
             />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[680px] text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 text-xs font-medium text-slate-500 uppercase">
-                    <th className="pb-3 pr-4">Invoice</th>
-                    <th className="pb-3 pr-4">Invoice Date</th>
-                    <th className="pb-3 pr-4">Due Date</th>
-                    <th className="pb-3 pr-4">Status</th>
-                    <th className="pb-3 pr-4 text-right">Total</th>
-                    <th className="pb-3 pr-4 text-right">Paid</th>
-                    <th className="pb-3 text-right">Balance</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {invoices.map((invoice) => (
-                    <tr
-                      key={invoice.id}
-                      className="transition-colors hover:bg-slate-50/80"
-                    >
-                      <td className="py-3 pr-4 font-mono font-medium text-slate-900">
-                        <Link
-                          href={getInvoiceHref(invoice)}
-                          className="hover:text-indigo-600 hover:underline"
-                        >
-                          {invoice.invoice_number ?? "DRAFT"}
-                        </Link>
-                        {invoice.reference_number ? (
-                          <p className="font-sans text-[11px] font-normal text-slate-500">
-                            Ref: {invoice.reference_number}
-                          </p>
-                        ) : null}
-                      </td>
-                      <td className="py-3 pr-4 text-slate-600">
-                        {formatDisplayDate(invoice.invoice_date)}
-                      </td>
-                      <td className="py-3 pr-4 text-slate-600">
-                        {formatDisplayDate(invoice.due_date)}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <StatusBadge status={invoice.effective_status} />
-                      </td>
-                      <td className="py-3 pr-4 text-right font-mono font-medium text-slate-900 tabular-nums">
-                        {formatINR(invoice.total_paise)}
-                      </td>
-                      <td className="py-3 pr-4 text-right font-mono text-emerald-700 tabular-nums">
-                        {formatINR(invoice.amount_paid_paise)}
-                      </td>
-                      <td
-                        className={cn(
-                          "py-3 text-right font-mono font-semibold tabular-nums",
-                          invoice.outstanding_paise > 0 &&
-                            invoice.effective_status !== "cancelled" &&
-                            invoice.effective_status !== "draft"
-                            ? "text-amber-700"
-                            : "text-slate-900",
-                        )}
+            <DataTable containerClassName="shadow-none" className="min-w-[680px]">
+              <DataTableHeader>
+                <DataTableRow className="hover:bg-transparent">
+                  <DataTableHead className="uppercase">Invoice</DataTableHead>
+                  <DataTableHead className="uppercase">Invoice Date</DataTableHead>
+                  <DataTableHead className="uppercase">Due Date</DataTableHead>
+                  <DataTableHead className="uppercase">Status</DataTableHead>
+                  <DataTableHead className="text-right uppercase">Total</DataTableHead>
+                  <DataTableHead className="text-right uppercase">Paid</DataTableHead>
+                  <DataTableHead className="text-right uppercase">Balance</DataTableHead>
+                </DataTableRow>
+              </DataTableHeader>
+              <DataTableBody>
+                {invoices.map((invoice) => (
+                  <DataTableRow key={invoice.id}>
+                    <DataTableCell className="font-mono font-medium text-foreground">
+                      <Link
+                        href={getInvoiceHref(invoice)}
+                        className="text-primary hover:underline"
                       >
-                        {formatINR(invoice.outstanding_paise)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                        {invoice.invoice_number ?? "DRAFT"}
+                      </Link>
+                      {invoice.reference_number ? (
+                        <p className="font-sans text-[11px] font-normal text-muted-foreground">
+                          Ref: {invoice.reference_number}
+                        </p>
+                      ) : null}
+                    </DataTableCell>
+                    <DataTableCell className="text-muted-foreground">
+                      {formatDisplayDate(invoice.invoice_date)}
+                    </DataTableCell>
+                    <DataTableCell className="text-muted-foreground">
+                      {formatDisplayDate(invoice.due_date)}
+                    </DataTableCell>
+                    <DataTableCell>
+                      <StatusBadge status={invoice.effective_status} />
+                    </DataTableCell>
+                    <DataTableCell className="text-right font-mono font-medium text-foreground tabular-nums">
+                      {formatINR(invoice.total_paise)}
+                    </DataTableCell>
+                    <DataTableCell className="text-right font-mono text-emerald-700 tabular-nums">
+                      {formatINR(invoice.amount_paid_paise)}
+                    </DataTableCell>
+                    <DataTableCell
+                      className={cn(
+                        "text-right font-mono font-semibold tabular-nums",
+                        invoice.outstanding_paise > 0 &&
+                          invoice.effective_status !== "cancelled" &&
+                          invoice.effective_status !== "draft"
+                          ? "text-amber-700"
+                          : "text-foreground",
+                      )}
+                    >
+                      {formatINR(invoice.outstanding_paise)}
+                    </DataTableCell>
+                  </DataTableRow>
+                ))}
+              </DataTableBody>
+            </DataTable>
           )}
         </CardContent>
       </Card>

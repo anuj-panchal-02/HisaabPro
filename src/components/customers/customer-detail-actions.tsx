@@ -36,8 +36,9 @@ export function CustomerDetailActions({ customer }: CustomerDetailActionsProps) 
           variant="outline"
           size="sm"
           onClick={() => setEditOpen(true)}
+          className="cursor-pointer bg-card"
         >
-          <Pencil className="size-3.5" />
+          <Pencil className="size-3.5" aria-hidden="true" />
           Edit
         </Button>
 
@@ -48,18 +49,18 @@ export function CustomerDetailActions({ customer }: CustomerDetailActionsProps) 
           onClick={() => setArchiveOpen(true)}
           className={
             isArchived
-              ? "border-indigo-200 text-indigo-700 hover:bg-indigo-50"
-              : "border-amber-200 text-amber-800 hover:bg-amber-50"
+              ? "cursor-pointer border-primary/30 bg-card text-primary hover:bg-primary/5"
+              : "cursor-pointer border-amber-200 bg-card text-amber-800 hover:bg-amber-50"
           }
         >
           {isArchived ? (
             <>
-              <RotateCcw className="size-3.5" />
+              <RotateCcw className="size-3.5" aria-hidden="true" />
               Restore
             </>
           ) : (
             <>
-              <Archive className="size-3.5" />
+              <Archive className="size-3.5" aria-hidden="true" />
               Archive
             </>
           )}
@@ -69,11 +70,11 @@ export function CustomerDetailActions({ customer }: CustomerDetailActionsProps) 
           <Link
             href={`/invoices/new?customerId=${customer.id}`}
             className={cn(
-              buttonVariants({ size: "sm" }),
-              "bg-indigo-600 text-white hover:bg-indigo-700",
+              buttonVariants({ variant: "default", size: "sm" }),
+              "cursor-pointer shadow-xs",
             )}
           >
-            <FilePlus2 className="size-3.5" />
+            <FilePlus2 className="size-3.5" aria-hidden="true" />
             Create Invoice
           </Link>
         ) : null}

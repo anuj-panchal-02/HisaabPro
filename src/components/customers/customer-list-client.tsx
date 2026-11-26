@@ -20,8 +20,17 @@ import {
 import { UpgradePlanLink } from "@/components/billing/plan-limit-alert";
 import { CustomerArchiveDialog } from "@/components/customers/customer-archive-dialog";
 import { CustomerFormDialog } from "@/components/customers/customer-form-dialog";
+import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { formatINR } from "@/lib/format";
@@ -36,6 +45,9 @@ export interface CustomerListClientProps {
   customers: CustomerWithMetrics[];
 }
 
+/**
+ * Interactive customer directory with active/archived filter tabs, search, mobile cards, and desktop table.
+ */
 export function CustomerListClient({ customers }: CustomerListClientProps) {
   const router = useRouter();
   const [statusFilter, setStatusFilter] = React.useState<FilterTab>("active");
@@ -76,10 +88,10 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
       {/* Page Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Customers
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Manage billing contacts, GSTIN details, and customer receivable ledgers.
           </p>
         </div>
@@ -87,9 +99,9 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
         <Button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="bg-indigo-600 text-white hover:bg-indigo-700 sm:self-start"
+          className="cursor-pointer shadow-xs sm:self-start"
         >
-          <UserPlus className="size-4" />
+          <UserPlus className="size-4" aria-hidden="true" />
           Add Customer
         </Button>
       </div>
@@ -97,10 +109,10 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
       {planLimitMessage ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <span>{planLimitMessage}</span>
           </div>
           <div className="flex items-center gap-2">
@@ -109,9 +121,9 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
               type="button"
               onClick={() => setPlanLimitMessage(null)}
               aria-label="Dismiss notice"
-              className="rounded p-1 text-rose-500 hover:bg-rose-100 hover:text-rose-700"
+              className="cursor-pointer rounded p-1 text-destructive/70 transition-colors hover:bg-destructive/10 hover:text-destructive"
             >
-              <X className="size-3.5" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -119,7 +131,7 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
 
       {customers.length === 0 ? (
         <EmptyState
-          icon={<Users className="size-6" />}
+          icon={<Users className="size-6" aria-hidden="true" />}
           title="No customers yet"
           description="Add your first customer with their name, WhatsApp phone, and optional GSTIN to start creating invoices in seconds."
           action={
@@ -127,22 +139,22 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
               type="button"
               size="lg"
               onClick={() => setCreateOpen(true)}
-              className="bg-indigo-600 px-5 text-white hover:bg-indigo-700"
+              className="cursor-pointer px-5 shadow-xs"
             >
-              <UserPlus className="size-4" />
+              <UserPlus className="size-4" aria-hidden="true" />
               Add Your First Customer
             </Button>
           }
-          className="bg-white shadow-sm"
+          className="border-border bg-card shadow-sm"
         />
       ) : (
-        <Card className="gap-0 overflow-hidden py-0">
+        <Card className="gap-0 overflow-hidden border-border bg-card py-0 shadow-xs">
           {/* Toolbar: Status Tabs + Search */}
-          <div className="flex flex-col gap-3 border-b border-slate-200/80 bg-slate-50/50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex flex-col gap-3 border-b border-border bg-muted/35 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
             <div
               role="tablist"
               aria-label="Customer status filter"
-              className="inline-flex w-fit rounded-lg border border-slate-200/80 bg-white p-1"
+              className="inline-flex w-fit rounded-lg border border-border bg-card p-1"
             >
               {(
                 [
@@ -159,19 +171,19 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                     aria-selected={selected}
                     onClick={() => setStatusFilter(tab.id)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                       selected
-                        ? "bg-indigo-50 text-indigo-700"
-                        : "text-slate-600 hover:text-slate-900",
+                        ? "bg-primary/10 text-primary"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <span>{tab.label}</span>
                     <span
                       className={cn(
-                        "rounded-full px-1.5 py-0.2 text-[11px] tabular-nums",
+                        "rounded-full px-1.5 py-0.5 text-[11px] tabular-nums",
                         selected
-                          ? "bg-indigo-100 text-indigo-700"
-                          : "bg-slate-100 text-slate-600",
+                          ? "bg-primary/15 text-primary"
+                          : "bg-muted text-muted-foreground",
                       )}
                     >
                       {tab.count}
@@ -182,23 +194,26 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
             </div>
 
             <div className="relative w-full sm:max-w-xs">
-              <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
               <Input
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search name, business, phone, email..."
                 aria-label="Search customers"
-                className="bg-white pr-8 pl-9"
+                className="bg-card pr-8 pl-9"
               />
               {searchQuery ? (
                 <button
                   type="button"
                   onClick={() => setSearchQuery("")}
                   aria-label="Clear search"
-                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700"
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer rounded p-0.5 text-muted-foreground hover:text-foreground"
                 >
-                  <X className="size-3.5" />
+                  <X className="size-3.5" aria-hidden="true" />
                 </button>
               ) : null}
             </div>
@@ -209,7 +224,7 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
               <div className="p-6">
                 <EmptyState
                   compact
-                  icon={<Users className="size-5" />}
+                  icon={<Users className="size-5" aria-hidden="true" />}
                   title={
                     searchQuery.trim()
                       ? "No matching customers"
@@ -230,6 +245,7 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                         type="button"
                         variant="outline"
                         size="sm"
+                        className="cursor-pointer"
                         onClick={() => setSearchQuery("")}
                       >
                         Clear search
@@ -239,9 +255,9 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                         type="button"
                         size="sm"
                         onClick={() => setCreateOpen(true)}
-                        className="bg-indigo-600 text-white hover:bg-indigo-700"
+                        className="cursor-pointer shadow-xs"
                       >
-                        <UserPlus className="size-4" />
+                        <UserPlus className="size-4" aria-hidden="true" />
                         Add Customer
                       </Button>
                     ) : undefined
@@ -251,61 +267,59 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
             ) : (
               <>
                 {/* Mobile Card List */}
-                <div className="divide-y divide-slate-100 md:hidden">
+                <div className="divide-y divide-border/70 md:hidden">
                   {filteredCustomers.map((customer) => (
                     <div key={customer.id} className="space-y-3 p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <Link
                             href={`/customers/${customer.id}`}
-                            className="block truncate text-sm font-semibold text-slate-950 hover:text-indigo-600"
+                            className="block truncate text-sm font-semibold text-foreground hover:text-primary"
                           >
                             {customer.name}
                           </Link>
                           {customer.business_name ? (
-                            <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-slate-500">
-                              <Building2 className="size-3 shrink-0" />
+                            <p className="mt-0.5 flex items-center gap-1 truncate text-xs text-muted-foreground">
+                              <Building2 className="size-3 shrink-0" aria-hidden="true" />
                               {customer.business_name}
                             </p>
                           ) : null}
                         </div>
                         {customer.archived_at ? (
-                          <span className="shrink-0 rounded-full border border-zinc-200 bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
-                            Archived
-                          </span>
+                          <Badge variant="secondary">Archived</Badge>
                         ) : null}
                       </div>
 
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                         {customer.phone ? (
                           <span className="inline-flex items-center gap-1 font-mono">
-                            <Phone className="size-3 text-slate-400" />
+                            <Phone className="size-3" aria-hidden="true" />
                             {customer.phone}
                           </span>
                         ) : null}
                         {customer.email ? (
                           <span className="inline-flex items-center gap-1 truncate">
-                            <Mail className="size-3 text-slate-400" />
+                            <Mail className="size-3" aria-hidden="true" />
                             {customer.email}
                           </span>
                         ) : null}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 rounded-lg bg-slate-50 p-2.5 text-xs">
+                      <div className="grid grid-cols-2 gap-2 rounded-lg bg-muted/40 p-2.5 text-xs">
                         <div>
-                          <p className="text-slate-500">Total Invoiced</p>
-                          <p className="mt-0.5 font-mono font-semibold text-slate-900 tabular-nums">
+                          <p className="text-muted-foreground">Total Invoiced</p>
+                          <p className="mt-0.5 font-mono font-semibold text-foreground tabular-nums">
                             {formatINR(customer.metrics.totalInvoicedPaise)}
                           </p>
                         </div>
                         <div className="text-right">
-                          <p className="text-slate-500">Outstanding</p>
+                          <p className="text-muted-foreground">Outstanding</p>
                           <p
                             className={cn(
                               "mt-0.5 font-mono font-semibold tabular-nums",
                               customer.metrics.outstandingPaise > 0
                                 ? "text-amber-700"
-                                : "text-slate-900",
+                                : "text-foreground",
                             )}
                           >
                             {formatINR(customer.metrics.outstandingPaise)}
@@ -318,18 +332,20 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                           href={`/customers/${customer.id}`}
                           className={cn(
                             buttonVariants({ variant: "outline", size: "xs" }),
+                            "cursor-pointer",
                           )}
                         >
-                          <Eye className="size-3" />
+                          <Eye className="size-3" aria-hidden="true" />
                           Ledger
                         </Link>
                         <Button
                           type="button"
                           variant="outline"
                           size="xs"
+                          className="cursor-pointer"
                           onClick={() => setEditingCustomer(customer)}
                         >
-                          <Pencil className="size-3" />
+                          <Pencil className="size-3" aria-hidden="true" />
                           Edit
                         </Button>
                         <Button
@@ -337,20 +353,21 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                           variant="ghost"
                           size="xs"
                           onClick={() => setArchiveTarget(customer)}
-                          className={
+                          className={cn(
+                            "cursor-pointer",
                             customer.archived_at
-                              ? "text-indigo-700 hover:bg-indigo-50 hover:text-indigo-800"
-                              : "text-amber-700 hover:bg-amber-50 hover:text-amber-800"
-                          }
+                              ? "text-primary hover:bg-primary/10 hover:text-primary"
+                              : "text-amber-700 hover:bg-amber-50 hover:text-amber-800",
+                          )}
                         >
                           {customer.archived_at ? (
                             <>
-                              <RotateCcw className="size-3" />
+                              <RotateCcw className="size-3" aria-hidden="true" />
                               Restore
                             </>
                           ) : (
                             <>
-                              <Archive className="size-3" />
+                              <Archive className="size-3" aria-hidden="true" />
                               Archive
                             </>
                           )}
@@ -361,88 +378,97 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                 </div>
 
                 {/* Desktop Table */}
-                <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full min-w-[760px] text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 bg-slate-50/40 text-xs font-medium text-slate-500 uppercase">
-                        <th className="py-3 pr-4 pl-6">Customer</th>
-                        <th className="py-3 pr-4">Contact</th>
-                        <th className="py-3 pr-4">State / GSTIN</th>
-                        <th className="py-3 pr-4 text-right">Invoices</th>
-                        <th className="py-3 pr-4 text-right">Total Invoiced</th>
-                        <th className="py-3 pr-4 text-right">Outstanding</th>
-                        <th className="py-3 pr-6 text-right">Actions</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
+                <div className="hidden md:block">
+                  <DataTable containerClassName="rounded-none border-0" className="min-w-[760px]">
+                    <DataTableHeader>
+                      <DataTableRow className="hover:bg-transparent">
+                        <DataTableHead className="pl-6 uppercase">
+                          Customer
+                        </DataTableHead>
+                        <DataTableHead className="uppercase">Contact</DataTableHead>
+                        <DataTableHead className="uppercase">
+                          State / GSTIN
+                        </DataTableHead>
+                        <DataTableHead className="text-right uppercase">
+                          Invoices
+                        </DataTableHead>
+                        <DataTableHead className="text-right uppercase">
+                          Total Invoiced
+                        </DataTableHead>
+                        <DataTableHead className="text-right uppercase">
+                          Outstanding
+                        </DataTableHead>
+                        <DataTableHead className="pr-6 text-right uppercase">
+                          Actions
+                        </DataTableHead>
+                      </DataTableRow>
+                    </DataTableHeader>
+                    <DataTableBody>
                       {filteredCustomers.map((customer) => (
-                        <tr
-                          key={customer.id}
-                          className="transition-colors hover:bg-slate-50/70"
-                        >
-                          <td className="py-3.5 pr-4 pl-6">
+                        <DataTableRow key={customer.id}>
+                          <DataTableCell className="py-3.5 pl-6">
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
                                 <Link
                                   href={`/customers/${customer.id}`}
-                                  className="truncate font-semibold text-slate-950 hover:text-indigo-600 hover:underline"
+                                  className="truncate font-semibold text-foreground hover:text-primary hover:underline"
                                 >
                                   {customer.name}
                                 </Link>
                                 {customer.archived_at ? (
-                                  <span className="rounded-full border border-zinc-200 bg-zinc-100 px-2 py-0.5 text-[11px] font-medium text-zinc-600">
-                                    Archived
-                                  </span>
+                                  <Badge variant="secondary">Archived</Badge>
                                 ) : null}
                               </div>
                               {customer.business_name ? (
-                                <p className="truncate text-xs text-slate-500">
+                                <p className="truncate text-xs text-muted-foreground">
                                   {customer.business_name}
                                 </p>
                               ) : null}
                             </div>
-                          </td>
+                          </DataTableCell>
 
-                          <td className="py-3.5 pr-4">
+                          <DataTableCell className="py-3.5">
                             <div className="space-y-0.5 text-xs">
-                              <p className="font-mono text-slate-700">
+                              <p className="font-mono text-foreground/90">
                                 {customer.phone || "—"}
                               </p>
-                              <p className="truncate text-slate-500">
+                              <p className="truncate text-muted-foreground">
                                 {customer.email || "—"}
                               </p>
                             </div>
-                          </td>
+                          </DataTableCell>
 
-                          <td className="py-3.5 pr-4">
+                          <DataTableCell className="py-3.5">
                             <div className="space-y-0.5 text-xs">
-                              <p className="text-slate-700">{customer.state || "—"}</p>
-                              <p className="font-mono text-slate-500">
+                              <p className="text-foreground/90">
+                                {customer.state || "—"}
+                              </p>
+                              <p className="font-mono text-muted-foreground">
                                 {customer.gstin || "Unregistered"}
                               </p>
                             </div>
-                          </td>
+                          </DataTableCell>
 
-                          <td className="py-3.5 pr-4 text-right font-mono text-slate-700 tabular-nums">
+                          <DataTableCell className="py-3.5 text-right font-mono text-muted-foreground tabular-nums">
                             {customer.metrics.invoiceCount}
-                          </td>
+                          </DataTableCell>
 
-                          <td className="py-3.5 pr-4 text-right font-mono font-medium text-slate-900 tabular-nums">
+                          <DataTableCell className="py-3.5 text-right font-mono font-medium text-foreground tabular-nums">
                             {formatINR(customer.metrics.totalInvoicedPaise)}
-                          </td>
+                          </DataTableCell>
 
-                          <td
+                          <DataTableCell
                             className={cn(
-                              "py-3.5 pr-4 text-right font-mono font-semibold tabular-nums",
+                              "py-3.5 text-right font-mono font-semibold tabular-nums",
                               customer.metrics.outstandingPaise > 0
                                 ? "text-amber-700"
-                                : "text-slate-900",
+                                : "text-foreground",
                             )}
                           >
                             {formatINR(customer.metrics.outstandingPaise)}
-                          </td>
+                          </DataTableCell>
 
-                          <td className="py-3.5 pr-6 text-right">
+                          <DataTableCell className="py-3.5 pr-6 text-right">
                             <div className="inline-flex items-center justify-end gap-1">
                               <Link
                                 href={`/customers/${customer.id}`}
@@ -450,10 +476,10 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                                 aria-label={`View ledger for ${customer.name}`}
                                 className={cn(
                                   buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                                  "text-slate-600 hover:text-indigo-700",
+                                  "cursor-pointer text-muted-foreground hover:text-primary",
                                 )}
                               >
-                                <Eye className="size-4" />
+                                <Eye className="size-4" aria-hidden="true" />
                               </Link>
                               <Button
                                 type="button"
@@ -462,9 +488,9 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                                 title="Edit Customer"
                                 aria-label={`Edit ${customer.name}`}
                                 onClick={() => setEditingCustomer(customer)}
-                                className="text-slate-600 hover:text-slate-900"
+                                className="cursor-pointer text-muted-foreground hover:text-foreground"
                               >
-                                <Pencil className="size-4" />
+                                <Pencil className="size-4" aria-hidden="true" />
                               </Button>
                               <Button
                                 type="button"
@@ -481,24 +507,25 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                                     : `Archive ${customer.name}`
                                 }
                                 onClick={() => setArchiveTarget(customer)}
-                                className={
+                                className={cn(
+                                  "cursor-pointer",
                                   customer.archived_at
-                                    ? "text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700"
-                                    : "text-amber-600 hover:bg-amber-50 hover:text-amber-700"
-                                }
+                                    ? "text-primary hover:bg-primary/10 hover:text-primary"
+                                    : "text-amber-600 hover:bg-amber-50 hover:text-amber-700",
+                                )}
                               >
                                 {customer.archived_at ? (
-                                  <RotateCcw className="size-4" />
+                                  <RotateCcw className="size-4" aria-hidden="true" />
                                 ) : (
-                                  <Archive className="size-4" />
+                                  <Archive className="size-4" aria-hidden="true" />
                                 )}
                               </Button>
                             </div>
-                          </td>
-                        </tr>
+                          </DataTableCell>
+                        </DataTableRow>
                       ))}
-                    </tbody>
-                  </table>
+                    </DataTableBody>
+                  </DataTable>
                 </div>
               </>
             )}
