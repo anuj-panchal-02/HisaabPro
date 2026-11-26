@@ -23,13 +23,12 @@ import type {
   PaymentInformation,
 } from "@/types/database";
 
-const GEIST_FONT_PATH = path.join(
+const INTER_FONT_PATH = path.join(
   process.cwd(),
   "src",
-  "lib",
-  "pdf",
+  "app",
   "fonts",
-  "Geist-Regular.ttf",
+  "Inter-Variable.ttf",
 );
 
 const MAX_LOGO_FETCH_BYTES = 2 * 1024 * 1024;
@@ -41,12 +40,12 @@ let registeredBodyFont = "Helvetica";
 function resolveBodyFontFamily(): string {
   if (!fontRegistrationAttempted) {
     fontRegistrationAttempted = true;
-    if (fs.existsSync(GEIST_FONT_PATH)) {
+    if (fs.existsSync(INTER_FONT_PATH)) {
       Font.register({
         family: "HisaabSans",
         fonts: [
-          { src: GEIST_FONT_PATH, fontWeight: "normal" },
-          { src: GEIST_FONT_PATH, fontWeight: "bold" },
+          { src: INTER_FONT_PATH, fontWeight: "normal" },
+          { src: INTER_FONT_PATH, fontWeight: "bold" },
         ],
       });
       registeredBodyFont = "HisaabSans";
