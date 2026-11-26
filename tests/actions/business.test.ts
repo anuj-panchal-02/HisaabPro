@@ -158,4 +158,20 @@ describe("completeOnboarding server action", () => {
     expect(mockBusinessDeleteEq2).toHaveBeenCalledWith("owner_id", "user-123");
     expect(mockStorageRemove).toHaveBeenCalledWith(["user-123/logo.png"]);
   });
+
+  it("redirects to sanitized redirect_to after completing onboarding and rejects external URLs", async () => {
+    const pricingFormData = buildValidFormData();
+    pricingFormData.set("redirect_to", "/pricing");
+
+    await expect(completeOnboarding(pricingFormData)).rejects.toThrow(
+      "NEXT_REDIRECT:/pricing",
+    );
+
+    const unsafeFormData = buildValidFormData();
+    unsafeFormData.set("redirect_to", "https://evil.example/steal");
+
+    await expect(completeOnboarding(unsafeFormData)).rejects.toThrow(
+      "NEXT_REDIRECT:/dashboard",
+    );
+  });
 });

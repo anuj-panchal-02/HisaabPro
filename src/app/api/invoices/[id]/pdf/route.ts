@@ -1,9 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { renderToBuffer } from "@react-pdf/renderer";
+import { shouldShowBranding } from "@/lib/billing/entitlements";
 import {
   InvoicePdfDocument,
   resolveSafeLogoDataUri,
 } from "@/lib/pdf/invoice-pdf";
+import { getBusinessBillingContext } from "@/lib/queries/billing";
 import { getInvoiceDetail } from "@/lib/queries/invoices";
 import { createClient } from "@/lib/supabase/server";
 
@@ -70,7 +72,10 @@ export async function GET(
       ? invoice.business_snapshot.payment_information
       : settings?.payment_information ?? null;
 
-  const logoSource = await resolveSafeLogoDataUri(displayBusiness.logo_url);
+  const [logoSource, billing] = await Promise.all([
+    resolveSafeLogoDataUri(displayBusiness.logo_url),
+    getBusinessBillingContext(business.id),
+  ]);
 
   const pdfBuffer = await renderToBuffer(
     InvoicePdfDocument({
@@ -81,6 +86,7 @@ export async function GET(
       paymentInformation,
       effectiveStatus: effective_status,
       logoSource,
+      showBranding: shouldShowBranding(billing.effectiveTier),
     }),
   );
 

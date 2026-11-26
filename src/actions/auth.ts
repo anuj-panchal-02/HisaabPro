@@ -99,7 +99,10 @@ export async function signIn(
 /**
  * Registers a new user with email and password, sending an onboarding confirmation link if required.
  */
-export async function signUp(input: SignUpInput): Promise<AuthActionResult> {
+export async function signUp(
+  input: SignUpInput,
+  redirectTo?: string | null,
+): Promise<AuthActionResult> {
   const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) {
     return validationErrorResult(
@@ -108,13 +111,18 @@ export async function signUp(input: SignUpInput): Promise<AuthActionResult> {
     );
   }
 
+  const safeRedirect = sanitizeRedirectPath(redirectTo, "");
+  const onboardingPath = safeRedirect
+    ? `/onboarding?redirectTo=${encodeURIComponent(safeRedirect)}`
+    : "/onboarding";
+
   const origin = getAppOrigin();
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${origin}/auth/callback?next=/onboarding`,
+      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(onboardingPath)}`,
     },
   });
 
@@ -133,7 +141,7 @@ export async function signUp(input: SignUpInput): Promise<AuthActionResult> {
   }
 
   if (data.session) {
-    redirect("/onboarding");
+    redirect(onboardingPath);
   }
 
   return {

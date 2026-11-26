@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { canExportCsv } from "@/lib/billing/entitlements";
 import { getTodayIstDate } from "@/lib/billing/status";
+import { getBusinessBillingContext } from "@/lib/queries/billing";
 import {
   buildReportCsv,
   getReportsData,
@@ -46,6 +48,17 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(
       { error: "Business workspace not found" },
       { status: 404 },
+    );
+  }
+
+  const billing = await getBusinessBillingContext(business.id);
+  if (!canExportCsv(billing.effectiveTier)) {
+    return NextResponse.json(
+      {
+        error: "CSV report exports require a Pro subscription.",
+        code: "PRO_REQUIRED",
+      },
+      { status: 403 },
     );
   }
 

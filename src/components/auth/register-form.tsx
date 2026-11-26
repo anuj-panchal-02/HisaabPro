@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
@@ -18,9 +19,20 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { signUpSchema, type SignUpInput } from "@/lib/schemas/auth";
+import {
+  sanitizeRedirectPath,
+  signUpSchema,
+  type SignUpInput,
+} from "@/lib/schemas/auth";
 
 export function RegisterForm() {
+  const searchParams = useSearchParams();
+  const redirectTo = searchParams.get("redirectTo");
+  const safeRedirectTo = sanitizeRedirectPath(redirectTo, "");
+  const loginHref = safeRedirectTo
+    ? `/login?redirectTo=${encodeURIComponent(safeRedirectTo)}`
+    : "/login";
+
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
 
@@ -41,7 +53,7 @@ export function RegisterForm() {
     setServerError(null);
     setSuccessMessage(null);
     try {
-      const result = await signUp(values);
+      const result = await signUp(values, redirectTo);
       if (result.success) {
         setSuccessMessage(
           result.message ?? "Account created! Please check your email to verify your account.",
@@ -75,7 +87,7 @@ export function RegisterForm() {
           <div className="space-y-4">
             <AuthAlert variant="success" message={successMessage} />
             <Link
-              href="/login"
+              href={loginHref}
               className="inline-flex h-9 w-full items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-medium text-white transition-colors hover:bg-slate-800"
             >
               Go to sign in
@@ -150,7 +162,7 @@ export function RegisterForm() {
         <span>
           Already have an account?{" "}
           <Link
-            href="/login"
+            href={loginHref}
             className="font-medium text-indigo-600 transition-colors hover:text-indigo-700 hover:underline"
           >
             Sign in

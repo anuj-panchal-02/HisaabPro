@@ -1,12 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockRequireBusiness = vi.fn();
+const mockGetBusinessBillingContext = vi.fn();
 const mockRevalidatePath = vi.fn();
 const mockFrom = vi.fn();
 const mockRpc = vi.fn();
 
 vi.mock("@/lib/workspace", () => ({
   requireBusiness: () => mockRequireBusiness(),
+}));
+
+vi.mock("@/lib/queries/billing", () => ({
+  getBusinessBillingContext: (businessId: string) =>
+    mockGetBusinessBillingContext(businessId),
 }));
 
 vi.mock("next/cache", () => ({
@@ -86,6 +92,13 @@ describe("invoice server actions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockRequireBusiness.mockResolvedValue(BUSINESS);
+    mockGetBusinessBillingContext.mockResolvedValue({
+      subscription: null,
+      effectiveTier: "free",
+      isWarningPastDue: false,
+      finalizedInvoicesThisMonth: 0,
+      activeCustomersCount: 0,
+    });
   });
 
   it("saveDraftInvoice recalculates paise totals on the server and saves items", async () => {

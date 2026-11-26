@@ -2,6 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { canCreateOrRestoreCustomer } from "@/lib/billing/entitlements";
+import { FREE_LIMITS } from "@/lib/billing/plans";
+import { getBusinessBillingContext } from "@/lib/queries/billing";
 import {
   customerSchema,
   normalizeCustomerPayload,
@@ -14,6 +17,7 @@ import type { Customer } from "@/types/database";
 export interface CustomerActionResult {
   success: boolean;
   customer?: Customer;
+  code?: "PLAN_LIMIT_REACHED";
   error?: string;
   fieldErrors?: Record<string, string[]>;
 }
@@ -60,6 +64,20 @@ export async function createCustomer(
       parsed.error.flatten().fieldErrors,
       "Please review the highlighted customer fields and try again.",
     );
+  }
+
+  const billing = await getBusinessBillingContext(business.id);
+  if (
+    !canCreateOrRestoreCustomer(
+      billing.effectiveTier,
+      billing.activeCustomersCount,
+    )
+  ) {
+    return {
+      success: false,
+      code: "PLAN_LIMIT_REACHED",
+      error: `Free plan limit reached (${FREE_LIMITS.MAX_ACTIVE_CUSTOMERS} active customers). Archive an existing customer or upgrade to Pro.`,
+    };
   }
 
   const payload = normalizeCustomerPayload(parsed.data);
@@ -112,6 +130,20 @@ export async function updateCustomer(
     );
   }
 
+  const billing = await getBusinessBillingContext(business.id);
+  if (
+    !canCreateOrRestoreCustomer(
+      billing.effectiveTier,
+      billing.activeCustomersCount,
+    )
+  ) {
+    return {
+      success: false,
+      code: "PLAN_LIMIT_REACHED",
+      error: `Free plan limit reached (${FREE_LIMITS.MAX_ACTIVE_CUSTOMERS} active customers). Archive an existing customer or upgrade to Pro.`,
+    };
+  }
+
   const payload = normalizeCustomerPayload(parsed.data);
   const supabase = await createClient();
 
@@ -156,6 +188,22 @@ async function setCustomerArchiveTimestamp(
       success: false,
       error: "Invalid customer identifier.",
     };
+  }
+
+  if (actionLabel === "restore") {
+    const billing = await getBusinessBillingContext(business.id);
+    if (
+      !canCreateOrRestoreCustomer(
+        billing.effectiveTier,
+        billing.activeCustomersCount,
+      )
+    ) {
+      return {
+        success: false,
+        code: "PLAN_LIMIT_REACHED",
+        error: `Free plan limit reached (${FREE_LIMITS.MAX_ACTIVE_CUSTOMERS} active customers). Archive an existing customer or upgrade to Pro.`,
+      };
+    }
   }
 
   const supabase = await createClient();

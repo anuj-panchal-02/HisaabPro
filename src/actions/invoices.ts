@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { calculateInvoiceTotals } from "@/lib/billing/calculations";
+import { canFinalizeInvoice } from "@/lib/billing/entitlements";
+import { FREE_LIMITS } from "@/lib/billing/plans";
 import { getTodayIstDate } from "@/lib/billing/status";
+import { getBusinessBillingContext } from "@/lib/queries/billing";
 import {
   finalizeInvoiceSchema,
   invoiceFormSchema,
@@ -18,6 +21,7 @@ export interface InvoiceActionResult {
   invoiceId?: string;
   invoice?: InvoiceRow;
   shareToken?: string;
+  code?: "PLAN_LIMIT_REACHED";
   error?: string;
   fieldErrors?: Record<string, string[]>;
 }
@@ -287,6 +291,20 @@ export async function finalizeInvoiceAction(
     );
   }
 
+  const billing = await getBusinessBillingContext(business.id);
+  if (
+    !canFinalizeInvoice(
+      billing.effectiveTier,
+      billing.finalizedInvoicesThisMonth,
+    )
+  ) {
+    return {
+      success: false,
+      code: "PLAN_LIMIT_REACHED",
+      error: `Free plan limit reached (${FREE_LIMITS.MAX_FINALIZED_INVOICES_PER_MONTH} finalized invoices this month). Upgrade to Pro for unlimited invoices.`,
+    };
+  }
+
   const draftResult = await persistDraftForBusiness(
     business,
     parsed.data,
@@ -361,6 +379,20 @@ export async function finalizeDraftByIdAction(
     return {
       success: false,
       error: "Please edit this draft and select a customer before finalizing.",
+    };
+  }
+
+  const billing = await getBusinessBillingContext(business.id);
+  if (
+    !canFinalizeInvoice(
+      billing.effectiveTier,
+      billing.finalizedInvoicesThisMonth,
+    )
+  ) {
+    return {
+      success: false,
+      code: "PLAN_LIMIT_REACHED",
+      error: `Free plan limit reached (${FREE_LIMITS.MAX_FINALIZED_INVOICES_PER_MONTH} finalized invoices this month). Upgrade to Pro for unlimited invoices.`,
     };
   }
 

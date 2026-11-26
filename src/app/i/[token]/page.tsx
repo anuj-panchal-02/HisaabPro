@@ -244,9 +244,11 @@ async function PublicInvoiceContent({
         </div>
 
         {/* Footer */}
-        <footer className="border-t border-slate-200/80 pt-4 text-center text-xs text-slate-400 print:hidden">
-          Read-only invoice shared via HisaabPro
-        </footer>
+        {invoice.show_branding !== false ? (
+          <footer className="border-t border-slate-200/80 pt-4 text-center text-xs text-slate-400 print:hidden">
+            Read-only invoice shared via HisaabPro
+          </footer>
+        ) : null}
       </div>
     </div>
   );

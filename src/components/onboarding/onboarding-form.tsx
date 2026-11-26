@@ -29,6 +29,7 @@ import { cn } from "@/lib/utils";
 
 interface OnboardingFormProps {
   defaultEmail?: string;
+  redirectTo?: string;
 }
 
 const ONBOARDING_FIELD_KEYS = new Set<keyof OnboardingInput>([
@@ -44,7 +45,10 @@ const ONBOARDING_FIELD_KEYS = new Set<keyof OnboardingInput>([
   "currency",
 ]);
 
-export function OnboardingForm({ defaultEmail = "" }: OnboardingFormProps) {
+export function OnboardingForm({
+  defaultEmail = "",
+  redirectTo = "/dashboard",
+}: OnboardingFormProps) {
   const fileInputRef = React.useRef<HTMLInputElement | null>(null);
   const [logoFile, setLogoFile] = React.useState<File | null>(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = React.useState<string | null>(null);
@@ -134,6 +138,7 @@ export function OnboardingForm({ defaultEmail = "" }: OnboardingFormProps) {
     formData.set("gstin", (values.gstin ?? "").toUpperCase());
     formData.set("invoice_prefix", values.invoice_prefix ?? DEFAULT_INVOICE_PREFIX);
     formData.set("currency", LOCKED_CURRENCY);
+    formData.set("redirect_to", redirectTo);
 
     if (logoFile) {
       formData.set("logo", logoFile);
@@ -182,6 +187,7 @@ export function OnboardingForm({ defaultEmail = "" }: OnboardingFormProps) {
 
       <CardContent className="pt-2">
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6" noValidate>
+          <input type="hidden" name="redirect_to" value={redirectTo} />
           {serverError ? <AuthAlert variant="error" message={serverError} /> : null}
 
           {/* Logo upload & preview */}

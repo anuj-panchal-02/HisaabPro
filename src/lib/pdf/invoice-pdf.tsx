@@ -520,6 +520,7 @@ export interface InvoicePdfDocumentProps {
   paymentInformation?: PaymentInformation | null;
   effectiveStatus?: EffectiveInvoiceStatus;
   logoSource?: string | null;
+  showBranding?: boolean;
 }
 
 /**
@@ -534,6 +535,7 @@ export function InvoicePdfDocument({
   paymentInformation,
   effectiveStatus,
   logoSource,
+  showBranding = false,
 }: InvoicePdfDocumentProps): ReactElement<ComponentProps<typeof Document>> {
   const status =
     effectiveStatus ?? deriveEffectiveStatus(invoice, getTodayIstDate());
@@ -941,6 +943,7 @@ export function InvoicePdfDocument({
           <Text>
             {business.business_name} • {displayInvoiceNumber}
           </Text>
+          {showBranding ? <Text>Generated with HisaabPro</Text> : null}
           <Text
             render={({ pageNumber, totalPages }) =>
               `Page ${pageNumber} of ${totalPages}`

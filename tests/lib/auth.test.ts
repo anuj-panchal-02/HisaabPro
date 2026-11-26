@@ -1,4 +1,31 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mockSignUp = vi.fn();
+const mockRedirect = vi.fn((path: string): never => {
+  throw new Error(`NEXT_REDIRECT:${path}`);
+});
+
+vi.mock("@/lib/supabase/server", () => ({
+  createClient: vi.fn(async () => ({
+    auth: {
+      signUp: mockSignUp,
+    },
+  })),
+}));
+
+vi.mock("next/navigation", () => ({
+  redirect: (path: string) => mockRedirect(path),
+}));
+
+vi.mock("@/lib/env", () => ({
+  getPublicEnv: () => ({
+    NEXT_PUBLIC_APP_URL: "https://hisaabpro.in",
+    NEXT_PUBLIC_SUPABASE_URL: "https://example.supabase.co",
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: "anon-key",
+  }),
+}));
+
+import { signUp } from "@/actions/auth";
 import { isGuestOnlyRoute, isProtectedRoute } from "@/lib/auth/routes";
 import {
   forgotPasswordSchema,
@@ -101,5 +128,82 @@ describe("auth schemas & redirect sanitization", () => {
     expect(sanitizeRedirectPath("/\r/evil.com")).toBe("/dashboard");
     expect(sanitizeRedirectPath("/invoices\u0000/1")).toBe("/dashboard");
     expect(sanitizeRedirectPath(undefined)).toBe("/dashboard");
+  });
+});
+
+describe("signUp redirectTo funnel", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("preserves sanitized redirectTo in emailRedirectTo callback and immediate session redirect", async () => {
+    mockSignUp.mockResolvedValueOnce({
+      data: { user: { id: "u-1", identities: [{}] }, session: null },
+      error: null,
+    });
+
+    const emailConfirmResult = await signUp(
+      {
+        email: "owner@hisaab.in",
+        password: "password123",
+        confirmPassword: "password123",
+      },
+      "/pricing",
+    );
+
+    expect(emailConfirmResult.success).toBe(true);
+    expect(mockSignUp).toHaveBeenCalledWith({
+      email: "owner@hisaab.in",
+      password: "password123",
+      options: {
+        emailRedirectTo:
+          "https://hisaabpro.in/auth/callback?next=%2Fonboarding%3FredirectTo%3D%252Fpricing",
+      },
+    });
+    const callbackUrl = new URL(
+      mockSignUp.mock.calls[0][0].options.emailRedirectTo,
+    );
+    expect(callbackUrl.searchParams.get("next")).toBe(
+      "/onboarding?redirectTo=%2Fpricing",
+    );
+
+    mockSignUp.mockResolvedValueOnce({
+      data: { user: { id: "u-2", identities: [{}] }, session: { access_token: "tok" } },
+      error: null,
+    });
+
+    await expect(
+      signUp(
+        {
+          email: "owner2@hisaab.in",
+          password: "password123",
+          confirmPassword: "password123",
+        },
+        "/pricing",
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/onboarding?redirectTo=%2Fpricing");
+  });
+
+  it("falls back to /onboarding when redirectTo is unsafe or omitted", async () => {
+    mockSignUp.mockResolvedValueOnce({
+      data: { user: { id: "u-3", identities: [{}] }, session: { access_token: "tok" } },
+      error: null,
+    });
+
+    await expect(
+      signUp(
+        {
+          email: "owner3@hisaab.in",
+          password: "password123",
+          confirmPassword: "password123",
+        },
+        "https://evil.example/phish",
+      ),
+    ).rejects.toThrow("NEXT_REDIRECT:/onboarding");
+
+    const callbackUrl = new URL(
+      mockSignUp.mock.calls[0][0].options.emailRedirectTo,
+    );
+    expect(callbackUrl.searchParams.get("next")).toBe("/onboarding");
   });
 });

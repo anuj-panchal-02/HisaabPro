@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { normalizeIndianPhone } from "@/lib/format";
+import { sanitizeRedirectPath } from "@/lib/schemas/auth";
 import {
   businessProfileSchema,
   DEFAULT_INVOICE_PREFIX,
@@ -123,6 +124,11 @@ export async function completeOnboarding(
     redirect("/login");
   }
 
+  const redirectTarget = sanitizeRedirectPath(
+    getFormString(formData, "redirect_to"),
+    "/dashboard",
+  );
+
   const { data: existingBusiness, error: existingError } = await supabase
     .from("businesses")
     .select("id")
@@ -137,7 +143,7 @@ export async function completeOnboarding(
   }
 
   if (existingBusiness) {
-    redirect("/dashboard");
+    redirect(redirectTarget);
   }
 
   const rawCurrency = formData.get("currency");
@@ -212,7 +218,7 @@ export async function completeOnboarding(
       await supabase.storage.from("business-logos").remove([uploadedLogoPath]);
     }
     if (businessInsertError?.code === "23505") {
-      redirect("/dashboard");
+      redirect(redirectTarget);
     }
     return {
       success: false,
@@ -254,7 +260,7 @@ export async function completeOnboarding(
     };
   }
 
-  redirect("/dashboard");
+  redirect(redirectTarget);
 }
 
 

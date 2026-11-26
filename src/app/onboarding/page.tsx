@@ -6,6 +6,7 @@ import { LogOut, ReceiptIndianRupee } from "lucide-react";
 import { signOut } from "@/actions/auth";
 import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { Button } from "@/components/ui/button";
+import { sanitizeRedirectPath } from "@/lib/schemas/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentBusiness } from "@/lib/workspace";
 
@@ -14,7 +15,11 @@ export const metadata: Metadata = {
   description: "Set up your business profile to start creating GST-ready INR invoices.",
 };
 
-async function OnboardingContent() {
+async function OnboardingContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirectTo?: string }>;
+}) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -25,9 +30,12 @@ async function OnboardingContent() {
     redirect("/login");
   }
 
+  const { redirectTo } = await searchParams;
+  const safeRedirectTo = sanitizeRedirectPath(redirectTo, "/dashboard");
+
   const existingBusiness = await getCurrentBusiness();
   if (existingBusiness) {
-    redirect("/dashboard");
+    redirect(safeRedirectTo);
   }
 
   return (
@@ -72,13 +80,17 @@ async function OnboardingContent() {
           </p>
         </div>
 
-        <OnboardingForm defaultEmail={user.email ?? ""} />
+        <OnboardingForm defaultEmail={user.email ?? ""} redirectTo={safeRedirectTo} />
       </main>
     </div>
   );
 }
 
-export default function OnboardingPage() {
+export default function OnboardingPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirectTo?: string }>;
+}) {
   return (
     <Suspense
       fallback={
@@ -87,7 +99,7 @@ export default function OnboardingPage() {
         </div>
       }
     >
-      <OnboardingContent />
+      <OnboardingContent searchParams={searchParams} />
     </Suspense>
   );
 }

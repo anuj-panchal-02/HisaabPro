@@ -3,6 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
+const mockGetBusinessBillingContext = vi.fn();
+
+vi.mock("@/lib/queries/billing", () => ({
+  getBusinessBillingContext: (businessId: string) =>
+    mockGetBusinessBillingContext(businessId),
+}));
 
 vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
@@ -514,6 +520,13 @@ describe("buildReportCsv", () => {
 describe("GET /api/reports/export", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetBusinessBillingContext.mockResolvedValue({
+      subscription: null,
+      effectiveTier: "pro",
+      isWarningPastDue: false,
+      finalizedInvoicesThisMonth: 0,
+      activeCustomersCount: 0,
+    });
   });
 
   it("returns 401 when unauthenticated", async () => {
