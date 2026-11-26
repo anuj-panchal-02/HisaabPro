@@ -40,7 +40,7 @@ vi.mock("@/actions/auth", () => ({
   signOut: () => mockSignOut(),
 }));
 
-import { AppShell } from "@/components/layout/app-shell";
+import { AppShell, WorkspacePlanBadge } from "@/components/layout/app-shell";
 
 const SAMPLE_BUSINESS: Business = {
   id: "biz-1",
@@ -136,5 +136,35 @@ describe("AppShell", () => {
     expect(html).not.toContain("indigo-");
     expect(html).toContain("Sharma Traders");
     expect(html).toContain("Invoice List");
+  });
+
+  it("preserves expanded accessible text and tightens collapsed WorkspacePlanBadge sizing", () => {
+    const expandedHtml = renderToStaticMarkup(
+      <WorkspacePlanBadge planTier="free" />,
+    );
+    expect(expandedHtml).toContain("Workspace Plan");
+    expect(expandedHtml).toContain("Free · Upgrade");
+    expect(expandedHtml).not.toContain("aria-label=");
+    expect(expandedHtml).toContain("px-2.5");
+
+    const collapsedFreeHtml = renderToStaticMarkup(
+      <WorkspacePlanBadge planTier="free" collapsed />,
+    );
+    expect(collapsedFreeHtml).not.toContain("Workspace Plan");
+    expect(collapsedFreeHtml).toContain('aria-label="Free · Upgrade"');
+    expect(collapsedFreeHtml).toContain("px-1");
+    expect(collapsedFreeHtml).toContain("px-1.5");
+    expect(collapsedFreeHtml).toContain("text-[11px]");
+    expect(collapsedFreeHtml).toContain(">Free<");
+
+    const collapsedProHtml = renderToStaticMarkup(
+      <WorkspacePlanBadge planTier="pro" collapsed />,
+    );
+    expect(collapsedProHtml).toContain('href="/settings?tab=billing"');
+    expect(collapsedProHtml).toContain('aria-label="Pro plan"');
+    expect(collapsedProHtml).toContain("px-1");
+    expect(collapsedProHtml).toContain("px-1.5");
+    expect(collapsedProHtml).toContain("text-[11px]");
+    expect(collapsedProHtml).toContain(">Pro<");
   });
 });

@@ -2,19 +2,10 @@
 
 import * as React from "react";
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
-import { cn } from "@/lib/utils";
+import { useRender } from "@base-ui/react/use-render";
+import { cn, mergeClassName } from "@/lib/utils";
 
 const DropdownMenuGroupContext = React.createContext(false);
-
-function mergeClassName<State>(
-  baseClassName: string,
-  className?: string | ((state: State) => string | undefined),
-): string | ((state: State) => string | undefined) {
-  if (typeof className === "function") {
-    return (state) => cn(baseClassName, className(state));
-  }
-  return cn(baseClassName, className);
-}
 
 /**
  * Root state provider coordinating a dropdown menu trigger and its floating list.
@@ -154,14 +145,30 @@ function DropdownMenuLabel({
   className,
   style,
   inset = false,
-  render: _render,
+  render,
   ...props
 }: DropdownMenuLabelProps) {
   const isInsideGroup = React.useContext(DropdownMenuGroupContext);
   const baseClassName =
     "px-2 py-1.5 text-xs font-medium text-muted-foreground data-[inset]:pl-8";
 
-  // Menu.GroupLabel throws if rendered outside Menu.Group; fall back to a plain element when used standalone.
+  // Menu.GroupLabel throws if rendered outside Menu.Group; fall back to useRender when used standalone.
+  const standaloneElement = useRender({
+    defaultTagName: "div",
+    render,
+    enabled: !isInsideGroup,
+    props: {
+      "data-slot": "dropdown-menu-label",
+      "data-inset": inset ? "" : undefined,
+      className: cn(
+        baseClassName,
+        typeof className === "function" ? className({}) : className,
+      ),
+      style: typeof style === "function" ? style({}) : style,
+      ...props,
+    },
+  });
+
   if (isInsideGroup) {
     return (
       <MenuPrimitive.GroupLabel
@@ -169,25 +176,13 @@ function DropdownMenuLabel({
         data-inset={inset ? "" : undefined}
         className={mergeClassName(baseClassName, className)}
         style={style}
-        render={_render}
+        render={render}
         {...props}
       />
     );
   }
 
-  const resolvedClassName =
-    typeof className === "function" ? className({}) : className;
-  const resolvedStyle = typeof style === "function" ? style({}) : style;
-
-  return (
-    <div
-      data-slot="dropdown-menu-label"
-      data-inset={inset ? "" : undefined}
-      className={cn(baseClassName, resolvedClassName)}
-      style={resolvedStyle}
-      {...props}
-    />
-  );
+  return standaloneElement;
 }
 
 export {

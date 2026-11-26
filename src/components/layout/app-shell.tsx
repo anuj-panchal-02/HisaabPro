@@ -134,7 +134,7 @@ function BusinessIdentity({
   );
 }
 
-function WorkspacePlanBadge({
+export function WorkspacePlanBadge({
   planTier,
   collapsed = false,
   onNavigate,
@@ -151,10 +151,10 @@ function WorkspacePlanBadge({
       href={href}
       onClick={onNavigate}
       title={isPro ? "Pro plan · Manage billing" : "Free plan · Upgrade to Pro"}
-      aria-label={isPro ? "Pro plan" : "Free · Upgrade"}
+      aria-label={collapsed ? (isPro ? "Pro plan" : "Free · Upgrade") : undefined}
       className={cn(
-        "flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 px-2.5 py-1.5 text-xs transition-colors hover:bg-sidebar-accent",
-        collapsed ? "justify-center px-1.5" : "justify-between gap-2",
+        "flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 py-1.5 text-xs transition-colors hover:bg-sidebar-accent",
+        collapsed ? "justify-center px-1" : "justify-between gap-2 px-2.5",
       )}
     >
       {!collapsed ? (
@@ -162,7 +162,10 @@ function WorkspacePlanBadge({
           Workspace Plan
         </span>
       ) : null}
-      <Badge variant={isPro ? "default" : "secondary"}>
+      <Badge
+        variant={isPro ? "default" : "secondary"}
+        className={collapsed ? "px-1.5 text-[11px]" : undefined}
+      >
         {isPro ? "Pro" : collapsed ? "Free" : "Free · Upgrade"}
       </Badge>
     </Link>

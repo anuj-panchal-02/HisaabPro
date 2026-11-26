@@ -25,6 +25,7 @@ import {
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -111,6 +112,8 @@ describe("UI primitives", () => {
       expect(html).toContain("h-8 text-xs");
       expect(html).toContain("<option");
       expect(html).toContain("INR");
+      expect(html).toContain("peer ");
+      expect(html).toContain("peer-disabled:opacity-50");
     });
   });
 
@@ -126,6 +129,9 @@ describe("UI primitives", () => {
           <TabsList>
             <TabsTrigger value="overview">Overview</TabsTrigger>
             <TabsTrigger value="ledger">Ledger</TabsTrigger>
+            <TabsTrigger value="x" disabled>
+              Locked
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="overview">Overview panel</TabsContent>
           <TabsContent value="ledger">Ledger panel</TabsContent>
@@ -138,6 +144,10 @@ describe("UI primitives", () => {
       expect(html).toContain('data-slot="tabs-content"');
       expect(html).toContain("Overview");
       expect(html).toContain("Overview panel");
+      expect(html).toContain("data-disabled");
+      expect(html).toContain('aria-disabled="true"');
+      expect(html).toContain("data-disabled:opacity-50");
+      expect(html).toContain("data-disabled:pointer-events-none");
     });
   });
 
@@ -212,6 +222,7 @@ describe("UI primitives", () => {
       expect(DropdownMenu).toBeDefined();
       expect(DropdownMenuTrigger).toBeDefined();
       expect(DropdownMenuContent).toBeDefined();
+      expect(DropdownMenuGroup).toBeDefined();
       expect(DropdownMenuItem).toBeDefined();
       expect(DropdownMenuSeparator).toBeDefined();
       expect(DropdownMenuLabel).toBeDefined();
@@ -230,6 +241,26 @@ describe("UI primitives", () => {
 
       expect(html).toContain('data-slot="dropdown-menu-trigger"');
       expect(html).toContain("Actions");
+
+      const standaloneLabelHtml = renderToStaticMarkup(
+        <DropdownMenuLabel render={<span />} inset>
+          Standalone
+        </DropdownMenuLabel>,
+      );
+      expect(standaloneLabelHtml).toContain("<span");
+      expect(standaloneLabelHtml).toContain('data-slot="dropdown-menu-label"');
+      expect(standaloneLabelHtml).toContain("data-inset");
+      expect(standaloneLabelHtml).toContain("Standalone");
+
+      const groupedLabelHtml = renderToStaticMarkup(
+        <DropdownMenuGroup>
+          <DropdownMenuLabel render={<span />}>Grouped</DropdownMenuLabel>
+        </DropdownMenuGroup>,
+      );
+      expect(groupedLabelHtml).toContain('data-slot="dropdown-menu-group"');
+      expect(groupedLabelHtml).toContain('role="group"');
+      expect(groupedLabelHtml).toContain("<span");
+      expect(groupedLabelHtml).toContain("Grouped");
     });
   });
 

@@ -2,17 +2,7 @@
 
 import * as React from "react";
 import { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
-import { cn } from "@/lib/utils";
-
-function mergeClassName<State>(
-  baseClassName: string,
-  className?: string | ((state: State) => string | undefined),
-): string | ((state: State) => string | undefined) {
-  if (typeof className === "function") {
-    return (state) => cn(baseClassName, className(state));
-  }
-  return cn(baseClassName, className);
-}
+import { mergeClassName } from "@/lib/utils";
 
 /**
  * Shares hover delay and instant-transition timing across grouped tooltips.

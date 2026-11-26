@@ -80,7 +80,7 @@ function DataTableRow({ className, ...props }: React.ComponentProps<"tr">) {
 }
 
 /**
- * Column header cell with compact uppercase/muted-foreground hierarchy.
+ * Column header cell with compact `text-xs` medium muted-foreground hierarchy.
  */
 function DataTableHead({ className, ...props }: React.ComponentProps<"th">) {
   return (
