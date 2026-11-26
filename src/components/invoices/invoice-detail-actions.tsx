@@ -27,11 +27,13 @@ import {
   finalizeDraftByIdAction,
   regenerateShareTokenAction,
 } from "@/actions/invoices";
+import { toast } from "sonner";
 import {
   notifyPlanLimitReached,
   UpgradePlanLink,
 } from "@/components/billing/plan-limit-alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { EffectiveInvoiceStatus } from "@/types/database";
 
 export interface InvoiceDetailActionsProps {
@@ -164,6 +166,7 @@ export function InvoiceDetailActions({
       const shareUrl = `${window.location.origin}/i/${activeShareToken}`;
       await navigator.clipboard.writeText(shareUrl);
       setCopiedLink(true);
+      toast.success("Public invoice link copied");
       window.setTimeout(() => setCopiedLink(false), 2000);
     } catch {
       setErrorMessage("Unable to copy share link to clipboard.");
@@ -200,9 +203,12 @@ export function InvoiceDetailActions({
           <>
             <Link
               href={`/invoices/${invoiceId}/edit`}
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "default" }),
+                "h-9 cursor-pointer bg-card px-3",
+              )}
             >
-              <Pencil className="size-4" />
+              <Pencil className="size-4" aria-hidden="true" />
               Edit Draft
             </Link>
 
@@ -210,6 +216,7 @@ export function InvoiceDetailActions({
               type="button"
               disabled={busyAction !== null || !hasCustomer}
               onClick={handleFinalize}
+              className="cursor-pointer shadow-xs"
               title={
                 !hasCustomer
                   ? "Edit draft to select a customer before finalizing"
@@ -217,9 +224,9 @@ export function InvoiceDetailActions({
               }
             >
               {busyAction === "finalize" ? (
-                <Loader2 className="mr-1.5 size-4 animate-spin" />
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
               ) : (
-                <FileCheck2 className="mr-1.5 size-4" />
+                <FileCheck2 className="size-4" aria-hidden="true" />
               )}
               Finalize &amp; Issue
             </Button>
@@ -259,11 +266,12 @@ export function InvoiceDetailActions({
           variant="outline"
           disabled={busyAction !== null}
           onClick={handleDuplicate}
+          className="cursor-pointer bg-card"
         >
           {busyAction === "duplicate" ? (
-            <Loader2 className="mr-1.5 size-4 animate-spin" />
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
           ) : (
-            <Copy className="mr-1.5 size-4" />
+            <Copy className="size-4" aria-hidden="true" />
           )}
           Duplicate
         </Button>
@@ -274,9 +282,12 @@ export function InvoiceDetailActions({
               href={`/api/invoices/${invoiceId}/pdf`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "default" }),
+                "h-9 cursor-pointer bg-card px-3",
+              )}
             >
-              <Download className="size-4" />
+              <Download className="size-4" aria-hidden="true" />
               Download PDF
             </a>
 
@@ -284,8 +295,9 @@ export function InvoiceDetailActions({
               type="button"
               variant="outline"
               onClick={() => window.print()}
+              className="cursor-pointer bg-card"
             >
-              <Printer className="mr-1.5 size-4" />
+              <Printer className="size-4" aria-hidden="true" />
               Print
             </Button>
 
@@ -296,11 +308,15 @@ export function InvoiceDetailActions({
                   variant="outline"
                   disabled={busyAction !== null}
                   onClick={handleCopyShareLink}
+                  className="cursor-pointer bg-card"
                 >
                   {copiedLink ? (
-                    <Check className="mr-1.5 size-4 text-emerald-600" />
+                    <Check
+                      className="size-4 text-emerald-600"
+                      aria-hidden="true"
+                    />
                   ) : (
-                    <Link2 className="mr-1.5 size-4" />
+                    <Link2 className="size-4" aria-hidden="true" />
                   )}
                   {copiedLink ? "Link Copied" : "Copy Link"}
                 </Button>
@@ -309,9 +325,12 @@ export function InvoiceDetailActions({
                   href={`/i/${activeShareToken}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-50"
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "default" }),
+                    "h-9 cursor-pointer bg-card px-3",
+                  )}
                 >
-                  <ExternalLink className="size-4" />
+                  <ExternalLink className="size-4" aria-hidden="true" />
                   Public View
                 </a>
               </>
@@ -325,8 +344,9 @@ export function InvoiceDetailActions({
                 setErrorMessage(null);
                 setConfirmMode("regenerate");
               }}
+              className="cursor-pointer bg-card"
             >
-              <RefreshCw className="mr-1.5 size-4" />
+              <RefreshCw className="size-4" aria-hidden="true" />
               Regenerate Link
             </Button>
           </>
@@ -341,9 +361,9 @@ export function InvoiceDetailActions({
               setErrorMessage(null);
               setConfirmMode("cancel");
             }}
-            className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+            className="cursor-pointer border-destructive/30 bg-card text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            <Ban className="mr-1.5 size-4" />
+            <Ban className="size-4" aria-hidden="true" />
             Cancel Invoice
           </Button>
         ) : null}
@@ -357,9 +377,9 @@ export function InvoiceDetailActions({
               setErrorMessage(null);
               setConfirmMode("delete");
             }}
-            className="border-rose-200 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+            className="cursor-pointer border-destructive/30 bg-card text-destructive hover:bg-destructive/10 hover:text-destructive"
           >
-            <Trash2 className="mr-1.5 size-4" />
+            <Trash2 className="size-4" aria-hidden="true" />
             Delete Draft
           </Button>
         ) : null}
@@ -385,6 +405,7 @@ export function InvoiceDetailActions({
               variant="outline"
               disabled={busyAction !== null}
               onClick={() => setConfirmMode(null)}
+              className="cursor-pointer bg-white"
             >
               Keep Invoice
             </Button>
@@ -393,10 +414,10 @@ export function InvoiceDetailActions({
               size="sm"
               disabled={busyAction !== null}
               onClick={handleCancelInvoice}
-              className="bg-rose-600 text-white hover:bg-rose-700"
+              className="cursor-pointer bg-destructive text-white hover:bg-destructive/90"
             >
               {busyAction === "cancel" ? (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : null}
               Confirm Cancel
             </Button>
@@ -405,10 +426,10 @@ export function InvoiceDetailActions({
       ) : null}
 
       {confirmMode === "delete" ? (
-        <div className="flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="text-sm text-rose-900">
+        <div className="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="text-sm text-destructive">
             <p className="font-semibold">Delete this draft invoice?</p>
-            <p className="text-xs text-rose-700">
+            <p className="text-xs text-destructive/85">
               This permanently removes the unnumbered draft and its line items.
             </p>
           </div>
@@ -419,6 +440,7 @@ export function InvoiceDetailActions({
               variant="outline"
               disabled={busyAction !== null}
               onClick={() => setConfirmMode(null)}
+              className="cursor-pointer bg-card"
             >
               Keep Draft
             </Button>
@@ -427,10 +449,10 @@ export function InvoiceDetailActions({
               size="sm"
               disabled={busyAction !== null}
               onClick={handleDeleteDraft}
-              className="bg-rose-600 text-white hover:bg-rose-700"
+              className="cursor-pointer bg-destructive text-white hover:bg-destructive/90"
             >
               {busyAction === "delete" ? (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : null}
               Confirm Delete
             </Button>
@@ -454,6 +476,7 @@ export function InvoiceDetailActions({
               variant="outline"
               disabled={busyAction !== null}
               onClick={() => setConfirmMode(null)}
+              className="cursor-pointer bg-white"
             >
               Keep Current Link
             </Button>
@@ -462,10 +485,10 @@ export function InvoiceDetailActions({
               size="sm"
               disabled={busyAction !== null}
               onClick={handleRegenerateShareLink}
-              className="bg-amber-700 text-white hover:bg-amber-800"
+              className="cursor-pointer bg-amber-700 text-white hover:bg-amber-800"
             >
               {busyAction === "regenerate" ? (
-                <Loader2 className="mr-1.5 size-3.5 animate-spin" />
+                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : null}
               Confirm Regenerate
             </Button>
@@ -476,10 +499,10 @@ export function InvoiceDetailActions({
       {errorMessage ? (
         <div
           role="alert"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="mt-0.5 size-4 shrink-0" />
+            <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
           {planLimitReached ? <UpgradePlanLink /> : null}

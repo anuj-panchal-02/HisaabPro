@@ -6,12 +6,15 @@ import { InvoicePreview } from "@/components/invoices/invoice-preview";
 import { WhatsAppActions } from "@/components/invoices/whatsapp-actions";
 import { RecordPaymentDialog } from "@/components/payments/record-payment-dialog";
 import { ReversePaymentDialog } from "@/components/payments/reverse-payment-dialog";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { getPublicEnv } from "@/lib/env";
 import { formatINR } from "@/lib/format";
 import { getInvoiceDetail } from "@/lib/queries/invoices";
 import { PAYMENT_METHOD_LABELS } from "@/lib/schemas/payment";
+import { cn } from "@/lib/utils";
 import { REMINDER_TYPE_LABELS } from "@/lib/whatsapp/templates";
 import { requireBusiness } from "@/lib/workspace";
 
@@ -85,19 +88,22 @@ export default async function InvoiceDetailPage({
         <div className="flex items-center gap-3">
           <Link
             href="/invoices"
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "icon" }),
+              "size-9 cursor-pointer bg-card text-muted-foreground hover:text-foreground",
+            )}
             aria-label="Back to invoices"
           >
-            <ArrowLeft className="size-4" />
+            <ArrowLeft className="size-4" aria-hidden="true" />
           </Link>
           <div>
-            <div className="flex items-center gap-2.5">
-              <h1 className="font-mono text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-mono text-xl font-bold tracking-tight text-foreground sm:text-2xl">
                 {invoice.invoice_number ?? "Draft Invoice"}
               </h1>
               <StatusBadge status={effective_status} />
             </div>
-            <p className="text-xs text-slate-500 sm:text-sm">
+            <p className="text-xs text-muted-foreground sm:text-sm">
               {displayCustomer
                 ? displayCustomer.business_name || displayCustomer.name
                 : "No customer selected"}{" "}
@@ -181,29 +187,32 @@ export default async function InvoiceDetailPage({
         </div>
 
         <div className="space-y-4 xl:col-span-4 print:hidden">
-          <Card>
+          <Card className="border-border bg-card">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
-                <IndianRupee className="size-4 text-indigo-600" />
+                <IndianRupee
+                  className="size-4 text-primary"
+                  aria-hidden="true"
+                />
                 Payment Summary
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <div className="flex justify-between text-slate-600">
+              <div className="flex justify-between text-muted-foreground">
                 <span>Invoice Total</span>
-                <span className="font-semibold text-slate-900 tabular-nums">
+                <span className="font-mono font-semibold text-foreground tabular-nums">
                   {formatINR(invoice.total_paise)}
                 </span>
               </div>
               <div className="flex justify-between text-emerald-700">
                 <span>Amount Paid</span>
-                <span className="font-semibold tabular-nums">
+                <span className="font-mono font-semibold tabular-nums">
                   {formatINR(invoice.amount_paid_paise)}
                 </span>
               </div>
-              <div className="flex justify-between border-t border-slate-200 pt-2.5 text-base font-bold text-slate-900">
+              <div className="flex justify-between border-t border-border pt-2.5 text-base font-bold text-foreground">
                 <span>Outstanding</span>
-                <span className="tabular-nums">
+                <span className="font-mono tabular-nums">
                   {invoice.status === "draft" || invoice.status === "cancelled"
                     ? "—"
                     : formatINR(invoice.outstanding_paise)}
@@ -212,32 +221,32 @@ export default async function InvoiceDetailPage({
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border-border bg-card">
             <CardHeader className="pb-3">
               <CardTitle className="text-base">Recorded Payments</CardTitle>
             </CardHeader>
             <CardContent>
               {payments.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   No payments recorded against this invoice yet.
                 </p>
               ) : (
-                <ul className="divide-y divide-slate-100 text-xs">
+                <ul className="divide-y divide-border/70 text-xs">
                   {payments.map((pmt) => (
                     <li
                       key={pmt.id}
-                      className="flex items-start justify-between gap-3 py-2.5"
+                      className="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0"
                     >
                       <div className="min-w-0">
-                        <p className="font-medium text-slate-900">
-                          {PAYMENT_METHOD_LABELS[pmt.payment_method]}
+                        <div className="flex flex-wrap items-center gap-1.5 font-medium text-foreground">
+                          <span>{PAYMENT_METHOD_LABELS[pmt.payment_method]}</span>
                           {pmt.status === "reversed" ? (
-                            <span className="ml-1.5 rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">
+                            <Badge variant="destructive" className="text-[10px]">
                               Reversed
-                            </span>
+                            </Badge>
                           ) : null}
-                        </p>
-                        <p className="text-slate-500">
+                        </div>
+                        <p className="text-muted-foreground">
                           {formatDateLabel(pmt.payment_date)}
                           {pmt.transaction_reference
                             ? ` • ${pmt.transaction_reference}`
@@ -246,7 +255,7 @@ export default async function InvoiceDetailPage({
                         {pmt.status === "reversed" && pmt.reversal_reason ? (
                           <p
                             title={pmt.reversal_reason}
-                            className="mt-0.5 truncate text-[11px] text-rose-600"
+                            className="mt-0.5 truncate text-[11px] text-destructive"
                           >
                             Reason: {pmt.reversal_reason}
                           </p>
@@ -256,8 +265,8 @@ export default async function InvoiceDetailPage({
                         <span
                           className={
                             pmt.status === "reversed"
-                              ? "font-medium text-slate-400 line-through tabular-nums"
-                              : "font-semibold text-emerald-700 tabular-nums"
+                              ? "font-mono font-medium text-muted-foreground line-through tabular-nums"
+                              : "font-mono font-semibold text-emerald-700 tabular-nums"
                           }
                         >
                           {formatINR(pmt.amount_paise)}
@@ -283,36 +292,42 @@ export default async function InvoiceDetailPage({
             </CardContent>
           </Card>
 
-          <Card>
+          <Card className="border-border bg-card">
             <CardHeader className="pb-3">
               <CardTitle className="flex items-center gap-2 text-base">
-                <MessageCircle className="size-4 text-emerald-600" />
+                <MessageCircle
+                  className="size-4 text-emerald-600"
+                  aria-hidden="true"
+                />
                 Reminder History
               </CardTitle>
             </CardHeader>
             <CardContent>
               {reminder_logs.length === 0 ? (
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-muted-foreground">
                   No WhatsApp shares or payment reminders initiated yet.
                 </p>
               ) : (
-                <ul className="divide-y divide-slate-100 text-xs">
+                <ul className="divide-y divide-border/70 text-xs">
                   {reminder_logs.map((log) => (
-                    <li key={log.id} className="space-y-1.5 py-2.5">
+                    <li
+                      key={log.id}
+                      className="space-y-1.5 py-2.5 first:pt-0 last:pb-0"
+                    >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-medium text-slate-900">
+                        <span className="font-medium text-foreground">
                           {REMINDER_TYPE_LABELS[log.reminder_type]}
                         </span>
-                        <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                        <Badge variant="success" className="text-[10px]">
                           Initiated in WhatsApp
-                        </span>
+                        </Badge>
                       </div>
-                      <p className="text-[11px] text-slate-500">
+                      <p className="text-[11px] text-muted-foreground">
                         {formatDateTimeIstLabel(log.initiated_at)} IST
                       </p>
                       <p
                         title={log.message_preview}
-                        className="line-clamp-3 whitespace-pre-wrap rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-slate-600"
+                        className="line-clamp-3 whitespace-pre-wrap rounded-md border border-border/60 bg-muted/35 px-2.5 py-1.5 text-[11px] leading-relaxed text-muted-foreground"
                       >
                         {log.message_preview}
                       </p>

@@ -17,9 +17,9 @@ export function PrintInvoiceButton({ className }: PrintInvoiceButtonProps) {
       variant="outline"
       size="sm"
       onClick={() => window.print()}
-      className={className}
+      className={className ? `cursor-pointer bg-card ${className}` : "cursor-pointer bg-card"}
     >
-      <Printer className="mr-1.5 size-4" />
+      <Printer className="size-4" aria-hidden="true" />
       Print / Save PDF
     </Button>
   );
