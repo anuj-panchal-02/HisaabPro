@@ -15,6 +15,26 @@ export interface BusinessBillingContext {
 }
 
 /**
+ * Lightweight lookup resolving only the workspace's effective plan tier without running usage counts.
+ */
+export async function getBusinessPlanTier(
+  businessId: string,
+): Promise<PlanTier> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("subscriptions")
+    .select("plan_tier, status")
+    .eq("business_id", businessId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to load business subscription: ${error.message}`);
+  }
+
+  return resolveEffectivePlanTier(data ?? null);
+}
+
+/**
  * Loads the current workspace's subscription row, effective plan tier, payment warning state,
  * and Free-tier usage counters (finalized invoices in the current IST month + active customers).
  */

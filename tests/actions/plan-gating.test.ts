@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockRequireBusiness = vi.fn();
 const mockGetBusinessBillingContext = vi.fn();
+const mockGetBusinessPlanTier = vi.fn();
 const mockRevalidatePath = vi.fn();
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
@@ -17,6 +18,8 @@ vi.mock("@/lib/workspace", () => ({
 vi.mock("@/lib/queries/billing", () => ({
   getBusinessBillingContext: (businessId: string) =>
     mockGetBusinessBillingContext(businessId),
+  getBusinessPlanTier: (businessId: string) =>
+    mockGetBusinessPlanTier(businessId),
 }));
 
 vi.mock("next/cache", () => ({
@@ -340,13 +343,62 @@ describe("server-side plan gating", () => {
       mockGetBusinessBillingContext.mockResolvedValue(
         makeBillingContext("free", { activeCustomersCount: 20 }),
       );
+      mockFrom.mockImplementation((table: string) => {
+        if (table === "customers") {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({
+                    data: {
+                      id: CUSTOMER_ID,
+                      archived_at: "2026-11-26T00:00:00Z",
+                    },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      });
 
       const result = await restoreCustomer(CUSTOMER_ID);
 
       expect(result.success).toBe(false);
       expect(result.code).toBe("PLAN_LIMIT_REACHED");
       expect(result.error).toMatch(/20|free plan|upgrade/i);
-      expect(mockFrom).not.toHaveBeenCalled();
+    });
+
+    it("returns Customer not found instead of PLAN_LIMIT_REACHED when restoring missing customer at Free limit", async () => {
+      mockGetBusinessBillingContext.mockResolvedValue(
+        makeBillingContext("free", { activeCustomersCount: 20 }),
+      );
+      mockFrom.mockImplementation((table: string) => {
+        if (table === "customers") {
+          return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({
+                    data: null,
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
+          };
+        }
+        throw new Error(`Unexpected table: ${table}`);
+      });
+
+      const result = await restoreCustomer(CUSTOMER_ID);
+
+      expect(result.success).toBe(false);
+      expect(result.code).toBeUndefined();
+      expect(result.error).toBe("Customer not found.");
+      expect(mockGetBusinessBillingContext).not.toHaveBeenCalled();
     });
 
     it("allows archiveCustomer even when Free user has 20 active customers", async () => {
@@ -424,6 +476,19 @@ describe("server-side plan gating", () => {
       mockFrom.mockImplementation((table: string) => {
         if (table === "customers") {
           return {
+            select: () => ({
+              eq: () => ({
+                eq: () => ({
+                  maybeSingle: async () => ({
+                    data: {
+                      id: CUSTOMER_ID,
+                      archived_at: "2026-11-26T00:00:00Z",
+                    },
+                    error: null,
+                  }),
+                }),
+              }),
+            }),
             insert: () => ({
               select: () => ({
                 single: async () => ({ data: SAMPLE_CUSTOMER, error: null }),
@@ -465,7 +530,7 @@ describe("server-side plan gating", () => {
         data: { user: { id: "user-1" } },
         error: null,
       });
-      mockGetBusinessBillingContext.mockResolvedValue(makeBillingContext("free"));
+      mockGetBusinessPlanTier.mockResolvedValue("free");
       mockFrom.mockImplementation((table: string) => {
         if (table === "businesses") {
           return {
@@ -500,7 +565,7 @@ describe("server-side plan gating", () => {
         data: { user: { id: "user-1" } },
         error: null,
       });
-      mockGetBusinessBillingContext.mockResolvedValue(makeBillingContext("pro"));
+      mockGetBusinessPlanTier.mockResolvedValue("pro");
       mockFrom.mockImplementation((table: string) => {
         if (table === "businesses") {
           return {

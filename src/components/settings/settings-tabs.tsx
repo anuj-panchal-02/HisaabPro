@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Building2,
@@ -1357,6 +1357,10 @@ function AccountSettingsTab({ userEmail }: { userEmail: string | null }) {
   );
 }
 
+const VALID_SETTINGS_TABS = new Set<SettingsTabId>(
+  SETTINGS_TABS.map((tab) => tab.id),
+);
+
 export function SettingsTabs({
   business,
   settings,
@@ -1366,17 +1370,19 @@ export function SettingsTabs({
   initialTab = "profile",
 }: SettingsTabsProps) {
   const router = useRouter();
-  const [tabOverride, setTabOverride] = React.useState<{
-    fromInitialTab: SettingsTabId;
-    tab: SettingsTabId;
-  } | null>(null);
-  const activeTab =
-    tabOverride && tabOverride.fromInitialTab === initialTab
-      ? tabOverride.tab
-      : initialTab;
+  const searchParams = useSearchParams();
+  const urlTabParam = searchParams?.get("tab");
+  const urlTab =
+    urlTabParam && VALID_SETTINGS_TABS.has(urlTabParam as SettingsTabId)
+      ? (urlTabParam as SettingsTabId)
+      : null;
+  const resolvedTab = urlTab ?? initialTab;
+  const [activeTab, setOptimisticTab] = React.useOptimistic(resolvedTab);
 
   function handleTabChange(nextTab: SettingsTabId) {
-    setTabOverride({ fromInitialTab: initialTab, tab: nextTab });
+    React.startTransition(() => {
+      setOptimisticTab(nextTab);
+    });
     router.replace(`/settings?tab=${nextTab}`, { scroll: false });
   }
 

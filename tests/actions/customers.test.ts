@@ -108,6 +108,19 @@ describe("customer server actions", () => {
     mockFrom.mockImplementation((table: string) => {
       if (table === "customers") {
         return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: vi.fn().mockResolvedValue({
+                  data: {
+                    id: CUSTOMER_ID,
+                    archived_at: "2026-11-26T00:00:00Z",
+                  },
+                  error: null,
+                }),
+              }),
+            }),
+          }),
           insert: mockInsert,
           update: mockUpdate,
         };

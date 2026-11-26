@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { canExportCsv } from "@/lib/billing/entitlements";
 import { getTodayIstDate } from "@/lib/billing/status";
-import { getBusinessBillingContext } from "@/lib/queries/billing";
+import { getBusinessPlanTier } from "@/lib/queries/billing";
 import {
   buildReportCsv,
   getReportsData,
@@ -51,8 +51,8 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  const billing = await getBusinessBillingContext(business.id);
-  if (!canExportCsv(billing.effectiveTier)) {
+  const planTier = await getBusinessPlanTier(business.id);
+  if (!canExportCsv(planTier)) {
     return NextResponse.json(
       {
         error: "CSV report exports require a Pro subscription.",

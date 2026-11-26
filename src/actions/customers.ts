@@ -176,23 +176,47 @@ async function setCustomerArchiveTimestamp(
     };
   }
 
+  const supabase = await createClient();
+
   if (actionLabel === "restore") {
-    const billing = await getBusinessBillingContext(business.id);
-    if (
-      !canCreateOrRestoreCustomer(
-        billing.effectiveTier,
-        billing.activeCustomersCount,
-      )
-    ) {
+    const { data: existing, error: fetchError } = await supabase
+      .from("customers")
+      .select("id, archived_at")
+      .eq("id", id)
+      .eq("business_id", business.id)
+      .maybeSingle();
+
+    if (fetchError) {
       return {
         success: false,
-        code: "PLAN_LIMIT_REACHED",
-        error: `Free plan limit reached (${FREE_LIMITS.MAX_ACTIVE_CUSTOMERS} active customers). Archive an existing customer or upgrade to Pro.`,
+        error: "Unable to restore customer. Please try again.",
       };
+    }
+
+    if (!existing) {
+      return {
+        success: false,
+        error: "Customer not found.",
+      };
+    }
+
+    if (existing.archived_at !== null) {
+      const billing = await getBusinessBillingContext(business.id);
+      if (
+        !canCreateOrRestoreCustomer(
+          billing.effectiveTier,
+          billing.activeCustomersCount,
+        )
+      ) {
+        return {
+          success: false,
+          code: "PLAN_LIMIT_REACHED",
+          error: `Free plan limit reached (${FREE_LIMITS.MAX_ACTIVE_CUSTOMERS} active customers). Archive an existing customer or upgrade to Pro.`,
+        };
+      }
     }
   }
 
-  const supabase = await createClient();
   const { data, error } = await supabase
     .from("customers")
     .update({ archived_at: archivedAt })

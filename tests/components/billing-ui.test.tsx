@@ -8,6 +8,7 @@ import type { Business, SubscriptionRow } from "@/types/database";
 
 const mockRouterPush = vi.fn();
 const mockRouterRefresh = vi.fn();
+let mockSearchParamsValue = "";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -16,6 +17,7 @@ vi.mock("next/navigation", () => ({
     replace: vi.fn(),
   }),
   usePathname: () => "/settings",
+  useSearchParams: () => new URLSearchParams(mockSearchParamsValue),
 }));
 
 vi.mock("next/link", () => ({
@@ -392,6 +394,10 @@ describe("BillingSettingsTab", () => {
 });
 
 describe("SettingsTabs billing integration", () => {
+  beforeEach(() => {
+    mockSearchParamsValue = "";
+  });
+
   it("renders Billing tab item and panel when initialTab is billing", () => {
     const billing: BusinessBillingContext = {
       subscription: null,
@@ -451,6 +457,23 @@ describe("SettingsTabs billing integration", () => {
     );
     expect(billingHtml).toMatch(/aria-selected="true"[^>]*>.*?Billing/);
     expect(billingHtml).toContain("Finalized invoices this IST month");
+
+    mockSearchParamsValue = "tab=billing";
+    const searchParamOverrideHtml = renderHtml(
+      <SettingsTabs
+        business={SAMPLE_BUSINESS}
+        settings={SAMPLE_SETTINGS}
+        userEmail="owner@sharma.in"
+        billingContext={billing}
+        initialTab="profile"
+      />,
+    );
+    expect(searchParamOverrideHtml).toMatch(
+      /aria-selected="true"[^>]*>.*?Billing/,
+    );
+    expect(searchParamOverrideHtml).toContain(
+      "Finalized invoices this IST month",
+    );
   });
 });
 

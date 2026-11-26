@@ -5,7 +5,7 @@ import {
   InvoicePdfDocument,
   resolveSafeLogoDataUri,
 } from "@/lib/pdf/invoice-pdf";
-import { getBusinessBillingContext } from "@/lib/queries/billing";
+import { getBusinessPlanTier } from "@/lib/queries/billing";
 import { getInvoiceDetail } from "@/lib/queries/invoices";
 import { createClient } from "@/lib/supabase/server";
 
@@ -72,9 +72,9 @@ export async function GET(
       ? invoice.business_snapshot.payment_information
       : settings?.payment_information ?? null;
 
-  const [logoSource, billing] = await Promise.all([
+  const [logoSource, planTier] = await Promise.all([
     resolveSafeLogoDataUri(displayBusiness.logo_url),
-    getBusinessBillingContext(business.id),
+    getBusinessPlanTier(business.id),
   ]);
 
   const pdfBuffer = await renderToBuffer(
@@ -86,7 +86,7 @@ export async function GET(
       paymentInformation,
       effectiveStatus: effective_status,
       logoSource,
-      showBranding: shouldShowBranding(billing.effectiveTier),
+      showBranding: shouldShowBranding(planTier),
     }),
   );
 

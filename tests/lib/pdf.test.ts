@@ -4,11 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
-const mockGetBusinessBillingContext = vi.fn();
+const mockGetBusinessPlanTier = vi.fn();
 
 vi.mock("@/lib/queries/billing", () => ({
-  getBusinessBillingContext: (businessId: string) =>
-    mockGetBusinessBillingContext(businessId),
+  getBusinessPlanTier: (businessId: string) =>
+    mockGetBusinessPlanTier(businessId),
 }));
 
 vi.mock("@/lib/supabase/server", () => ({
@@ -346,13 +346,7 @@ describe("getInvoiceDetail UUID guard", () => {
 describe("GET /api/invoices/[id]/pdf", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockGetBusinessBillingContext.mockResolvedValue({
-      subscription: null,
-      effectiveTier: "free",
-      isWarningPastDue: false,
-      finalizedInvoicesThisMonth: 0,
-      activeCustomersCount: 0,
-    });
+    mockGetBusinessPlanTier.mockResolvedValue("free");
   });
 
   it("returns 401 when the request is unauthenticated", async () => {
@@ -667,13 +661,7 @@ describe("GET /api/invoices/[id]/pdf", () => {
     );
 
     vi.mocked(InvoicePdfDocument).mockClear();
-    mockGetBusinessBillingContext.mockResolvedValueOnce({
-      subscription: null,
-      effectiveTier: "pro",
-      isWarningPastDue: false,
-      finalizedInvoicesThisMonth: 0,
-      activeCustomersCount: 0,
-    });
+    mockGetBusinessPlanTier.mockResolvedValueOnce("pro");
 
     const proResponse = await GET(
       new NextRequest(`http://localhost:3000/api/invoices/${INVOICE_ID}/pdf`),

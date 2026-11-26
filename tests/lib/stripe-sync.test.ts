@@ -23,7 +23,10 @@ import {
   resolveIntervalFromPriceId,
 } from "@/lib/stripe/client";
 import { syncStripeSubscriptionRecord } from "@/lib/stripe/sync";
-import { getBusinessBillingContext } from "@/lib/queries/billing";
+import {
+  getBusinessBillingContext,
+  getBusinessPlanTier,
+} from "@/lib/queries/billing";
 import type { SubscriptionRow } from "@/types/database";
 
 const ORIGINAL_ENV = { ...process.env };
@@ -554,5 +557,72 @@ describe("getBusinessBillingContext", () => {
       finalizedInvoicesThisMonth: 0,
       activeCustomersCount: 0,
     });
+  });
+
+  it("propagates subscription lookup and upsert errors cleanly", async () => {
+    mockServerFrom.mockImplementation((table: string) => {
+      if (table === "subscriptions") {
+        return {
+          select: () => ({
+            eq: () => ({
+              maybeSingle: vi.fn().mockResolvedValue({
+                data: null,
+                error: { message: "subscriptions timeout" },
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "invoices") {
+        return {
+          select: () => ({
+            eq: () => ({
+              not: () => ({
+                gte: () => ({
+                  lt: vi.fn().mockResolvedValue({ count: 0, error: null }),
+                }),
+              }),
+            }),
+          }),
+        };
+      }
+      if (table === "customers") {
+        return {
+          select: () => ({
+            eq: () => ({
+              is: vi.fn().mockResolvedValue({ count: 0, error: null }),
+            }),
+          }),
+        };
+      }
+      throw new Error(`Unexpected table: ${table}`);
+    });
+
+    await expect(getBusinessBillingContext("biz-err")).rejects.toThrow(
+      /Failed to load business subscription/,
+    );
+
+    setStripeEnv();
+    mockAdminFrom.mockReturnValue({
+      upsert: vi.fn().mockResolvedValue({ error: { message: "upsert failed" } }),
+    });
+    await expect(
+      syncStripeSubscriptionRecord(makeStripeSubscription()),
+    ).rejects.toThrow(/Failed to sync subscription record/);
+  });
+
+  it("getBusinessPlanTier resolves effective tier with single subscriptions lookup", async () => {
+    mockServerFrom.mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: vi.fn().mockResolvedValue({
+            data: { plan_tier: "pro", status: "past_due" },
+            error: null,
+          }),
+        }),
+      }),
+    });
+
+    await expect(getBusinessPlanTier("biz-1")).resolves.toBe("pro");
   });
 });

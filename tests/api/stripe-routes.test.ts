@@ -404,6 +404,35 @@ describe("POST /api/stripe/checkout", () => {
       }),
     );
   });
+
+  it("ignores client-supplied priceId or plan_tier overrides and uses server price mapping", async () => {
+    mockAuthenticatedBusiness(
+      { id: "biz-1", business_name: "Acme Traders", email: "billing@acme.in" },
+      { stripe_customer_id: "cus_existing_456" },
+    );
+    mockCheckoutSessionsCreate.mockResolvedValue({
+      id: "cs_safe_1",
+      url: "https://checkout.stripe.com/c/pay/cs_safe_1",
+    });
+
+    const req = new NextRequest("http://localhost:3000/api/stripe/checkout", {
+      method: "POST",
+      body: JSON.stringify({
+        interval: "year",
+        priceId: "price_tampered_free",
+        plan_tier: "free",
+      }),
+      headers: { "content-type": "application/json" },
+    });
+
+    const res = await checkoutPost(req);
+    expect(res.status).toBe(200);
+    expect(mockCheckoutSessionsCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        line_items: [{ price: "price_pro_yearly_test", quantity: 1 }],
+      }),
+    );
+  });
 });
 
 describe("POST /api/stripe/portal", () => {
@@ -833,5 +862,21 @@ describe("POST /api/webhooks/stripe", () => {
     expect(await res.json()).toEqual({ received: true });
     expect(mockSyncStripeSubscriptionRecord).not.toHaveBeenCalled();
     expect(mockSubscriptionsRetrieve).not.toHaveBeenCalled();
+  });
+
+  it("returns 500 JSON when Stripe webhook env secret is missing", async () => {
+    delete process.env.STRIPE_WEBHOOK_SECRET;
+
+    const req = new NextRequest("http://localhost:3000/api/webhooks/stripe", {
+      method: "POST",
+      body: "{}",
+      headers: { "stripe-signature": "t=123,v1=sig" },
+    });
+
+    const res = await webhookPost(req);
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({
+      error: "Stripe webhook handler is not configured",
+    });
   });
 });

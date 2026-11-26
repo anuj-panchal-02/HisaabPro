@@ -67,7 +67,7 @@ async function PricingContent({
               ) : (
                 <>
                   <Link
-                    href="/login"
+                    href="/login?redirectTo=/pricing"
                     className={cn(
                       buttonVariants({ variant: "outline", size: "sm" }),
                       "bg-white",
