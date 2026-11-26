@@ -21,9 +21,12 @@ import {
   X,
 } from "lucide-react";
 import { signOut } from "@/actions/auth";
+import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Business } from "@/types/database";
+
+export type PlanTier = "free" | "pro";
 
 interface NavItem {
   label: string;
@@ -74,7 +77,7 @@ function SignOutSubmitButton({
       title={compact ? "Sign out" : undefined}
       className={cn(
         buttonVariants({ variant: "ghost", size: compact ? "icon-sm" : "sm" }),
-        "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+        "text-muted-foreground hover:bg-muted hover:text-foreground",
         className,
       )}
     >
@@ -97,7 +100,7 @@ function BusinessIdentity({
   return (
     <div
       className={cn(
-        "flex items-center gap-2.5 rounded-lg border border-slate-200/80 bg-slate-50/80 p-2",
+        "flex items-center gap-2.5 rounded-lg border border-sidebar-border bg-muted/50 p-2",
         collapsed && "justify-center px-1.5",
       )}
     >
@@ -109,20 +112,20 @@ function BusinessIdentity({
           height={32}
           unoptimized
           onError={() => setLogoFailed(true)}
-          className="size-8 shrink-0 rounded-md border border-slate-200 bg-white object-cover"
+          className="size-8 shrink-0 rounded-md border border-border bg-background object-cover"
         />
       ) : (
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-indigo-50 text-xs font-semibold text-indigo-700 ring-1 ring-indigo-200/70">
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-sidebar-accent text-xs font-semibold text-sidebar-accent-foreground ring-1 ring-sidebar-border">
           {getBusinessInitials(business.business_name)}
         </span>
       )}
 
       {!collapsed ? (
         <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-semibold text-slate-900">
+          <p className="truncate text-xs font-semibold text-foreground">
             {business.business_name}
           </p>
-          <p className="truncate text-[11px] text-slate-500">
+          <p className="truncate text-[11px] text-muted-foreground">
             {business.gstin ? `GSTIN ${business.gstin}` : business.state ?? "INR Workspace"}
           </p>
         </div>
@@ -131,16 +134,129 @@ function BusinessIdentity({
   );
 }
 
+function WorkspacePlanBadge({
+  planTier,
+  collapsed = false,
+  onNavigate,
+}: {
+  planTier: PlanTier;
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
+  const isPro = planTier === "pro";
+  const href = isPro ? "/settings?tab=billing" : "/pricing";
+
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      title={isPro ? "Pro plan · Manage billing" : "Free plan · Upgrade to Pro"}
+      aria-label={isPro ? "Pro plan" : "Free · Upgrade"}
+      className={cn(
+        "flex items-center rounded-lg border border-sidebar-border bg-sidebar-accent/40 px-2.5 py-1.5 text-xs transition-colors hover:bg-sidebar-accent",
+        collapsed ? "justify-center px-1.5" : "justify-between gap-2",
+      )}
+    >
+      {!collapsed ? (
+        <span className="truncate font-medium text-sidebar-foreground/80">
+          Workspace Plan
+        </span>
+      ) : null}
+      <Badge variant={isPro ? "default" : "secondary"}>
+        {isPro ? "Pro" : collapsed ? "Free" : "Free · Upgrade"}
+      </Badge>
+    </Link>
+  );
+}
+
+function PrimaryNavLinks({
+  pathname,
+  collapsed = false,
+  onNavigate,
+  linkPaddingClass = "py-2",
+}: {
+  pathname: string;
+  collapsed?: boolean;
+  onNavigate?: () => void;
+  linkPaddingClass?: string;
+}) {
+  return (
+    <>
+      {PRIMARY_NAV_ITEMS.map((item) => {
+        const Icon = item.icon;
+        const active = isRouteActive(pathname, item.href);
+
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            onClick={onNavigate}
+            title={collapsed ? item.label : undefined}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 text-sm transition-colors",
+              linkPaddingClass,
+              collapsed && "justify-center px-2",
+              active
+                ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            <Icon
+              className={cn(
+                "size-4 shrink-0",
+                active ? "text-sidebar-accent-foreground" : "text-muted-foreground",
+              )}
+            />
+            {!collapsed ? <span className="truncate">{item.label}</span> : null}
+          </Link>
+        );
+      })}
+    </>
+  );
+}
+
+function WorkspaceFooter({
+  business,
+  planTier,
+  collapsed = false,
+  onNavigate,
+}: {
+  business: Business;
+  planTier: PlanTier;
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}) {
+  return (
+    <div className="space-y-2 border-t border-sidebar-border p-3">
+      <BusinessIdentity business={business} collapsed={collapsed} />
+      <WorkspacePlanBadge
+        planTier={planTier}
+        collapsed={collapsed}
+        onNavigate={onNavigate}
+      />
+      <form action={signOut} className="flex">
+        <SignOutSubmitButton
+          compact={collapsed}
+          className={cn("w-full", !collapsed && "justify-start px-3")}
+        />
+      </form>
+    </div>
+  );
+}
+
 export interface AppShellProps {
   business: Business;
+  /** Subscription tier for the workspace badge slot in sidebar/drawer footers. */
+  planTier?: PlanTier;
   children: React.ReactNode;
 }
 
 /**
  * Persistent application shell with collapsible desktop sidebar, mobile drawer/bottom nav,
- * and contextual header displaying business identity, Create Invoice CTA, and Sign Out.
+ * workspace plan badge, and contextual header displaying business identity, Create Invoice CTA, and Sign Out.
  */
-export function AppShell({ business, children }: AppShellProps) {
+export function AppShell({ business, planTier = "free", children }: AppShellProps) {
   const pathname = usePathname();
   const [sidebarCollapsed, setSidebarCollapsed] = React.useState(false);
   const [drawerOpenedAtPath, setDrawerOpenedAtPath] = React.useState<string | null>(null);
@@ -165,17 +281,17 @@ export function AppShell({ business, children }: AppShellProps) {
   }, [mobileMenuOpen]);
 
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen bg-muted/30 text-foreground">
       {/* Desktop persistent collapsible sidebar */}
       <aside
         className={cn(
-          "hidden shrink-0 flex-col border-r border-slate-200/80 bg-white transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen",
+          "hidden shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-200 md:sticky md:top-0 md:flex md:h-screen",
           sidebarCollapsed ? "w-[72px]" : "w-64",
         )}
       >
         <div
           className={cn(
-            "flex h-16 items-center border-b border-slate-200/80 px-3",
+            "flex h-16 items-center border-b border-sidebar-border px-3",
             sidebarCollapsed ? "justify-center" : "justify-between px-4",
           )}
         >
@@ -184,11 +300,11 @@ export function AppShell({ business, children }: AppShellProps) {
             className="inline-flex items-center gap-2.5 overflow-hidden"
             title="HisaabPro"
           >
-            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white shadow-xs">
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
               <ReceiptIndianRupee className="size-4" />
             </span>
             {!sidebarCollapsed ? (
-              <span className="truncate text-base font-semibold tracking-tight text-slate-950">
+              <span className="truncate text-base font-semibold tracking-tight text-foreground">
                 HisaabPro
               </span>
             ) : null}
@@ -202,7 +318,7 @@ export function AppShell({ business, children }: AppShellProps) {
               title="Collapse sidebar"
               className={cn(
                 buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                "text-slate-500 hover:text-slate-900",
+                "text-muted-foreground hover:text-foreground",
               )}
             >
               <PanelLeftClose className="size-4" />
@@ -211,7 +327,7 @@ export function AppShell({ business, children }: AppShellProps) {
         </div>
 
         {sidebarCollapsed ? (
-          <div className="flex justify-center border-b border-slate-200/60 py-2">
+          <div className="flex justify-center border-b border-sidebar-border/80 py-2">
             <button
               type="button"
               onClick={() => setSidebarCollapsed(false)}
@@ -219,7 +335,7 @@ export function AppShell({ business, children }: AppShellProps) {
               title="Expand sidebar"
               className={cn(
                 buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                "text-slate-500 hover:text-slate-900",
+                "text-muted-foreground hover:text-foreground",
               )}
             >
               <PanelLeftOpen className="size-4" />
@@ -228,46 +344,14 @@ export function AppShell({ business, children }: AppShellProps) {
         ) : null}
 
         <nav aria-label="Primary navigation" className="flex-1 space-y-1 overflow-y-auto p-3">
-          {PRIMARY_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = isRouteActive(pathname, item.href);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                title={sidebarCollapsed ? item.label : undefined}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors",
-                  sidebarCollapsed && "justify-center px-2",
-                  active
-                    ? "bg-indigo-50 font-medium text-indigo-700"
-                    : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                )}
-              >
-                <Icon
-                  className={cn(
-                    "size-4 shrink-0",
-                    active ? "text-indigo-600" : "text-slate-400",
-                  )}
-                />
-                {!sidebarCollapsed ? <span className="truncate">{item.label}</span> : null}
-              </Link>
-            );
-          })}
+          <PrimaryNavLinks pathname={pathname} collapsed={sidebarCollapsed} />
         </nav>
 
-        <div className="space-y-2 border-t border-slate-200/80 p-3">
-          <BusinessIdentity business={business} collapsed={sidebarCollapsed} />
-
-          <form action={signOut} className="flex">
-            <SignOutSubmitButton
-              compact={sidebarCollapsed}
-              className={cn("w-full", !sidebarCollapsed && "justify-start px-3")}
-            />
-          </form>
-        </div>
+        <WorkspaceFooter
+          business={business}
+          planTier={planTier}
+          collapsed={sidebarCollapsed}
+        />
       </aside>
 
       {/* Mobile slide-over navigation drawer */}
@@ -282,20 +366,20 @@ export function AppShell({ business, children }: AppShellProps) {
             type="button"
             aria-label="Close navigation menu"
             onClick={closeMobileMenu}
-            className="fixed inset-0 bg-slate-950/40 backdrop-blur-[1px]"
+            className="fixed inset-0 bg-foreground/40 backdrop-blur-[1px]"
           />
 
-          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
-            <div className="flex h-16 items-center justify-between border-b border-slate-200/80 px-4">
+          <div className="relative z-10 flex h-full w-72 max-w-[85vw] flex-col bg-sidebar text-sidebar-foreground shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b border-sidebar-border px-4">
               <Link
                 href="/dashboard"
                 onClick={closeMobileMenu}
                 className="inline-flex items-center gap-2.5"
               >
-                <span className="flex size-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+                <span className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                   <ReceiptIndianRupee className="size-4" />
                 </span>
-                <span className="text-base font-semibold tracking-tight text-slate-950">
+                <span className="text-base font-semibold tracking-tight text-foreground">
                   HisaabPro
                 </span>
               </Link>
@@ -306,7 +390,7 @@ export function AppShell({ business, children }: AppShellProps) {
                 aria-label="Close menu"
                 className={cn(
                   buttonVariants({ variant: "ghost", size: "icon-sm" }),
-                  "text-slate-500",
+                  "text-muted-foreground",
                 )}
               >
                 <X className="size-4" />
@@ -319,7 +403,7 @@ export function AppShell({ business, children }: AppShellProps) {
                 onClick={closeMobileMenu}
                 className={cn(
                   buttonVariants({ size: "default" }),
-                  "w-full justify-center bg-indigo-600 text-white hover:bg-indigo-700",
+                  "w-full justify-center",
                 )}
               >
                 <Plus className="size-4" />
@@ -328,48 +412,25 @@ export function AppShell({ business, children }: AppShellProps) {
             </div>
 
             <nav aria-label="Mobile navigation links" className="flex-1 space-y-1 overflow-y-auto px-3 py-1">
-              {PRIMARY_NAV_ITEMS.map((item) => {
-                const Icon = item.icon;
-                const active = isRouteActive(pathname, item.href);
-
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={closeMobileMenu}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors",
-                      active
-                        ? "bg-indigo-50 font-medium text-indigo-700"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-                    )}
-                  >
-                    <Icon
-                      className={cn(
-                        "size-4 shrink-0",
-                        active ? "text-indigo-600" : "text-slate-400",
-                      )}
-                    />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
+              <PrimaryNavLinks
+                pathname={pathname}
+                onNavigate={closeMobileMenu}
+                linkPaddingClass="py-2.5"
+              />
             </nav>
 
-            <div className="space-y-2 border-t border-slate-200/80 p-3">
-              <BusinessIdentity business={business} />
-              <form action={signOut}>
-                <SignOutSubmitButton className="w-full justify-start px-3" />
-              </form>
-            </div>
+            <WorkspaceFooter
+              business={business}
+              planTier={planTier}
+              onNavigate={closeMobileMenu}
+            />
           </div>
         </div>
       ) : null}
 
       {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-border/80 bg-background/95 px-4 backdrop-blur sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -384,10 +445,10 @@ export function AppShell({ business, children }: AppShellProps) {
             </button>
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-slate-900 sm:text-base">
+              <p className="truncate text-sm font-semibold text-foreground sm:text-base">
                 {business.business_name}
               </p>
-              <p className="hidden truncate text-xs text-slate-500 sm:block">
+              <p className="hidden truncate text-xs text-muted-foreground sm:block">
                 {business.gstin
                   ? `GSTIN ${business.gstin} · INR (₹)`
                   : `${business.state ? `${business.state} · ` : ""}INR (₹) Billing Workspace`}
@@ -400,7 +461,7 @@ export function AppShell({ business, children }: AppShellProps) {
               href="/invoices/new"
               className={cn(
                 buttonVariants({ size: "sm" }),
-                "h-8 bg-indigo-600 px-3 text-white shadow-xs hover:bg-indigo-700",
+                "h-8 px-3 shadow-xs",
               )}
             >
               <Plus className="size-4" />
@@ -422,7 +483,7 @@ export function AppShell({ business, children }: AppShellProps) {
       {/* Mobile bottom navigation bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur md:hidden"
       >
         <div className="grid grid-cols-5 items-center px-1 py-1.5">
           {MOBILE_BOTTOM_TABS.slice(0, 2).map((item) => {
@@ -435,7 +496,7 @@ export function AppShell({ business, children }: AppShellProps) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium",
-                  active ? "text-indigo-600" : "text-slate-500",
+                  active ? "text-primary" : "text-muted-foreground",
                 )}
               >
                 <Icon className="size-4" />
@@ -446,9 +507,9 @@ export function AppShell({ business, children }: AppShellProps) {
 
           <Link
             href="/invoices/new"
-            className="flex flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-medium text-indigo-600"
+            className="flex flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-medium text-primary"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
               <Plus className="size-4" />
             </span>
             <span>Invoice</span>
@@ -464,7 +525,7 @@ export function AppShell({ business, children }: AppShellProps) {
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium",
-                  active ? "text-indigo-600" : "text-slate-500",
+                  active ? "text-primary" : "text-muted-foreground",
                 )}
               >
                 <Icon className="size-4" />
