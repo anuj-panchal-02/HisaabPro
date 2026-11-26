@@ -39,6 +39,108 @@ export function formatINR(paise: number): string {
   return `${prefix}${formatIndianIntegerDigits(wholeDigits)}.${fracDigits}`;
 }
 
+const ONES_WORDS = [
+  "",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
+];
+
+const TENS_WORDS = [
+  "",
+  "",
+  "Twenty",
+  "Thirty",
+  "Forty",
+  "Fifty",
+  "Sixty",
+  "Seventy",
+  "Eighty",
+  "Ninety",
+];
+
+function twoDigitsToWords(value: number): string {
+  if (value === 0) return "";
+  if (value < 20) return ONES_WORDS[value];
+  const tens = Math.floor(value / 10);
+  const ones = value % 10;
+  return ones > 0 ? `${TENS_WORDS[tens]} ${ONES_WORDS[ones]}` : TENS_WORDS[tens];
+}
+
+function threeDigitsToWords(value: number): string {
+  if (value === 0) return "";
+  const hundreds = Math.floor(value / 100);
+  const rem = value % 100;
+  const parts: string[] = [];
+  if (hundreds > 0) parts.push(`${ONES_WORDS[hundreds]} Hundred`);
+  if (rem > 0) parts.push(twoDigitsToWords(rem));
+  return parts.join(" ");
+}
+
+function integerToIndianWords(whole: number): string {
+  if (whole === 0) {
+    return "Zero";
+  }
+
+  const parts: string[] = [];
+  const crores = Math.floor(whole / 10_000_000);
+  const remAfterCrore = whole % 10_000_000;
+  const lakhs = Math.floor(remAfterCrore / 100_000);
+  const remAfterLakh = remAfterCrore % 100_000;
+  const thousands = Math.floor(remAfterLakh / 1_000);
+  const lastThree = remAfterLakh % 1_000;
+
+  if (crores > 0) {
+    parts.push(`${integerToIndianWords(crores)} Crore`);
+  }
+  if (lakhs > 0) {
+    parts.push(`${twoDigitsToWords(lakhs)} Lakh`);
+  }
+  if (thousands > 0) {
+    parts.push(`${twoDigitsToWords(thousands)} Thousand`);
+  }
+  if (lastThree > 0) {
+    parts.push(threeDigitsToWords(lastThree));
+  }
+
+  return parts.join(" ");
+}
+
+/**
+ * Formats integer paise into standard Indian Rupee invoice wording
+ * (e.g. "Rupees Twenty Three Thousand Six Hundred Only").
+ */
+export function formatINRWords(paise: number): string {
+  assertSafeIntegerPaise(paise);
+  const isNegative = paise < 0;
+  const absPaise = Math.abs(paise);
+  const rupees = Math.floor(absPaise / 100);
+  const remPaise = absPaise % 100;
+
+  const prefix = isNegative ? "Minus Rupees " : "Rupees ";
+  const rupeeText = integerToIndianWords(rupees);
+  if (remPaise > 0) {
+    return `${prefix}${rupeeText} and ${twoDigitsToWords(remPaise)} Paise Only`;
+  }
+  return `${prefix}${rupeeText} Only`;
+}
+
 /**
  * Converts integer paise into a plain two-decimal rupee string suitable for numeric form inputs.
  */

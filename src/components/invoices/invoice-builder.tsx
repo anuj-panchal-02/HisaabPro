@@ -35,6 +35,8 @@ import { Label } from "@/components/ui/label";
 import { Select } from "@/components/ui/select";
 import {
   calculateInvoiceTotals,
+  calculateLineItem,
+  computeLineSubtotalPaise,
   type InvoiceTotalsCalculation,
 } from "@/lib/billing/calculations";
 import { getTodayIstDate } from "@/lib/billing/status";
@@ -70,17 +72,124 @@ function addDaysIso(isoDate: string, days: number): string {
   return new Date(utc).toISOString().slice(0, 10);
 }
 
-function parseRupeeInputToPaise(raw: string): number {
+type ParsedRupeeResult =
+  | { kind: "ok"; paise: number }
+  | { kind: "partial"; paise: number }
+  | { kind: "invalid"; error: string };
+
+function tryParseRupeeInput(raw: string): ParsedRupeeResult {
   const trimmed = raw.trim();
   if (!trimmed) {
-    return 0;
+    return { kind: "ok", paise: 0 };
   }
+
+  const cleaned = trimmed.replace(/₹/g, "").replace(/,/g, "").trim();
+  if (!cleaned) {
+    return { kind: "ok", paise: 0 };
+  }
+
+  // Handle incomplete decimal mid-typing (e.g. "1250." or ".") without zeroing totals.
+  if (cleaned === ".") {
+    return { kind: "partial", paise: 0 };
+  }
+
+  if (cleaned.endsWith(".") && /^\d+\.$/.test(cleaned)) {
+    try {
+      const parsed = rupeesToPaise(cleaned.slice(0, -1));
+      return parsed >= 0
+        ? { kind: "partial", paise: parsed }
+        : { kind: "invalid", error: "Amount cannot be negative" };
+    } catch {
+      return { kind: "invalid", error: "Enter a valid amount" };
+    }
+  }
+
+  if (cleaned.startsWith("-")) {
+    return { kind: "invalid", error: "Amount cannot be negative" };
+  }
+
   try {
-    const parsed = rupeesToPaise(trimmed);
-    return parsed >= 0 ? parsed : 0;
+    const parsed = rupeesToPaise(cleaned);
+    if (parsed < 0) {
+      return { kind: "invalid", error: "Amount cannot be negative" };
+    }
+    return { kind: "ok", paise: parsed };
   } catch {
-    return 0;
+    return { kind: "invalid", error: "Enter a valid rupee amount" };
   }
+}
+
+function RupeeInput({
+  id,
+  valuePaise,
+  onPaiseChange,
+  onValidityChange,
+  "aria-invalid": ariaInvalid,
+  className,
+}: {
+  id: string;
+  valuePaise: number;
+  onPaiseChange: (paise: number) => void;
+  onValidityChange?: (error: string | null) => void;
+  "aria-invalid"?: boolean;
+  className?: string;
+}) {
+  const [draftText, setDraftText] = React.useState(() =>
+    paiseToRupeesInput(valuePaise),
+  );
+  const [focused, setFocused] = React.useState(false);
+  const [parseError, setParseError] = React.useState<string | null>(null);
+
+  const displayedValue = focused ? draftText : paiseToRupeesInput(valuePaise);
+
+  const handleFocus = () => {
+    setDraftText(paiseToRupeesInput(valuePaise));
+    setParseError(null);
+    setFocused(true);
+  };
+
+  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const raw = event.target.value;
+    setDraftText(raw);
+    const res = tryParseRupeeInput(raw);
+    if (res.kind === "invalid") {
+      setParseError(res.error);
+      onValidityChange?.(res.error);
+      return;
+    }
+    setParseError(null);
+    onValidityChange?.(null);
+    onPaiseChange(res.paise);
+  };
+
+  const handleBlur = () => {
+    setFocused(false);
+    const res = tryParseRupeeInput(draftText);
+    setParseError(null);
+    onValidityChange?.(null);
+    if (res.kind !== "invalid" && res.paise !== valuePaise) {
+      onPaiseChange(res.paise);
+    }
+  };
+
+  return (
+    <div className="space-y-1">
+      <Input
+        id={id}
+        type="text"
+        inputMode="decimal"
+        aria-invalid={Boolean(ariaInvalid || parseError)}
+        className={className}
+        value={displayedValue}
+        onFocus={handleFocus}
+        onChange={handleChange}
+        onBlur={handleBlur}
+      />
+      {parseError ? (
+        <p className="text-xs text-destructive">{parseError}</p>
+      ) : null}
+    </div>
+  );
 }
 
 function buildDefaultValues(
@@ -229,22 +338,92 @@ function safeComputeTotals(values: InvoiceFormInput): {
 
     return { totals, previewItems, calculationError: null };
   } catch (error) {
-    return {
-      totals: {
-        items: [],
-        subtotalPaise: 0,
-        taxPaise: 0,
-        cgstPaise: 0,
-        sgstPaise: 0,
-        igstPaise: 0,
-        discountPaise: 0,
-        additionalChargesPaise: 0,
-        totalPaise: 0,
-      },
-      previewItems: [],
-      calculationError:
-        error instanceof Error ? error.message : "Invalid invoice totals",
-    };
+    // Non-destructive fallback: preserve valid items & clamp only offending values
+    // so editing one line discount doesn't wipe the entire live invoice preview.
+    const normalizedItems = safeItems.map((item) => {
+      const maxSubtotal = computeLineSubtotalPaise(
+        item.quantity,
+        item.unitPricePaise,
+      );
+      return {
+        ...item,
+        discountPaise: Math.min(item.discountPaise, maxSubtotal),
+      };
+    });
+
+    try {
+      const fallbackLineCalcs = normalizedItems.map((item) =>
+        calculateLineItem(
+          {
+            quantity: item.quantity,
+            unitPricePaise: item.unitPricePaise,
+            discountPaise: item.discountPaise,
+            taxRateBps: item.taxRateBps,
+          },
+          values.tax_type,
+        ),
+      );
+
+      let sub = 0;
+      let tax = 0;
+      for (const line of fallbackLineCalcs) {
+        sub += line.taxablePaise;
+        tax += line.taxPaise;
+      }
+      const clampedDiscount = Math.min(safeDiscount, sub + tax);
+      const totals = calculateInvoiceTotals(
+        normalizedItems.map((item) => ({
+          quantity: item.quantity,
+          unitPricePaise: item.unitPricePaise,
+          discountPaise: item.discountPaise,
+          taxRateBps: item.taxRateBps,
+        })),
+        values.tax_type,
+        clampedDiscount,
+        safeCharges,
+      );
+
+      const previewItems: InvoicePreviewItem[] = normalizedItems.map(
+        (item, idx) => {
+          const calc = totals.items[idx];
+          return {
+            name: item.name,
+            description: item.description,
+            quantity: item.quantity,
+            unit_price_paise: item.unitPricePaise,
+            discount_paise: calc.discountPaise,
+            taxable_paise: calc.taxablePaise,
+            tax_rate_bps: calc.taxRateBps,
+            tax_paise: calc.taxPaise,
+            line_total_paise: calc.lineTotalPaise,
+          };
+        },
+      );
+
+      return {
+        totals,
+        previewItems,
+        calculationError:
+          error instanceof Error ? error.message : "Invalid invoice totals",
+      };
+    } catch {
+      return {
+        totals: {
+          items: [],
+          subtotalPaise: 0,
+          taxPaise: 0,
+          cgstPaise: 0,
+          sgstPaise: 0,
+          igstPaise: 0,
+          discountPaise: 0,
+          additionalChargesPaise: 0,
+          totalPaise: 0,
+        },
+        previewItems: [],
+        calculationError:
+          error instanceof Error ? error.message : "Invalid invoice totals",
+      };
+    }
   }
 }
 
@@ -769,22 +948,27 @@ export function InvoiceBuilder({
                         >
                           Rate (₹)
                         </Label>
-                        <Input
+                        <RupeeInput
                           id={`items.${index}.unit_price`}
-                          type="text"
-                          inputMode="decimal"
                           className="bg-card tabular-nums"
-                          defaultValue={paiseToRupeesInput(
-                            field.unit_price_paise,
-                          )}
-                          onChange={(e) => {
+                          valuePaise={
+                            watchedValues.items?.[index]?.unit_price_paise ??
+                            field.unit_price_paise
+                          }
+                          aria-invalid={Boolean(itemErrors?.unit_price_paise)}
+                          onPaiseChange={(paise) => {
                             setValue(
                               `items.${index}.unit_price_paise`,
-                              parseRupeeInputToPaise(e.target.value),
+                              paise,
                               { shouldValidate: true },
                             );
                           }}
                         />
+                        {itemErrors?.unit_price_paise ? (
+                          <p className="text-xs text-destructive">
+                            {itemErrors.unit_price_paise.message}
+                          </p>
+                        ) : null}
                       </div>
 
                       <div className="space-y-1">
@@ -794,17 +978,18 @@ export function InvoiceBuilder({
                         >
                           Disc (₹)
                         </Label>
-                        <Input
+                        <RupeeInput
                           id={`items.${index}.discount`}
-                          type="text"
-                          inputMode="decimal"
                           aria-invalid={Boolean(itemErrors?.discount_paise)}
                           className="bg-card tabular-nums"
-                          defaultValue={paiseToRupeesInput(field.discount_paise)}
-                          onChange={(e) => {
+                          valuePaise={
+                            watchedValues.items?.[index]?.discount_paise ??
+                            field.discount_paise
+                          }
+                          onPaiseChange={(paise) => {
                             setValue(
                               `items.${index}.discount_paise`,
-                              parseRupeeInputToPaise(e.target.value),
+                              paise,
                               { shouldValidate: true },
                             );
                           }}
@@ -833,7 +1018,9 @@ export function InvoiceBuilder({
                         >
                           {GST_RATE_OPTIONS.map((opt) => (
                             <option key={opt.bps} value={opt.bps}>
-                              {opt.label}
+                              {watchedValues.tax_type === "none"
+                                ? "0% (No GST)"
+                                : opt.label}
                             </option>
                           ))}
                         </Select>
@@ -856,7 +1043,7 @@ export function InvoiceBuilder({
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-muted/25 px-4 py-2.5 text-xs">
                 <div className="flex flex-wrap items-center gap-4 text-muted-foreground">
                   <span>
-                    Subtotal{" "}
+                    Taxable{" "}
                     <strong className="font-mono font-medium text-foreground tabular-nums">
                       {formatINR(totals.subtotalPaise)}
                     </strong>
@@ -867,6 +1054,22 @@ export function InvoiceBuilder({
                       {formatINR(totals.taxPaise)}
                     </strong>
                   </span>
+                  {totals.discountPaise > 0 ? (
+                    <span className="text-emerald-700">
+                      Disc{" "}
+                      <strong className="font-mono font-medium tabular-nums">
+                        -{formatINR(totals.discountPaise)}
+                      </strong>
+                    </span>
+                  ) : null}
+                  {totals.additionalChargesPaise > 0 ? (
+                    <span>
+                      Charges{" "}
+                      <strong className="font-mono font-medium text-foreground tabular-nums">
+                        +{formatINR(totals.additionalChargesPaise)}
+                      </strong>
+                    </span>
+                  ) : null}
                 </div>
                 <div className="text-sm font-semibold text-foreground">
                   Grand Total{" "}
@@ -888,50 +1091,51 @@ export function InvoiceBuilder({
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
-                  <Label htmlFor="overall_discount">Overall Discount (₹)</Label>
-                  <Input
+                  <Label htmlFor="overall_discount">
+                    Overall Discount (Post-tax ₹)
+                  </Label>
+                  <RupeeInput
                     id="overall_discount"
-                    type="text"
-                    inputMode="decimal"
                     aria-invalid={Boolean(errors.discount_paise)}
                     className="tabular-nums"
-                    defaultValue={paiseToRupeesInput(
-                      defaultValues.discount_paise,
-                    )}
-                    onChange={(e) => {
-                      setValue(
-                        "discount_paise",
-                        parseRupeeInputToPaise(e.target.value),
-                        { shouldValidate: true },
-                      );
+                    valuePaise={
+                      watchedValues.discount_paise ??
+                      defaultValues.discount_paise
+                    }
+                    onPaiseChange={(paise) => {
+                      setValue("discount_paise", paise, {
+                        shouldValidate: true,
+                      });
                     }}
                   />
                   {errors.discount_paise ? (
                     <p className="text-xs text-destructive">
                       {errors.discount_paise.message}
                     </p>
-                  ) : null}
+                  ) : (
+                    <p className="text-[11px] text-muted-foreground">
+                      Line discounts reduce GST taxable value; overall discount
+                      deducts after tax.
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="additional_charges">
                     Additional Charges (₹)
                   </Label>
-                  <Input
+                  <RupeeInput
                     id="additional_charges"
-                    type="text"
-                    inputMode="decimal"
                     aria-invalid={Boolean(errors.additional_charges_paise)}
                     className="tabular-nums"
-                    defaultValue={paiseToRupeesInput(
-                      defaultValues.additional_charges_paise,
-                    )}
-                    onChange={(e) => {
-                      setValue(
-                        "additional_charges_paise",
-                        parseRupeeInputToPaise(e.target.value),
-                        { shouldValidate: true },
-                      );
+                    valuePaise={
+                      watchedValues.additional_charges_paise ??
+                      defaultValues.additional_charges_paise
+                    }
+                    onPaiseChange={(paise) => {
+                      setValue("additional_charges_paise", paise, {
+                        shouldValidate: true,
+                      });
                     }}
                   />
                   {errors.additional_charges_paise ? (

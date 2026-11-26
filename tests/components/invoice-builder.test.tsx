@@ -88,5 +88,8 @@ describe("Phase 4C InvoiceBuilder UI", () => {
     // Karnataka seller + Maharashtra buyer should auto-select IGST
     expect(html).toContain("<span>IGST</span>");
     expect(html).toContain("Business: Karnataka • Customer: Maharashtra");
+    expect(html).toContain("Overall Discount (Post-tax ₹)");
+    expect(html).toContain("Taxable");
+    expect(html).toContain("In words:");
   });
 });

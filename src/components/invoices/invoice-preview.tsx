@@ -1,5 +1,5 @@
 import { StatusBadge } from "@/components/ui/status-badge";
-import { formatINR } from "@/lib/format";
+import { formatINR, formatINRWords } from "@/lib/format";
 import type {
   Business,
   BusinessSnapshot,
@@ -106,9 +106,11 @@ export function InvoicePreview({
     paymentInformation ??
     ("payment_information" in business ? business.payment_information : null);
   const balanceDue =
-    outstandingPaise !== undefined
-      ? outstandingPaise
-      : Math.max(0, totalPaise - amountPaidPaise);
+    status === "cancelled"
+      ? 0
+      : outstandingPaise !== undefined
+        ? Math.max(0, outstandingPaise)
+        : Math.max(0, totalPaise - amountPaidPaise);
   const customerAddress =
     customer && "billing_address" in customer ? customer.billing_address : null;
 
@@ -232,16 +234,19 @@ export function InvoicePreview({
               <th className="px-2 py-2 text-right">Qty</th>
               <th className="px-2 py-2 text-right">Rate</th>
               {taxType !== "none" ? (
-                <th className="px-2 py-2 text-right">GST</th>
+                <>
+                  <th className="px-2 py-2 text-right">Taxable</th>
+                  <th className="px-2 py-2 text-right">GST</th>
+                </>
               ) : null}
-              <th className="py-2 pl-2 text-right">Amount</th>
+              <th className="py-2 pl-2 text-right">Total</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {items.length === 0 ? (
               <tr>
                 <td
-                  colSpan={taxType !== "none" ? 6 : 5}
+                  colSpan={taxType !== "none" ? 7 : 5}
                   className="py-6 text-center text-muted-foreground"
                 >
                   No line items added yet
@@ -275,12 +280,17 @@ export function InvoicePreview({
                     {formatINR(item.unit_price_paise)}
                   </td>
                   {taxType !== "none" ? (
-                    <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
-                      <div>{formatTaxPercent(item.tax_rate_bps)}</div>
-                      <div className="text-[10px]">
-                        {formatINR(item.tax_paise)}
-                      </div>
-                    </td>
+                    <>
+                      <td className="px-2 py-2.5 text-right text-foreground/85 tabular-nums">
+                        {formatINR(item.taxable_paise)}
+                      </td>
+                      <td className="px-2 py-2.5 text-right text-muted-foreground tabular-nums">
+                        <div>{formatTaxPercent(item.tax_rate_bps)}</div>
+                        <div className="text-[10px]">
+                          {formatINR(item.tax_paise)}
+                        </div>
+                      </td>
+                    </>
                   ) : null}
                   <td className="py-2.5 pl-2 text-right font-medium text-foreground tabular-nums">
                     {formatINR(item.line_total_paise)}
@@ -322,9 +332,16 @@ export function InvoicePreview({
             </div>
           ) : null}
 
+          {taxType === "none" ? (
+            <div className="flex justify-between text-muted-foreground">
+              <span>Tax</span>
+              <span>No Tax (0%)</span>
+            </div>
+          ) : null}
+
           {discountPaise > 0 ? (
             <div className="flex justify-between text-emerald-700">
-              <span>Overall Discount</span>
+              <span>Overall Discount (Post-tax)</span>
               <span className="tabular-nums">-{formatINR(discountPaise)}</span>
             </div>
           ) : null}
@@ -357,6 +374,11 @@ export function InvoicePreview({
               </div>
             </>
           ) : null}
+
+          <p className="border-t border-border/60 pt-2 text-[11px] leading-relaxed text-muted-foreground">
+            <span className="font-medium text-foreground">In words:</span>{" "}
+            {formatINRWords(totalPaise)}
+          </p>
         </div>
       </div>
 

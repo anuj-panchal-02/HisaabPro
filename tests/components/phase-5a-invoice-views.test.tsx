@@ -21,6 +21,7 @@ vi.mock("@/lib/queries/public-invoice", () => ({
     mockGetPublicInvoiceByToken(token),
 }));
 
+import { InvoicePreview } from "@/components/invoices/invoice-preview";
 import { PublicInvoiceView } from "@/components/invoices/public-invoice-view";
 
 function makePublicInvoice(overrides: Record<string, unknown> = {}) {
@@ -93,9 +94,45 @@ describe("Phase 5A PublicInvoiceView", () => {
     const html = renderToStaticMarkup(el);
 
     expect(html).toContain("INV-2026-042");
+    expect(html).toContain("Download PDF");
+    expect(html).toContain('href="/api/public-invoices/valid-token/pdf"');
     expect(html).toContain("How to Pay");
     expect(html).toContain("kaveri@okicici");
     expect(html).toContain("Read-only invoice shared via HisaabPro");
+  });
+
+  it("renders Balance Due ₹0.00 for cancelled invoices in InvoicePreview", () => {
+    const sample = makePublicInvoice({
+      effective_status: "cancelled",
+      amount_paid_paise: 100000,
+      outstanding_paise: 2360000,
+    });
+    const html = renderToStaticMarkup(
+      <InvoicePreview
+        business={sample.business_snapshot}
+        customer={sample.customer_snapshot}
+        invoiceNumber={sample.invoice_number}
+        invoiceDate={sample.invoice_date}
+        dueDate={sample.due_date}
+        status="cancelled"
+        taxType="cgst_sgst"
+        items={[]}
+        subtotalPaise={2000000}
+        taxPaise={360000}
+        cgstPaise={180000}
+        sgstPaise={180000}
+        igstPaise={0}
+        discountPaise={0}
+        additionalChargesPaise={0}
+        totalPaise={2360000}
+        amountPaidPaise={100000}
+        outstandingPaise={2360000}
+      />,
+    );
+
+    expect(html).toContain("Balance Due");
+    expect(html).toContain("₹0.00");
+    expect(html).toContain("In words:");
   });
 
   it("omits footer branding on Pro (show_branding: false) and hides How to Pay when paid", async () => {

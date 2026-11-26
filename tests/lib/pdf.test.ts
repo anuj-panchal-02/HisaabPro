@@ -5,6 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mockGetUser = vi.fn();
 const mockFrom = vi.fn();
 const mockGetBusinessPlanTier = vi.fn();
+const mockGetPublicInvoiceByToken = vi.fn();
+
+vi.mock("@/lib/queries/public-invoice", () => ({
+  getPublicInvoiceByToken: (token: string) =>
+    mockGetPublicInvoiceByToken(token),
+}));
 
 vi.mock("@/lib/queries/billing", () => ({
   getBusinessPlanTier: (businessId: string) =>
@@ -29,10 +35,12 @@ vi.mock("@/lib/pdf/invoice-pdf", async (importOriginal) => {
 });
 
 import { GET } from "@/app/api/invoices/[id]/pdf/route";
+import { GET as publicPdfGET } from "@/app/api/public-invoices/[token]/pdf/route";
 import {
   InvoicePdfDocument,
   resolveSafeLogoDataUri,
 } from "@/lib/pdf/invoice-pdf";
+import { getPublicInvoiceByToken } from "@/lib/queries/public-invoice";
 import { getInvoiceDetail } from "@/lib/queries/invoices";
 import type {
   Business,
@@ -669,6 +677,59 @@ describe("GET /api/invoices/[id]/pdf", () => {
     );
 
     expect(proResponse.status).toBe(200);
+    expect(InvoicePdfDocument).toHaveBeenCalledWith(
+      expect.objectContaining({
+        showBranding: false,
+      }),
+    );
+  });
+
+  it("public PDF route returns 404 for invalid tokens and streams %PDF- for valid public tokens", async () => {
+    mockGetPublicInvoiceByToken.mockResolvedValueOnce(null);
+    const missingRes = await publicPdfGET(
+      new NextRequest("http://localhost:3000/api/public-invoices/bad/pdf"),
+      { params: Promise.resolve({ token: "bad" }) },
+    );
+    expect(missingRes.status).toBe(404);
+
+    vi.mocked(InvoicePdfDocument).mockClear();
+    mockGetPublicInvoiceByToken.mockResolvedValueOnce({
+      id: INVOICE_ID,
+      invoice_number: "INV-2026-0042",
+      invoice_date: "2026-11-26",
+      due_date: "2026-12-11",
+      tax_type: "cgst_sgst",
+      subtotal_paise: 870_000,
+      discount_paise: 20_000,
+      additional_charges_paise: 15_000,
+      tax_paise: 156_600,
+      cgst_paise: 78_300,
+      sgst_paise: 78_300,
+      igst_paise: 0,
+      total_paise: 1_021_600,
+      amount_paid_paise: 500_000,
+      outstanding_paise: 521_600,
+      notes: "Thank you!",
+      terms: "Due in 15 days.",
+      effective_status: "partially_paid",
+      show_branding: false,
+      business_snapshot: SAMPLE_BUSINESS_SNAPSHOT,
+      customer_snapshot: SAMPLE_CUSTOMER_SNAPSHOT,
+      items: [makeItem(0)],
+    });
+
+    const okRes = await publicPdfGET(
+      new NextRequest("http://localhost:3000/api/public-invoices/tok_123/pdf"),
+      { params: Promise.resolve({ token: "tok_123" }) },
+    );
+    expect(okRes.status).toBe(200);
+    expect(okRes.headers.get("Content-Type")).toBe("application/pdf");
+    expect(okRes.headers.get("Content-Disposition")).toBe(
+      'attachment; filename="INV-2026-0042.pdf"',
+    );
+    const pdfBytes = Buffer.from(await okRes.arrayBuffer());
+    expect(pdfBytes.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+    expect(getPublicInvoiceByToken).toBeDefined();
     expect(InvoicePdfDocument).toHaveBeenCalledWith(
       expect.objectContaining({
         showBranding: false,

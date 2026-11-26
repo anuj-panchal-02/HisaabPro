@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { calculateInvoiceTotals } from "@/lib/billing/calculations";
+import {
+  calculateInvoiceTotals,
+  computeLineSubtotalPaise,
+} from "@/lib/billing/calculations";
 import type { TaxType } from "@/types/database";
 
 export const TAX_TYPES = ["none", "cgst_sgst", "igst"] as const;
@@ -29,8 +32,12 @@ export const invoiceLineItemSchema = z
     quantity: z
       .number({ error: "Quantity must be a number" })
       .finite("Quantity must be finite")
-      .positive("Quantity must be greater than 0")
-      .max(1_000_000, "Quantity is too large"),
+      .min(0.001, "Quantity must be at least 0.001")
+      .max(1_000_000, "Quantity is too large")
+      .refine(
+        (val) => Math.abs(val * 1000 - Math.round(val * 1000)) < 1e-6,
+        "Quantity supports up to 3 decimal places",
+      ),
     unit_price_paise: z
       .number({ error: "Unit price must be a valid amount" })
       .int("Unit price must be in integer paise")
@@ -46,9 +53,9 @@ export const invoiceLineItemSchema = z
       .max(10_000, "Tax rate cannot exceed 100%"),
   })
   .superRefine((item, ctx) => {
-    const quantityMilli = Math.round(item.quantity * 1000);
-    const subtotalPaise = Math.floor(
-      (quantityMilli * item.unit_price_paise + 500) / 1000,
+    const subtotalPaise = computeLineSubtotalPaise(
+      item.quantity,
+      item.unit_price_paise,
     );
 
     if (item.discount_paise > subtotalPaise) {

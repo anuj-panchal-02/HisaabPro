@@ -62,7 +62,7 @@ function roundHalfUpProductRatio(
  * Scales a quantity (up to 3 decimal places) into integer milli-units
  * and multiplies by unitPricePaise with integer half-up rounding.
  */
-function computeLineSubtotalPaise(
+export function computeLineSubtotalPaise(
   quantity: number,
   unitPricePaise: number
 ): number {

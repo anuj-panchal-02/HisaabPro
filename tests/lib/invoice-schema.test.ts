@@ -93,6 +93,50 @@ describe("invoiceFormSchema & finalizeInvoiceSchema", () => {
     });
     expect(result.success).toBe(false);
   });
+
+  it("rejects sub-milli quantities (< 0.001) and >3 decimal places while allowing 0.001 and 1.005", () => {
+    const tooSmall = invoiceFormSchema.safeParse({
+      ...VALID_DRAFT_INPUT,
+      items: [
+        {
+          name: "Item",
+          quantity: 0.0004,
+          unit_price_paise: 10_000,
+          discount_paise: 0,
+          tax_rate_bps: 1800,
+        },
+      ],
+    });
+    expect(tooSmall.success).toBe(false);
+
+    const tooManyDecimals = invoiceFormSchema.safeParse({
+      ...VALID_DRAFT_INPUT,
+      items: [
+        {
+          name: "Item",
+          quantity: 1.2345,
+          unit_price_paise: 10_000,
+          discount_paise: 0,
+          tax_rate_bps: 1800,
+        },
+      ],
+    });
+    expect(tooManyDecimals.success).toBe(false);
+
+    const validFractional = invoiceFormSchema.safeParse({
+      ...VALID_DRAFT_INPUT,
+      items: [
+        {
+          name: "Item",
+          quantity: 1.005,
+          unit_price_paise: 10_000,
+          discount_paise: 0,
+          tax_rate_bps: 1800,
+        },
+      ],
+    });
+    expect(validFractional.success).toBe(true);
+  });
 });
 
 describe("suggestTaxType", () => {

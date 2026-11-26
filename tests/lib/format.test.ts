@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   formatINR,
+  formatINRWords,
   normalizeIndianPhone,
   paiseToRupeesInput,
   rupeesToPaise,
@@ -98,5 +99,21 @@ describe("normalizeIndianPhone", () => {
     expect(normalizeIndianPhone("not-a-phone")).toBeNull();
     expect(normalizeIndianPhone("123456789012")).toBeNull();
     expect(normalizeIndianPhone("+91 98765432")).toBeNull();
+  });
+});
+
+describe("formatINRWords", () => {
+  it("formats zero, rupees, paise, lakhs, and crores in Indian English words", () => {
+    expect(formatINRWords(0)).toBe("Rupees Zero Only");
+    expect(formatINRWords(2360000)).toBe(
+      "Rupees Twenty Three Thousand Six Hundred Only",
+    );
+    expect(formatINRWords(12550)).toBe(
+      "Rupees One Hundred Twenty Five and Fifty Paise Only",
+    );
+    expect(formatINRWords(12345600)).toBe(
+      "Rupees One Lakh Twenty Three Thousand Four Hundred Fifty Six Only",
+    );
+    expect(formatINRWords(1000000000)).toBe("Rupees One Crore Only");
   });
 });

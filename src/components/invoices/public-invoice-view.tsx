@@ -2,6 +2,7 @@ import {
   Ban,
   CheckCircle2,
   Clock,
+  Download,
   FileX2,
   IndianRupee,
   Landmark,
@@ -10,10 +11,12 @@ import {
 import { InvoicePreview } from "@/components/invoices/invoice-preview";
 import { PrintInvoiceButton } from "@/components/invoices/print-invoice-button";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { formatINR } from "@/lib/format";
 import { getPublicInvoiceByToken } from "@/lib/queries/public-invoice";
+import { cn } from "@/lib/utils";
 
 function formatDateLabel(isoDate: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
@@ -113,6 +116,17 @@ export async function PublicInvoiceView({
           </div>
 
           <div className="flex items-center gap-2">
+            <a
+              href={`/api/public-invoices/${encodeURIComponent(token)}/pdf`}
+              download
+              className={cn(
+                buttonVariants({ variant: "default", size: "sm" }),
+                "cursor-pointer",
+              )}
+            >
+              <Download className="size-4" aria-hidden="true" />
+              Download PDF
+            </a>
             <PrintInvoiceButton />
           </div>
         </header>
