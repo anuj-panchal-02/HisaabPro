@@ -26,6 +26,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -194,10 +202,10 @@ export function ReportsClient({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Reports
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Revenue, invoice, and customer insights for {businessName} (
             {formatDisplayDate(data.range.from)} –{" "}
             {formatDisplayDate(data.range.to)} IST).
@@ -210,7 +218,7 @@ export function ReportsClient({
             download
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "self-start bg-white sm:self-auto",
+              "self-start bg-card sm:self-auto",
             )}
           >
             <Download className="size-4" />
@@ -225,7 +233,7 @@ export function ReportsClient({
             }
             className={cn(
               buttonVariants({ variant: "outline", size: "sm" }),
-              "self-start border-indigo-200 bg-indigo-50/70 text-indigo-700 hover:bg-indigo-100 sm:self-auto",
+              "self-start border-primary/25 bg-primary/10 text-primary hover:bg-primary/15 sm:self-auto",
             )}
           >
             <Lock className="size-3.5" />
@@ -238,8 +246,8 @@ export function ReportsClient({
       <Card className="py-4">
         <CardContent className="space-y-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-600">
-              <CalendarRange className="size-4 text-indigo-600" />
+            <div className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <CalendarRange className="size-4 text-primary" />
               <span>Date Range (IST)</span>
             </div>
 
@@ -257,12 +265,13 @@ export function ReportsClient({
                   <button
                     key={option.value}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handlePresetClick(option.value)}
                     className={cn(
-                      "rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
+                      "cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors",
                       isSelected
-                        ? "border-indigo-600 bg-indigo-600 text-white shadow-xs"
-                        : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50",
+                        ? "border-primary bg-primary text-primary-foreground shadow-xs"
+                        : "border-border bg-card text-muted-foreground hover:bg-muted/60 hover:text-foreground",
                     )}
                   >
                     {option.label}
@@ -275,7 +284,7 @@ export function ReportsClient({
           {showCustomInputs ? (
             <form
               onSubmit={handleApplyCustomRange}
-              className="flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-end"
+              className="flex flex-col gap-3 border-t border-border pt-3 sm:flex-row sm:items-end"
             >
               <div className="space-y-1">
                 <Label htmlFor="report-from-date" className="text-xs">
@@ -303,15 +312,11 @@ export function ReportsClient({
                   required
                 />
               </div>
-              <Button
-                type="submit"
-                size="sm"
-                className="bg-indigo-600 text-white hover:bg-indigo-700"
-              >
+              <Button type="submit" size="sm">
                 Apply Range
               </Button>
               {customError ? (
-                <p className="text-xs font-medium text-rose-600">
+                <p className="text-xs font-medium text-destructive">
                   {customError}
                 </p>
               ) : null}
@@ -324,7 +329,7 @@ export function ReportsClient({
       <div
         role="tablist"
         aria-label="Report categories"
-        className="flex flex-wrap gap-2 border-b border-slate-200 pb-2"
+        className="flex flex-wrap gap-2 border-b border-border pb-2"
       >
         {REPORT_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -337,10 +342,10 @@ export function ReportsClient({
               aria-selected={isActive}
               onClick={() => handleTabChange(tab.value)}
               className={cn(
-                "inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                "inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
                 isActive
-                  ? "bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                  ? "bg-primary/10 text-primary ring-1 ring-primary/25"
+                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
               <Icon className="size-4" />
@@ -357,17 +362,17 @@ export function ReportsClient({
             <Card className="py-5">
               <CardContent className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     Total Invoiced
                   </p>
-                  <p className="truncate font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  <p className="truncate font-mono text-2xl font-semibold text-foreground tabular-nums">
                     {formatINR(data.revenue.totalInvoicedPaise)}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     Finalized non-cancelled invoices
                   </p>
                 </div>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                   <TrendingUp className="size-5" />
                 </span>
               </CardContent>
@@ -376,13 +381,13 @@ export function ReportsClient({
             <Card className="py-5">
               <CardContent className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     Total Collected
                   </p>
                   <p className="truncate font-mono text-2xl font-semibold text-emerald-700 tabular-nums">
                     {formatINR(data.revenue.totalCollectedPaise)}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     Valid payments in range
                   </p>
                 </div>
@@ -395,13 +400,13 @@ export function ReportsClient({
             <Card className="py-5">
               <CardContent className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     Outstanding
                   </p>
-                  <p className="truncate font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  <p className="truncate font-mono text-2xl font-semibold text-foreground tabular-nums">
                     {formatINR(data.revenue.outstandingPaise)}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     Unpaid on range invoices
                   </p>
                 </div>
@@ -414,13 +419,13 @@ export function ReportsClient({
             <Card className="py-5">
               <CardContent className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
-                  <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+                  <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                     Total Tax (GST)
                   </p>
-                  <p className="truncate font-mono text-2xl font-semibold text-slate-950 tabular-nums">
+                  <p className="truncate font-mono text-2xl font-semibold text-foreground tabular-nums">
                     {formatINR(data.revenue.totalTaxPaise)}
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-muted-foreground">
                     Tax billed in range
                   </p>
                 </div>
@@ -446,43 +451,38 @@ export function ReportsClient({
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
+          <Card className="gap-0 overflow-hidden py-0">
+            <CardHeader className="border-b border-border bg-muted/25 py-5">
               <CardTitle className="text-base">Monthly Breakdown</CardTitle>
               <CardDescription>
                 Exact integer-paise totals aggregated by calendar month.
               </CardDescription>
             </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[480px] text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-200 text-xs font-medium text-slate-500 uppercase">
-                      <th className="pr-4 pb-3">Month</th>
-                      <th className="pr-4 pb-3 text-right">Invoiced</th>
-                      <th className="pb-3 text-right">Collected</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {data.revenue.monthlyTrends.map((point) => (
-                      <tr
-                        key={point.monthKey}
-                        className="transition-colors hover:bg-slate-50/70"
-                      >
-                        <td className="py-3 pr-4 font-medium text-slate-900">
-                          {point.monthLabel}
-                        </td>
-                        <td className="py-3 pr-4 text-right font-mono font-semibold text-slate-950 tabular-nums">
-                          {formatINR(point.revenuePaise)}
-                        </td>
-                        <td className="py-3 text-right font-mono font-semibold text-emerald-700 tabular-nums">
-                          {formatINR(point.collectionPaise)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+            <CardContent className="p-0">
+              <DataTable>
+                <DataTableHeader>
+                  <DataTableRow className="hover:bg-transparent">
+                    <DataTableHead>Month</DataTableHead>
+                    <DataTableHead className="text-right">Invoiced</DataTableHead>
+                    <DataTableHead className="text-right">Collected</DataTableHead>
+                  </DataTableRow>
+                </DataTableHeader>
+                <DataTableBody>
+                  {data.revenue.monthlyTrends.map((point) => (
+                    <DataTableRow key={point.monthKey}>
+                      <DataTableCell className="font-medium text-foreground">
+                        {point.monthLabel}
+                      </DataTableCell>
+                      <DataTableCell className="text-right font-mono font-semibold text-foreground tabular-nums">
+                        {formatINR(point.revenuePaise)}
+                      </DataTableCell>
+                      <DataTableCell className="text-right font-mono font-semibold text-emerald-700 tabular-nums">
+                        {formatINR(point.collectionPaise)}
+                      </DataTableCell>
+                    </DataTableRow>
+                  ))}
+                </DataTableBody>
+              </DataTable>
             </CardContent>
           </Card>
         </div>
@@ -496,7 +496,7 @@ export function ReportsClient({
               {
                 label: "Total",
                 value: data.invoiceReport.totalInvoices,
-                tone: "text-slate-950",
+                tone: "text-foreground",
               },
               {
                 label: "Paid",
@@ -513,23 +513,23 @@ export function ReportsClient({
                 value: data.invoiceReport.overdueInvoices,
                 tone:
                   data.invoiceReport.overdueInvoices > 0
-                    ? "text-rose-700"
-                    : "text-slate-950",
+                    ? "text-destructive"
+                    : "text-foreground",
               },
               {
                 label: "Drafts",
                 value: data.invoiceReport.draftInvoices,
-                tone: "text-slate-700",
+                tone: "text-foreground",
               },
               {
                 label: "Cancelled",
                 value: data.invoiceReport.cancelledInvoices,
-                tone: "text-zinc-500",
+                tone: "text-muted-foreground",
               },
             ].map((stat) => (
               <Card key={stat.label} className="py-4">
                 <CardContent className="space-y-1">
-                  <p className="text-xs font-medium text-slate-500 uppercase">
+                  <p className="text-xs font-medium text-muted-foreground uppercase">
                     {stat.label}
                   </p>
                   <p
@@ -545,89 +545,146 @@ export function ReportsClient({
             ))}
           </div>
 
-          <Card>
-            <CardHeader>
+          <Card className="gap-0 overflow-hidden py-0">
+            <CardHeader className="border-b border-border bg-muted/25 py-5">
               <CardTitle className="text-base">Invoices in Range</CardTitle>
               <CardDescription>
                 All invoices dated between {formatDisplayDate(data.range.from)}{" "}
                 and {formatDisplayDate(data.range.to)}.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-0">
               {data.invoiceReport.rows.length === 0 ? (
-                <EmptyState
-                  compact
-                  icon={<FileText className="size-5" />}
-                  title="No invoices in this date range"
-                  description="Try expanding your date range or selecting a different preset to view invoice records."
-                />
+                <div className="p-6">
+                  <EmptyState
+                    compact
+                    icon={<FileText className="size-5" />}
+                    title="No invoices in this date range"
+                    description="Try expanding your date range or selecting a different preset to view invoice records."
+                  />
+                </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[780px] text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-xs font-medium text-slate-500 uppercase">
-                        <th className="pr-4 pb-3">Invoice</th>
-                        <th className="pr-4 pb-3">Customer</th>
-                        <th className="pr-4 pb-3">Date</th>
-                        <th className="pr-4 pb-3">Due</th>
-                        <th className="pr-4 pb-3">Status</th>
-                        <th className="pr-4 pb-3 text-right">Total</th>
-                        <th className="pr-4 pb-3 text-right">Paid</th>
-                        <th className="pb-3 text-right">Outstanding</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {data.invoiceReport.rows.map((row) => (
-                        <tr
-                          key={row.id}
-                          className="transition-colors hover:bg-slate-50/70"
-                        >
-                          <td className="py-3 pr-4 font-mono font-medium text-slate-900">
+                <>
+                  {/* Mobile list */}
+                  <div className="divide-y divide-border md:hidden">
+                    {data.invoiceReport.rows.map((row) => (
+                      <div key={row.id} className="space-y-2 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
                             <Link
                               href={
                                 row.effective_status === "draft"
                                   ? `/invoices/${row.id}/edit`
                                   : `/invoices/${row.id}`
                               }
-                              className="hover:text-indigo-600 hover:underline"
+                              className="font-mono text-sm font-semibold text-primary hover:underline"
                             >
                               {row.invoice_number ?? "DRAFT"}
                             </Link>
-                          </td>
-                          <td className="py-3 pr-4 text-slate-700">
-                            {row.customer_name}
-                          </td>
-                          <td className="py-3 pr-4 text-slate-500">
-                            {formatDisplayDate(row.invoice_date)}
-                          </td>
-                          <td className="py-3 pr-4 text-slate-500">
+                            <p className="truncate text-sm font-medium text-foreground">
+                              {row.customer_name}
+                            </p>
+                          </div>
+                          <StatusBadge status={row.effective_status} />
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>
+                            {formatDisplayDate(row.invoice_date)} · Due{" "}
                             {formatDisplayDate(row.due_date)}
-                          </td>
-                          <td className="py-3 pr-4">
-                            <StatusBadge status={row.effective_status} />
-                          </td>
-                          <td className="py-3 pr-4 text-right font-mono font-semibold text-slate-950 tabular-nums">
+                          </span>
+                          <span className="font-mono font-semibold text-foreground tabular-nums">
                             {formatINR(row.total_paise)}
-                          </td>
-                          <td className="py-3 pr-4 text-right font-mono text-emerald-700 tabular-nums">
-                            {formatINR(row.amount_paid_paise)}
-                          </td>
-                          <td
+                          </span>
+                        </div>
+
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-mono text-emerald-700 tabular-nums">
+                            Paid {formatINR(row.amount_paid_paise)}
+                          </span>
+                          <span
                             className={cn(
-                              "py-3 text-right font-mono font-medium tabular-nums",
+                              "font-mono font-medium tabular-nums",
                               row.outstanding_paise > 0 &&
                                 row.effective_status === "overdue"
-                                ? "text-rose-700"
-                                : "text-slate-900",
+                                ? "text-destructive"
+                                : "text-muted-foreground",
                             )}
                           >
-                            {formatINR(row.outstanding_paise)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                            Due {formatINR(row.outstanding_paise)}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop DataTable */}
+                  <div className="hidden md:block">
+                    <DataTable>
+                      <DataTableHeader>
+                        <DataTableRow className="hover:bg-transparent">
+                          <DataTableHead>Invoice</DataTableHead>
+                          <DataTableHead>Customer</DataTableHead>
+                          <DataTableHead>Date</DataTableHead>
+                          <DataTableHead>Due</DataTableHead>
+                          <DataTableHead>Status</DataTableHead>
+                          <DataTableHead className="text-right">Total</DataTableHead>
+                          <DataTableHead className="text-right">Paid</DataTableHead>
+                          <DataTableHead className="text-right">
+                            Outstanding
+                          </DataTableHead>
+                        </DataTableRow>
+                      </DataTableHeader>
+                      <DataTableBody>
+                        {data.invoiceReport.rows.map((row) => (
+                          <DataTableRow key={row.id}>
+                            <DataTableCell className="font-mono font-medium text-foreground">
+                              <Link
+                                href={
+                                  row.effective_status === "draft"
+                                    ? `/invoices/${row.id}/edit`
+                                    : `/invoices/${row.id}`
+                                }
+                                className="text-primary hover:underline"
+                              >
+                                {row.invoice_number ?? "DRAFT"}
+                              </Link>
+                            </DataTableCell>
+                            <DataTableCell className="text-foreground">
+                              {row.customer_name}
+                            </DataTableCell>
+                            <DataTableCell className="text-muted-foreground whitespace-nowrap">
+                              {formatDisplayDate(row.invoice_date)}
+                            </DataTableCell>
+                            <DataTableCell className="text-muted-foreground whitespace-nowrap">
+                              {formatDisplayDate(row.due_date)}
+                            </DataTableCell>
+                            <DataTableCell>
+                              <StatusBadge status={row.effective_status} />
+                            </DataTableCell>
+                            <DataTableCell className="text-right font-mono font-semibold text-foreground tabular-nums">
+                              {formatINR(row.total_paise)}
+                            </DataTableCell>
+                            <DataTableCell className="text-right font-mono text-emerald-700 tabular-nums">
+                              {formatINR(row.amount_paid_paise)}
+                            </DataTableCell>
+                            <DataTableCell
+                              className={cn(
+                                "text-right font-mono font-medium tabular-nums",
+                                row.outstanding_paise > 0 &&
+                                  row.effective_status === "overdue"
+                                  ? "text-destructive"
+                                  : "text-foreground",
+                              )}
+                            >
+                              {formatINR(row.outstanding_paise)}
+                            </DataTableCell>
+                          </DataTableRow>
+                        ))}
+                      </DataTableBody>
+                    </DataTable>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
@@ -637,8 +694,8 @@ export function ReportsClient({
       {/* Customers Tab */}
       {activeTab === "customers" ? (
         <div role="tabpanel" aria-label="Customer report" className="space-y-6">
-          <Card>
-            <CardHeader>
+          <Card className="gap-0 overflow-hidden py-0">
+            <CardHeader className="border-b border-border bg-muted/25 py-5">
               <CardTitle className="text-base">
                 Customer Billing Summary
               </CardTitle>
@@ -648,110 +705,183 @@ export function ReportsClient({
                 invoices), alongside recent valid payments recorded in range.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="p-0">
               {data.customerReport.rows.length === 0 ? (
-                <EmptyState
-                  compact
-                  icon={<AlertTriangle className="size-5 text-slate-400" />}
-                  title="No customer billing activity in this range"
-                  description="Finalized non-cancelled invoices within the selected date range will appear here grouped by customer."
-                />
+                <div className="p-6">
+                  <EmptyState
+                    compact
+                    icon={<AlertTriangle className="size-5 text-muted-foreground" />}
+                    title="No customer billing activity in this range"
+                    description="Finalized non-cancelled invoices within the selected date range will appear here grouped by customer."
+                  />
+                </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[820px] text-left text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-200 text-xs font-medium text-slate-500 uppercase">
-                        <th className="pr-4 pb-3">Customer</th>
-                        <th className="pr-4 pb-3 text-right">Invoices</th>
-                        <th className="pr-4 pb-3 text-right">Invoiced</th>
-                        <th className="pr-4 pb-3 text-right">Collected</th>
-                        <th className="pr-4 pb-3 text-right">Outstanding</th>
-                        <th className="pb-3">Recent Payments (in range)</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-100">
-                      {data.customerReport.rows.map((row) => (
-                        <tr
-                          key={row.customerId}
-                          className="align-top transition-colors hover:bg-slate-50/70"
-                        >
-                          <td className="py-3 pr-4">
+                <>
+                  {/* Mobile list */}
+                  <div className="divide-y divide-border md:hidden">
+                    {data.customerReport.rows.map((row) => (
+                      <div key={row.customerId} className="space-y-2 p-4">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
                             {row.customerId !== "unassigned" ? (
                               <Link
                                 href={`/customers/${row.customerId}`}
-                                className="font-medium text-slate-900 hover:text-indigo-600 hover:underline"
+                                className="font-medium text-foreground hover:text-primary hover:underline"
                               >
                                 {row.customerName}
                               </Link>
                             ) : (
-                              <span className="font-medium text-slate-900">
+                              <span className="font-medium text-foreground">
                                 {row.customerName}
                               </span>
                             )}
                             {row.gstin || row.email ? (
-                              <p className="text-xs text-slate-500">
+                              <p className="truncate text-xs text-muted-foreground">
                                 {[row.gstin, row.email]
                                   .filter(Boolean)
                                   .join(" · ")}
                               </p>
                             ) : null}
-                          </td>
-                          <td className="py-3 pr-4 text-right font-mono text-slate-700 tabular-nums">
-                            {row.invoiceCount}
-                          </td>
-                          <td className="py-3 pr-4 text-right font-mono font-semibold text-slate-950 tabular-nums">
-                            {formatINR(row.invoicedPaise)}
-                          </td>
-                          <td className="py-3 pr-4 text-right font-mono text-emerald-700 tabular-nums">
-                            {formatINR(row.collectedPaise)}
-                          </td>
-                          <td
-                            className={cn(
-                              "py-3 pr-4 text-right font-mono font-medium tabular-nums",
-                              row.outstandingPaise > 0
-                                ? "text-amber-700"
-                                : "text-slate-600",
-                            )}
-                          >
-                            {formatINR(row.outstandingPaise)}
-                          </td>
-                          <td className="py-3">
-                            {row.recentPayments.length === 0 ? (
-                              <span className="text-xs text-slate-400">
-                                No payments in range
-                              </span>
-                            ) : (
-                              <ul className="space-y-1 text-xs text-slate-600">
-                                {row.recentPayments.map((payment) => (
-                                  <li
-                                    key={payment.id}
-                                    className="flex items-center justify-between gap-3"
-                                  >
-                                    <span>
-                                      {formatDisplayDate(payment.payment_date)}{" "}
-                                      ·{" "}
-                                      {
-                                        PAYMENT_METHOD_LABELS[
-                                          payment.payment_method
-                                        ]
-                                      }
-                                      {payment.invoice_number
-                                        ? ` (${payment.invoice_number})`
-                                        : ""}
-                                    </span>
-                                    <span className="font-mono font-medium text-emerald-700 tabular-nums">
-                                      {formatINR(payment.amount_paise)}
-                                    </span>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          </div>
+                          <span className="shrink-0 font-mono text-xs text-muted-foreground tabular-nums">
+                            {row.invoiceCount}{" "}
+                            {row.invoiceCount === 1 ? "invoice" : "invoices"}
+                          </span>
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 rounded-lg bg-muted/35 p-2.5 text-xs">
+                          <div>
+                            <p className="text-muted-foreground">Invoiced</p>
+                            <p className="font-mono font-semibold text-foreground tabular-nums">
+                              {formatINR(row.invoicedPaise)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Collected</p>
+                            <p className="font-mono font-medium text-emerald-700 tabular-nums">
+                              {formatINR(row.collectedPaise)}
+                            </p>
+                          </div>
+                          <div>
+                            <p className="text-muted-foreground">Outstanding</p>
+                            <p
+                              className={cn(
+                                "font-mono font-medium tabular-nums",
+                                row.outstandingPaise > 0
+                                  ? "text-amber-700"
+                                  : "text-muted-foreground",
+                              )}
+                            >
+                              {formatINR(row.outstandingPaise)}
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Desktop DataTable */}
+                  <div className="hidden md:block">
+                    <DataTable>
+                      <DataTableHeader>
+                        <DataTableRow className="hover:bg-transparent">
+                          <DataTableHead>Customer</DataTableHead>
+                          <DataTableHead className="text-right">
+                            Invoices
+                          </DataTableHead>
+                          <DataTableHead className="text-right">
+                            Invoiced
+                          </DataTableHead>
+                          <DataTableHead className="text-right">
+                            Collected
+                          </DataTableHead>
+                          <DataTableHead className="text-right">
+                            Outstanding
+                          </DataTableHead>
+                          <DataTableHead>Recent Payments (in range)</DataTableHead>
+                        </DataTableRow>
+                      </DataTableHeader>
+                      <DataTableBody>
+                        {data.customerReport.rows.map((row) => (
+                          <DataTableRow key={row.customerId} className="align-top">
+                            <DataTableCell>
+                              {row.customerId !== "unassigned" ? (
+                                <Link
+                                  href={`/customers/${row.customerId}`}
+                                  className="font-medium text-foreground hover:text-primary hover:underline"
+                                >
+                                  {row.customerName}
+                                </Link>
+                              ) : (
+                                <span className="font-medium text-foreground">
+                                  {row.customerName}
+                                </span>
+                              )}
+                              {row.gstin || row.email ? (
+                                <p className="text-xs text-muted-foreground">
+                                  {[row.gstin, row.email]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </p>
+                              ) : null}
+                            </DataTableCell>
+                            <DataTableCell className="text-right font-mono text-muted-foreground tabular-nums">
+                              {row.invoiceCount}
+                            </DataTableCell>
+                            <DataTableCell className="text-right font-mono font-semibold text-foreground tabular-nums">
+                              {formatINR(row.invoicedPaise)}
+                            </DataTableCell>
+                            <DataTableCell className="text-right font-mono text-emerald-700 tabular-nums">
+                              {formatINR(row.collectedPaise)}
+                            </DataTableCell>
+                            <DataTableCell
+                              className={cn(
+                                "text-right font-mono font-medium tabular-nums",
+                                row.outstandingPaise > 0
+                                  ? "text-amber-700"
+                                  : "text-muted-foreground",
+                              )}
+                            >
+                              {formatINR(row.outstandingPaise)}
+                            </DataTableCell>
+                            <DataTableCell>
+                              {row.recentPayments.length === 0 ? (
+                                <span className="text-xs text-muted-foreground">
+                                  No payments in range
+                                </span>
+                              ) : (
+                                <ul className="space-y-1 text-xs text-muted-foreground">
+                                  {row.recentPayments.map((payment) => (
+                                    <li
+                                      key={payment.id}
+                                      className="flex items-center justify-between gap-3"
+                                    >
+                                      <span>
+                                        {formatDisplayDate(payment.payment_date)}{" "}
+                                        ·{" "}
+                                        {
+                                          PAYMENT_METHOD_LABELS[
+                                            payment.payment_method
+                                          ]
+                                        }
+                                        {payment.invoice_number
+                                          ? ` (${payment.invoice_number})`
+                                          : ""}
+                                      </span>
+                                      <span className="font-mono font-medium text-emerald-700 tabular-nums">
+                                        {formatINR(payment.amount_paise)}
+                                      </span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              )}
+                            </DataTableCell>
+                          </DataTableRow>
+                        ))}
+                      </DataTableBody>
+                    </DataTable>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

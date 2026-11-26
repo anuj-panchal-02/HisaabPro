@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { ReportsClient } from "@/components/reports/reports-client";
+import { Skeleton } from "@/components/ui/skeleton";
 import { canExportCsv } from "@/lib/billing/entitlements";
 import { getTodayIstDate } from "@/lib/billing/status";
 import { getBusinessBillingContext } from "@/lib/queries/billing";
@@ -25,24 +26,24 @@ function ReportsSkeleton() {
     <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
-          <div className="h-7 w-36 animate-pulse rounded-md bg-slate-200/80" />
-          <div className="h-4 w-80 animate-pulse rounded-md bg-slate-200/60" />
+          <Skeleton className="h-7 w-36" />
+          <Skeleton className="h-4 w-80 max-w-full" />
         </div>
-        <div className="h-9 w-40 animate-pulse rounded-lg bg-slate-200/80" />
+        <Skeleton className="h-9 w-40 rounded-lg" />
       </div>
 
-      <div className="h-16 animate-pulse rounded-xl border border-slate-200/80 bg-white" />
+      <Skeleton className="h-16 rounded-xl border border-border" />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div
+          <Skeleton
             key={index}
-            className="h-28 animate-pulse rounded-xl border border-slate-200/80 bg-white"
+            className="h-28 rounded-xl border border-border"
           />
         ))}
       </div>
 
-      <div className="h-[360px] animate-pulse rounded-xl border border-slate-200/80 bg-white" />
+      <Skeleton className="h-[360px] rounded-xl border border-border" />
     </div>
   );
 }

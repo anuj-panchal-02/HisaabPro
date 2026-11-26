@@ -16,10 +16,20 @@ import {
   ReversePaymentDialog,
   type ReversePaymentTarget,
 } from "@/components/payments/reverse-payment-dialog";
-import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  DataTable,
+  DataTableBody,
+  DataTableCell,
+  DataTableHead,
+  DataTableHeader,
+  DataTableRow,
+} from "@/components/ui/data-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { formatINR } from "@/lib/format";
 import {
   computePaymentSummary,
@@ -57,12 +67,12 @@ function formatDateLabel(isoDate: string): string {
 }
 
 const METHOD_BADGE_CLASSES: Record<PaymentMethod, string> = {
-  upi: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  upi: "border-primary/25 bg-primary/10 text-primary",
   bank_transfer: "border-blue-200 bg-blue-50 text-blue-700",
   cash: "border-emerald-200 bg-emerald-50 text-emerald-700",
   cheque: "border-amber-200 bg-amber-50 text-amber-800",
   card: "border-purple-200 bg-purple-50 text-purple-700",
-  other: "border-slate-200 bg-slate-100 text-slate-700",
+  other: "border-border bg-muted text-muted-foreground",
 };
 
 export function PaymentsLedgerClient({
@@ -109,10 +119,10 @@ export function PaymentsLedgerClient({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
             Payments
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-muted-foreground">
             Track collected invoice payments, transaction references, and reversal
             audit records.
           </p>
@@ -128,16 +138,16 @@ export function PaymentsLedgerClient({
 
       {/* KPI Summary Strip */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <Card className="border-slate-200/80 py-0">
+        <Card className="py-0">
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 Total Collected
               </p>
-              <p className="mt-1 text-2xl font-bold text-slate-950 tabular-nums">
+              <p className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
                 {formatINR(summary.totalCollectedPaise)}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Excludes reversed entries
               </p>
             </div>
@@ -147,41 +157,41 @@ export function PaymentsLedgerClient({
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200/80 py-0">
+        <Card className="py-0">
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 Valid Transactions
               </p>
-              <p className="mt-1 text-2xl font-bold text-slate-950 tabular-nums">
+              <p className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
                 {summary.validCount}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-muted-foreground">
                 Active payment receipts
               </p>
             </div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <CheckCircle2 className="size-5" />
             </span>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200/80 py-0">
+        <Card className="py-0">
           <CardContent className="flex items-center justify-between p-5">
             <div>
-              <p className="text-xs font-medium tracking-wide text-slate-500 uppercase">
+              <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 Reversed Transactions
               </p>
-              <p className="mt-1 text-2xl font-bold text-slate-950 tabular-nums">
+              <p className="mt-1 font-mono text-2xl font-semibold text-foreground tabular-nums">
                 {summary.reversedCount}
               </p>
-              <p className="mt-0.5 text-xs text-slate-500 tabular-nums">
+              <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
                 {summary.reversedCount > 0
                   ? `${formatINR(summary.totalReversedPaise)} reversed`
                   : "No reversals logged"}
               </p>
             </div>
-            <span className="flex size-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+            <span className="flex size-10 items-center justify-center rounded-xl bg-destructive/10 text-destructive">
               <RotateCcw className="size-5" />
             </span>
           </CardContent>
@@ -207,24 +217,21 @@ export function PaymentsLedgerClient({
                 onSuccess={() => router.refresh()}
               />
             ) : (
-              <Link
-                href="/invoices"
-                className="inline-flex h-9 items-center justify-center rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-xs transition-colors hover:bg-indigo-700"
-              >
+              <Link href="/invoices" className={buttonVariants()}>
                 Go to Invoices
               </Link>
             )
           }
-          className="bg-white shadow-xs"
+          className="bg-card shadow-xs"
         />
       ) : (
         <Card className="gap-0 overflow-hidden py-0">
           {/* Toolbar */}
-          <div className="flex flex-col gap-3 border-b border-slate-200/80 bg-slate-50/50 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:px-6">
+          <div className="flex flex-col gap-3 border-b border-border bg-muted/35 px-4 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:px-6">
             <div
               role="tablist"
               aria-label="Payment status filter"
-              className="inline-flex w-fit rounded-lg border border-slate-200/80 bg-white p-1"
+              className="inline-flex w-fit rounded-lg border border-border bg-card p-1"
             >
               {(
                 [
@@ -246,10 +253,10 @@ export function PaymentsLedgerClient({
                     aria-selected={selected}
                     onClick={() => setStatusFilter(tab.id)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
                       selected
-                        ? "bg-indigo-50 text-indigo-700"
-                        : "text-slate-600 hover:text-slate-900",
+                        ? "bg-primary/10 text-primary"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
                     <span>{tab.label}</span>
@@ -257,8 +264,8 @@ export function PaymentsLedgerClient({
                       className={cn(
                         "rounded-full px-1.5 py-0.2 text-[11px] tabular-nums",
                         selected
-                          ? "bg-indigo-100 text-indigo-700"
-                          : "bg-slate-100 text-slate-600",
+                          ? "bg-primary/15 text-primary"
+                          : "bg-muted text-muted-foreground",
                       )}
                     >
                       {tab.count}
@@ -269,13 +276,14 @@ export function PaymentsLedgerClient({
             </div>
 
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <select
+              <Select
                 aria-label="Filter by payment method"
                 value={methodFilter}
                 onChange={(event) =>
                   setMethodFilter(event.target.value as "all" | PaymentMethod)
                 }
-                className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-xs outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15"
+                wrapperClassName="w-full sm:w-44"
+                className="bg-card text-xs font-medium"
               >
                 <option value="all">All Methods</option>
                 {PAYMENT_METHODS.map((method) => (
@@ -283,23 +291,23 @@ export function PaymentsLedgerClient({
                     {PAYMENT_METHOD_LABELS[method]}
                   </option>
                 ))}
-              </select>
+              </Select>
 
               <div className="relative w-full sm:w-64">
-                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   type="search"
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search invoice #, customer, ref..."
-                  className="bg-white pr-8 pl-9"
+                  className="bg-card pr-8 pl-9"
                 />
                 {searchQuery ? (
                   <button
                     type="button"
                     aria-label="Clear search"
                     onClick={() => setSearchQuery("")}
-                    className="absolute top-1/2 right-2.5 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                    className="absolute top-1/2 right-2.5 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
                   >
                     <X className="size-3.5" />
                   </button>
@@ -310,10 +318,10 @@ export function PaymentsLedgerClient({
 
           {filteredPayments.length === 0 ? (
             <div className="px-6 py-12 text-center">
-              <p className="text-sm font-medium text-slate-900">
+              <p className="text-sm font-medium text-foreground">
                 No matching payments found
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Try adjusting your status tab, payment method filter, or search
                 query.
               </p>
@@ -330,167 +338,295 @@ export function PaymentsLedgerClient({
               ) : null}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold tracking-wider text-slate-500 uppercase">
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Invoice #</th>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Method</th>
-                    <th className="px-4 py-3">Reference</th>
-                    <th className="px-4 py-3 text-right">Amount</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {filteredPayments.map((payment) => {
-                    const isReversed = payment.status === "reversed";
-                    const customerDisplay =
-                      payment.customer_business_name ||
-                      payment.customer_name ||
-                      "Customer";
+            <>
+              {/* Mobile card layout */}
+              <div className="divide-y divide-border md:hidden">
+                {filteredPayments.map((payment) => {
+                  const isReversed = payment.status === "reversed";
+                  const customerDisplay =
+                    payment.customer_business_name ||
+                    payment.customer_name ||
+                    "Customer";
 
-                    return (
-                      <tr
-                        key={payment.id}
-                        className={cn(
-                          "transition-colors hover:bg-slate-50/80",
-                          isReversed && "bg-slate-50/40",
-                        )}
-                      >
-                        <td className="px-4 py-3 text-slate-600 whitespace-nowrap">
-                          {formatDateLabel(payment.payment_date)}
-                        </td>
-
-                        <td className="px-4 py-3 whitespace-nowrap">
+                  return (
+                    <div
+                      key={payment.id}
+                      className={cn(
+                        "space-y-3 p-4",
+                        isReversed && "bg-muted/30",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="min-w-0">
                           <Link
                             href={`/invoices/${payment.invoice_id}`}
-                            className="font-mono text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                            className="font-mono text-sm font-semibold text-primary hover:underline"
                           >
                             {payment.invoice_number ?? "View Invoice"}
                           </Link>
-                        </td>
-
-                        <td className="px-4 py-3">
-                          {payment.customer_id ? (
-                            <Link
-                              href={`/customers/${payment.customer_id}`}
-                              className="font-medium text-slate-900 hover:text-indigo-600"
-                            >
-                              {customerDisplay}
-                            </Link>
-                          ) : (
-                            <span className="font-medium text-slate-900">
-                              {customerDisplay}
-                            </span>
-                          )}
+                          <div className="mt-0.5 truncate text-sm font-medium text-foreground">
+                            {payment.customer_id ? (
+                              <Link
+                                href={`/customers/${payment.customer_id}`}
+                                className="hover:text-primary"
+                              >
+                                {customerDisplay}
+                              </Link>
+                            ) : (
+                              customerDisplay
+                            )}
+                          </div>
                           {payment.customer_business_name &&
                           payment.customer_name ? (
-                            <p className="text-xs text-slate-500">
+                            <p className="truncate text-xs text-muted-foreground">
                               {payment.customer_name}
                             </p>
                           ) : null}
-                        </td>
+                        </div>
 
-                        <td className="px-4 py-3 whitespace-nowrap">
-                          <span
+                        <div className="shrink-0 text-right">
+                          <p
                             className={cn(
-                              "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium",
-                              METHOD_BADGE_CLASSES[payment.payment_method],
+                              "font-mono text-sm font-semibold tabular-nums",
+                              isReversed
+                                ? "text-muted-foreground line-through"
+                                : "text-emerald-700",
                             )}
                           >
-                            {PAYMENT_METHOD_LABELS[payment.payment_method]}
-                          </span>
-                        </td>
-
-                        <td className="max-w-48 px-4 py-3">
-                          <p className="truncate text-slate-700">
-                            {payment.transaction_reference ?? "—"}
+                            {formatINR(payment.amount_paise)}
                           </p>
-                          {payment.notes ? (
-                            <p
-                              title={payment.notes}
-                              className="truncate text-xs text-slate-400"
-                            >
-                              {payment.notes}
+                          <p className="mt-0.5 text-xs text-muted-foreground">
+                            {formatDateLabel(payment.payment_date)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant="outline"
+                            className={METHOD_BADGE_CLASSES[payment.payment_method]}
+                          >
+                            {PAYMENT_METHOD_LABELS[payment.payment_method]}
+                          </Badge>
+                          <Badge variant={isReversed ? "destructive" : "success"}>
+                            {isReversed ? "Reversed" : "Valid"}
+                          </Badge>
+                        </div>
+
+                        {!isReversed ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={() =>
+                              setReverseTarget({
+                                id: payment.id,
+                                amount_paise: payment.amount_paise,
+                                payment_method: payment.payment_method,
+                                payment_date: payment.payment_date,
+                                invoice_number: payment.invoice_number,
+                                transaction_reference:
+                                  payment.transaction_reference,
+                              })
+                            }
+                            className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                          >
+                            <RotateCcw className="size-3" />
+                            Reverse
+                          </Button>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            Voided
+                          </span>
+                        )}
+                      </div>
+
+                      {payment.transaction_reference ||
+                      payment.notes ||
+                      (isReversed && payment.reversal_reason) ? (
+                        <div className="space-y-0.5 text-xs text-muted-foreground">
+                          {payment.transaction_reference ? (
+                            <p className="truncate">
+                              Ref:{" "}
+                              <span className="font-mono text-foreground">
+                                {payment.transaction_reference}
+                              </span>
                             </p>
                           ) : null}
-                        </td>
+                          {payment.notes ? (
+                            <p className="truncate">{payment.notes}</p>
+                          ) : null}
+                          {isReversed && payment.reversal_reason ? (
+                            <p className="truncate text-destructive">
+                              Reason: {payment.reversal_reason}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
 
-                        <td
-                          className={cn(
-                            "px-4 py-3 text-right whitespace-nowrap tabular-nums",
-                            isReversed
-                              ? "font-medium text-slate-400 line-through"
-                              : "font-semibold text-emerald-700",
-                          )}
+              {/* Desktop table layout */}
+              <div className="hidden md:block">
+                <DataTable>
+                  <DataTableHeader>
+                    <DataTableRow className="hover:bg-transparent">
+                      <DataTableHead>Date</DataTableHead>
+                      <DataTableHead>Invoice #</DataTableHead>
+                      <DataTableHead>Customer</DataTableHead>
+                      <DataTableHead>Method</DataTableHead>
+                      <DataTableHead>Reference</DataTableHead>
+                      <DataTableHead className="text-right">Amount</DataTableHead>
+                      <DataTableHead>Status</DataTableHead>
+                      <DataTableHead className="text-right">Action</DataTableHead>
+                    </DataTableRow>
+                  </DataTableHeader>
+                  <DataTableBody>
+                    {filteredPayments.map((payment) => {
+                      const isReversed = payment.status === "reversed";
+                      const customerDisplay =
+                        payment.customer_business_name ||
+                        payment.customer_name ||
+                        "Customer";
+
+                      return (
+                        <DataTableRow
+                          key={payment.id}
+                          className={cn(isReversed && "bg-muted/30")}
                         >
-                          {formatINR(payment.amount_paise)}
-                        </td>
+                          <DataTableCell className="text-muted-foreground whitespace-nowrap">
+                            {formatDateLabel(payment.payment_date)}
+                          </DataTableCell>
 
-                        <td className="max-w-52 px-4 py-3">
-                          {isReversed ? (
-                            <div title={payment.reversal_reason ?? undefined}>
-                              <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-700">
+                          <DataTableCell className="whitespace-nowrap">
+                            <Link
+                              href={`/invoices/${payment.invoice_id}`}
+                              className="font-mono text-sm font-semibold text-primary hover:underline"
+                            >
+                              {payment.invoice_number ?? "View Invoice"}
+                            </Link>
+                          </DataTableCell>
+
+                          <DataTableCell>
+                            {payment.customer_id ? (
+                              <Link
+                                href={`/customers/${payment.customer_id}`}
+                                className="font-medium text-foreground hover:text-primary"
+                              >
+                                {customerDisplay}
+                              </Link>
+                            ) : (
+                              <span className="font-medium text-foreground">
+                                {customerDisplay}
+                              </span>
+                            )}
+                            {payment.customer_business_name &&
+                            payment.customer_name ? (
+                              <p className="text-xs text-muted-foreground">
+                                {payment.customer_name}
+                              </p>
+                            ) : null}
+                          </DataTableCell>
+
+                          <DataTableCell className="whitespace-nowrap">
+                            <Badge
+                              variant="outline"
+                              className={METHOD_BADGE_CLASSES[payment.payment_method]}
+                            >
+                              {PAYMENT_METHOD_LABELS[payment.payment_method]}
+                            </Badge>
+                          </DataTableCell>
+
+                          <DataTableCell className="max-w-48">
+                            <p className="truncate text-foreground">
+                              {payment.transaction_reference ?? "—"}
+                            </p>
+                            {payment.notes ? (
+                              <p
+                                title={payment.notes}
+                                className="truncate text-xs text-muted-foreground"
+                              >
+                                {payment.notes}
+                              </p>
+                            ) : null}
+                          </DataTableCell>
+
+                          <DataTableCell
+                            className={cn(
+                              "text-right font-mono whitespace-nowrap tabular-nums",
+                              isReversed
+                                ? "font-medium text-muted-foreground line-through"
+                                : "font-semibold text-emerald-700",
+                            )}
+                          >
+                            {formatINR(payment.amount_paise)}
+                          </DataTableCell>
+
+                          <DataTableCell className="max-w-52">
+                            {isReversed ? (
+                              <div title={payment.reversal_reason ?? undefined}>
+                                <Badge variant="destructive">
+                                  <span
+                                    aria-hidden="true"
+                                    className="size-1.5 rounded-full bg-current"
+                                  />
+                                  Reversed
+                                </Badge>
+                                {payment.reversal_reason ? (
+                                  <p className="mt-1 truncate text-[11px] text-muted-foreground">
+                                    {payment.reversal_reason}
+                                  </p>
+                                ) : null}
+                              </div>
+                            ) : (
+                              <Badge variant="success">
                                 <span
                                   aria-hidden="true"
-                                  className="size-1.5 rounded-full bg-rose-500"
+                                  className="size-1.5 rounded-full bg-current"
                                 />
-                                Reversed
-                              </span>
-                              {payment.reversal_reason ? (
-                                <p className="mt-1 truncate text-[11px] text-slate-500">
-                                  {payment.reversal_reason}
-                                </p>
-                              ) : null}
-                            </div>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700">
-                              <span
-                                aria-hidden="true"
-                                className="size-1.5 rounded-full bg-emerald-500"
-                              />
-                              Valid
-                            </span>
-                          )}
-                        </td>
+                                Valid
+                              </Badge>
+                            )}
+                          </DataTableCell>
 
-                        <td className="px-4 py-3 text-right whitespace-nowrap">
-                          {!isReversed ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              onClick={() =>
-                                setReverseTarget({
-                                  id: payment.id,
-                                  amount_paise: payment.amount_paise,
-                                  payment_method: payment.payment_method,
-                                  payment_date: payment.payment_date,
-                                  invoice_number: payment.invoice_number,
-                                  transaction_reference:
-                                    payment.transaction_reference,
-                                })
-                              }
-                              className="h-7 border-rose-200 px-2.5 text-xs text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                            >
-                              <RotateCcw className="mr-1 size-3" />
-                              Reverse
-                            </Button>
-                          ) : (
-                            <span className="text-xs text-slate-400">
-                              Voided
-                            </span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+                          <DataTableCell className="text-right whitespace-nowrap">
+                            {!isReversed ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="xs"
+                                onClick={() =>
+                                  setReverseTarget({
+                                    id: payment.id,
+                                    amount_paise: payment.amount_paise,
+                                    payment_method: payment.payment_method,
+                                    payment_date: payment.payment_date,
+                                    invoice_number: payment.invoice_number,
+                                    transaction_reference:
+                                      payment.transaction_reference,
+                                  })
+                                }
+                                className="border-destructive/30 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                              >
+                                <RotateCcw className="size-3" />
+                                Reverse
+                              </Button>
+                            ) : (
+                              <span className="text-xs text-muted-foreground">
+                                Voided
+                              </span>
+                            )}
+                          </DataTableCell>
+                        </DataTableRow>
+                      );
+                    })}
+                  </DataTableBody>
+                </DataTable>
+              </div>
+            </>
           )}
         </Card>
       )}

@@ -4,6 +4,7 @@ import {
   SettingsTabs,
   type SettingsTabId,
 } from "@/components/settings/settings-tabs";
+import { Skeleton } from "@/components/ui/skeleton";
 import { getBusinessBillingContext } from "@/lib/queries/billing";
 import {
   getAuthenticatedUserEmail,
@@ -37,11 +38,11 @@ function SettingsSkeleton() {
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <div className="h-7 w-32 animate-pulse rounded-md bg-slate-200/80" />
-        <div className="h-4 w-80 animate-pulse rounded-md bg-slate-200/60" />
+        <Skeleton className="h-7 w-32" />
+        <Skeleton className="h-4 w-80 max-w-full" />
       </div>
-      <div className="h-12 animate-pulse rounded-xl border border-slate-200/80 bg-white" />
-      <div className="h-[460px] animate-pulse rounded-xl border border-slate-200/80 bg-white" />
+      <Skeleton className="h-12 rounded-xl border border-border" />
+      <Skeleton className="h-[460px] rounded-xl border border-border" />
     </div>
   );
 }

@@ -29,6 +29,7 @@ import {
 } from "@/actions/business";
 import { AuthAlert, PasswordInput } from "@/components/auth/auth-feedback";
 import { BillingSettingsTab } from "@/components/billing/billing-settings-tab";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -39,6 +40,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import type { BusinessBillingContext } from "@/lib/queries/billing";
 import type { ResolvedBusinessSettings } from "@/lib/queries/settings";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/schemas/auth";
@@ -81,11 +83,8 @@ const SETTINGS_TABS: ReadonlyArray<{
   { id: "account", label: "Account Settings", icon: ShieldCheck },
 ];
 
-const SELECT_CLASS_NAME =
-  "flex h-9 w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-xs transition-[color,box-shadow] outline-none disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
-
 const TEXTAREA_CLASS_NAME =
-  "flex min-h-[88px] w-full min-w-0 rounded-lg border border-input bg-transparent px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
+  "flex min-h-[88px] w-full min-w-0 rounded-lg border border-input bg-background px-3 py-2 text-sm shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20";
 
 const GST_RATE_LABELS: Record<(typeof ALLOWED_GST_RATE_BPS)[number], string> = {
   0: "0% (Exempt / Nil)",
@@ -304,7 +303,7 @@ function BusinessProfileTab({
 
   return (
     <Card>
-      <CardHeader className="border-b border-slate-100">
+      <CardHeader className="border-b border-border">
         <CardTitle>Business Profile</CardTitle>
         <CardDescription>
           Manage your business identity, GSTIN, address, and logo shown on
@@ -319,7 +318,7 @@ function BusinessProfileTab({
           ) : null}
 
           {/* Logo management */}
-          <div className="flex flex-col gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-4">
               {displayedLogo ? (
                 <Image
@@ -328,10 +327,10 @@ function BusinessProfileTab({
                   width={64}
                   height={64}
                   unoptimized
-                  className="size-16 shrink-0 rounded-xl border border-slate-200 bg-white object-cover"
+                  className="size-16 shrink-0 rounded-xl border border-border bg-card object-cover"
                 />
               ) : (
-                <div className="flex size-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white text-slate-400">
+                <div className="flex size-16 shrink-0 items-center justify-center rounded-xl border border-dashed border-border bg-card text-muted-foreground">
                   <Building2 className="size-7" />
                 </div>
               )}
@@ -339,7 +338,7 @@ function BusinessProfileTab({
               <div className="space-y-1">
                 <Label
                   htmlFor="settings-business-logo"
-                  className="text-sm font-medium text-slate-900"
+                  className="text-sm font-medium text-foreground"
                 >
                   Business Logo
                 </Label>
@@ -348,7 +347,7 @@ function BusinessProfileTab({
                   workspace.
                 </p>
                 {logoFile ? (
-                  <p className="text-xs font-medium text-indigo-700">
+                  <p className="text-xs font-medium text-primary">
                     Selected: {logoFile.name} (click Save Business Profile to
                     apply)
                   </p>
@@ -497,10 +496,9 @@ function BusinessProfileTab({
                 State / Union Territory{" "}
                 <span className="text-destructive">*</span>
               </Label>
-              <select
+              <Select
                 id="settings-state"
                 aria-invalid={Boolean(errors.state)}
-                className={SELECT_CLASS_NAME}
                 {...register("state")}
               >
                 <option value="">Select state or union territory</option>
@@ -509,7 +507,7 @@ function BusinessProfileTab({
                     {stateName}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.state ? (
                 <p className="text-xs text-destructive">
                   {errors.state.message}
@@ -556,22 +554,18 @@ function BusinessProfileTab({
             </div>
           </div>
 
-          <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm">
-            <div className="flex items-center gap-2 text-slate-700">
-              <Lock className="size-4 text-slate-500" />
+          <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-sm">
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Lock className="size-4 text-muted-foreground" />
               <span>Workspace currency (locked for MVP)</span>
             </div>
-            <span className="rounded-md bg-white px-2.5 py-0.5 font-medium text-slate-900 ring-1 ring-slate-200">
+            <Badge variant="outline" className="bg-card font-medium text-foreground">
               INR (₹)
-            </span>
+            </Badge>
           </div>
 
           <div className="flex justify-end">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
-            >
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
@@ -662,7 +656,7 @@ function InvoicePreferencesTab({
 
   return (
     <Card>
-      <CardHeader className="border-b border-slate-100">
+      <CardHeader className="border-b border-border">
         <CardTitle>Invoice Preferences</CardTitle>
         <CardDescription>
           Configure invoice numbering, default payment terms, and pre-filled
@@ -694,7 +688,7 @@ function InvoicePreferencesTab({
               ) : (
                 <p className="text-xs text-muted-foreground">
                   Next invoice preview:{" "}
-                  <span className="font-mono font-medium text-slate-900">
+                  <span className="font-mono font-medium text-foreground">
                     {previewNumber}
                   </span>
                 </p>
@@ -784,11 +778,7 @@ function InvoicePreferencesTab({
           </div>
 
           <div className="flex justify-end">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
-            >
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
@@ -878,7 +868,7 @@ function TaxSettingsTab({
 
   return (
     <Card>
-      <CardHeader className="border-b border-slate-100">
+      <CardHeader className="border-b border-border">
         <CardTitle>Tax Settings</CardTitle>
         <CardDescription>
           Choose default GST preferences applied when creating new invoices. You
@@ -892,9 +882,9 @@ function TaxSettingsTab({
             <AuthAlert variant={feedback.variant} message={feedback.message} />
           ) : null}
 
-          <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+          <label className="flex cursor-pointer items-start justify-between gap-4 rounded-xl border border-border bg-muted/40 p-4">
             <div className="space-y-1">
-              <span className="text-sm font-medium text-slate-900">
+              <span className="text-sm font-medium text-foreground">
                 Enable GST on new invoices
               </span>
               <p className="text-xs text-muted-foreground">
@@ -905,18 +895,17 @@ function TaxSettingsTab({
               type="checkbox"
               checked={Boolean(gstEnabled)}
               onChange={(event) => handleGstToggle(event.target.checked)}
-              className="mt-0.5 size-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+              className="mt-0.5 size-4 rounded border-input accent-primary focus:ring-ring"
             />
           </label>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="settings-default-tax-type">Default tax mode</Label>
-              <select
+              <Select
                 id="settings-default-tax-type"
                 disabled={!gstEnabled}
                 aria-invalid={Boolean(errors.default_tax_type)}
-                className={SELECT_CLASS_NAME}
                 {...register("default_tax_type")}
               >
                 {(Object.keys(TAX_TYPE_LABELS) as TaxType[]).map((taxType) => (
@@ -924,7 +913,7 @@ function TaxSettingsTab({
                     {TAX_TYPE_LABELS[taxType]}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.default_tax_type ? (
                 <p className="text-xs text-destructive">
                   {errors.default_tax_type.message}
@@ -936,11 +925,10 @@ function TaxSettingsTab({
               <Label htmlFor="settings-default-tax-rate">
                 Default GST rate
               </Label>
-              <select
+              <Select
                 id="settings-default-tax-rate"
                 disabled={!gstEnabled}
                 aria-invalid={Boolean(errors.default_tax_rate_bps)}
-                className={SELECT_CLASS_NAME}
                 {...register("default_tax_rate_bps", { valueAsNumber: true })}
               >
                 {ALLOWED_GST_RATE_BPS.map((bps) => (
@@ -948,7 +936,7 @@ function TaxSettingsTab({
                     {GST_RATE_LABELS[bps]}
                   </option>
                 ))}
-              </select>
+              </Select>
               {errors.default_tax_rate_bps ? (
                 <p className="text-xs text-destructive">
                   {errors.default_tax_rate_bps.message}
@@ -958,11 +946,7 @@ function TaxSettingsTab({
           </div>
 
           <div className="flex justify-end">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
-            >
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
@@ -1045,7 +1029,7 @@ function PaymentInformationTab({
 
   return (
     <Card>
-      <CardHeader className="border-b border-slate-100">
+      <CardHeader className="border-b border-border">
         <CardTitle>Payment Information</CardTitle>
         <CardDescription>
           Add your UPI and bank transfer details. These are displayed on invoice
@@ -1060,7 +1044,7 @@ function PaymentInformationTab({
           ) : null}
 
           <div className="space-y-4">
-            <h3 className="text-sm font-semibold text-slate-900">UPI Details</h3>
+            <h3 className="text-sm font-semibold text-foreground">UPI Details</h3>
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="settings-upi-id">UPI ID</Label>
@@ -1094,8 +1078,8 @@ function PaymentInformationTab({
             </div>
           </div>
 
-          <div className="space-y-4 border-t border-slate-100 pt-5">
-            <h3 className="text-sm font-semibold text-slate-900">
+          <div className="space-y-4 border-t border-border pt-5">
+            <h3 className="text-sm font-semibold text-foreground">
               Bank Account Details
             </h3>
             <div className="grid gap-4 sm:grid-cols-2">
@@ -1182,11 +1166,7 @@ function PaymentInformationTab({
           </div>
 
           <div className="flex justify-end">
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
-            >
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
@@ -1251,7 +1231,7 @@ function AccountSettingsTab({ userEmail }: { userEmail: string | null }) {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="border-b border-slate-100">
+        <CardHeader className="border-b border-border">
           <CardTitle>Signed-in Account</CardTitle>
           <CardDescription>
             Your Supabase authentication email and session controls.
@@ -1261,14 +1241,14 @@ function AccountSettingsTab({ userEmail }: { userEmail: string | null }) {
         <CardContent className="pt-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
                 <Mail className="size-5" />
               </span>
               <div>
-                <p className="text-xs font-medium text-slate-500 uppercase">
+                <p className="text-xs font-medium text-muted-foreground uppercase">
                   Signed-in email
                 </p>
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-foreground">
                   {userEmail ?? "Unavailable"}
                 </p>
               </div>
@@ -1285,7 +1265,7 @@ function AccountSettingsTab({ userEmail }: { userEmail: string | null }) {
       </Card>
 
       <Card>
-        <CardHeader className="border-b border-slate-100">
+        <CardHeader className="border-b border-border">
           <CardTitle>Change Password</CardTitle>
           <CardDescription>
             Choose a strong password of at least 8 characters for your account.
@@ -1336,11 +1316,7 @@ function AccountSettingsTab({ userEmail }: { userEmail: string | null }) {
               ) : null}
             </div>
 
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="bg-indigo-600 text-white hover:bg-indigo-700"
-            >
+            <Button type="submit" disabled={isSubmitting}>
               {isSubmitting ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
@@ -1393,10 +1369,10 @@ export function SettingsTabs({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-950">
+        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
           Settings
         </h1>
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-muted-foreground">
           Configure your business profile, invoice defaults, GST rates, payment
           details, billing plan, and account security.
         </p>
@@ -1406,7 +1382,7 @@ export function SettingsTabs({
       <div
         role="tablist"
         aria-label="Settings sections"
-        className="flex gap-1.5 overflow-x-auto rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-xs"
+        className="flex gap-1.5 overflow-x-auto rounded-xl border border-border bg-card p-1.5 shadow-xs"
       >
         {SETTINGS_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -1419,10 +1395,10 @@ export function SettingsTabs({
               aria-selected={isActive}
               onClick={() => handleTabChange(tab.id)}
               className={cn(
-                "inline-flex shrink-0 items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                "inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
                 isActive
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                  ? "bg-primary text-primary-foreground shadow-xs"
+                  : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
               <Icon className="size-4" />

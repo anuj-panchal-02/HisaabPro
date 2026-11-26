@@ -80,11 +80,11 @@ function UsageMeterRow({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-        <span className="font-medium text-slate-900">{label}</span>
+        <span className="font-medium text-foreground">{label}</span>
         <span
           className={cn(
             "font-mono font-semibold tabular-nums",
-            isOverLimit || isAtLimit ? "text-amber-700" : "text-slate-900",
+            isOverLimit || isAtLimit ? "text-amber-700" : "text-foreground",
           )}
         >
           {isPro ? `${used} (Unlimited on Pro)` : `${used} / ${limit}`}
@@ -98,12 +98,12 @@ function UsageMeterRow({
           aria-valuemin={0}
           aria-valuemax={limit}
           aria-valuenow={used}
-          className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"
+          className="h-2.5 w-full overflow-hidden rounded-full bg-muted"
         >
           <div
             className={cn(
               "h-full rounded-full transition-all",
-              isOverLimit ? "bg-amber-500" : "bg-indigo-600",
+              isOverLimit ? "bg-amber-500" : "bg-primary",
             )}
             style={{ width: `${cappedPercent}%` }}
           />
@@ -269,7 +269,7 @@ export function BillingSettingsTab({
 
       {/* Current Plan Overview */}
       <Card>
-        <CardHeader className="border-b border-slate-100">
+        <CardHeader className="border-b border-border">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -288,7 +288,7 @@ export function BillingSettingsTab({
               href="/pricing"
               className={cn(
                 buttonVariants({ variant: "outline", size: "sm" }),
-                "bg-white",
+                "bg-card",
               )}
             >
               Compare plans
@@ -300,23 +300,23 @@ export function BillingSettingsTab({
         <CardContent className="space-y-5 pt-6">
           {isPro && subscription ? (
             <div className="space-y-4">
-              <div className="grid gap-4 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 sm:grid-cols-2">
+              <div className="grid gap-4 rounded-xl border border-border bg-muted/40 p-4 sm:grid-cols-2">
                 <div>
-                  <p className="text-xs font-medium text-slate-500 uppercase">
+                  <p className="text-xs font-medium text-muted-foreground uppercase">
                     Billing Cycle
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-slate-950">
+                  <p className="mt-1 text-sm font-semibold text-foreground">
                     {formatIntervalLabel(subscription.billing_interval)}
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-xs font-medium text-slate-500 uppercase">
+                  <p className="text-xs font-medium text-muted-foreground uppercase">
                     {subscription.cancel_at_period_end
                       ? "Cancellation Scheduled"
                       : "Next Renewal"}
                   </p>
-                  <p className="mt-1 text-sm font-semibold text-slate-950">
+                  <p className="mt-1 text-sm font-semibold text-foreground">
                     {subscription.cancel_at_period_end
                       ? periodEndFormatted
                         ? `Cancels on ${periodEndFormatted}`
@@ -339,11 +339,11 @@ export function BillingSettingsTab({
               ) : null}
             </div>
           ) : (
-            <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4">
-              <p className="text-sm font-medium text-slate-900">
+            <div className="rounded-xl border border-border bg-muted/40 p-4">
+              <p className="text-sm font-medium text-foreground">
                 You are on the Free plan
               </p>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-muted-foreground">
                 Includes up to {FREE_LIMITS.MAX_FINALIZED_INVOICES_PER_MONTH}{" "}
                 finalized invoices per IST month and{" "}
                 {FREE_LIMITS.MAX_ACTIVE_CUSTOMERS} active customers. Upgrade to
@@ -359,11 +359,6 @@ export function BillingSettingsTab({
                 variant={isPro || hasActiveOrPastDueSub ? "default" : "outline"}
                 disabled={pendingAction !== null}
                 onClick={() => void handleOpenPortal()}
-                className={
-                  isPro || hasActiveOrPastDueSub
-                    ? "bg-indigo-600 text-white hover:bg-indigo-700"
-                    : undefined
-                }
               >
                 {pendingAction === "portal" ? (
                   <Loader2 className="size-4 animate-spin" />
@@ -380,7 +375,6 @@ export function BillingSettingsTab({
                   type="button"
                   disabled={pendingAction !== null}
                   onClick={() => void handleCheckout("month")}
-                  className="bg-indigo-600 text-white hover:bg-indigo-700"
                 >
                   {pendingAction === "month" ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -408,7 +402,7 @@ export function BillingSettingsTab({
 
       {/* Live Usage Meters */}
       <Card>
-        <CardHeader className="border-b border-slate-100">
+        <CardHeader className="border-b border-border">
           <CardTitle className="text-base">Workspace Usage</CardTitle>
           <CardDescription>
             Live quota tracking for your current IST billing month and active
