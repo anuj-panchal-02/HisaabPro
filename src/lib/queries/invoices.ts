@@ -8,6 +8,7 @@ import type {
   InvoiceItemRow,
   InvoiceRow,
   PaymentRow,
+  ReminderLogRow,
 } from "@/types/database";
 
 export type InvoiceStatusFilter = "all" | EffectiveInvoiceStatus;
@@ -54,6 +55,7 @@ export interface InvoiceDetailData {
   items: InvoiceItemRow[];
   customer: Customer | null;
   payments: PaymentRow[];
+  reminder_logs: ReminderLogRow[];
   settings: BusinessSettingsRow | null;
   todayIst: string;
 }
@@ -219,40 +221,56 @@ export async function getInvoiceDetail(
     return null;
   }
 
-  const [itemsResult, paymentsResult, settingsResult, customerResult] =
-    await Promise.all([
-      supabase
-        .from("invoice_items")
-        .select("*")
-        .eq("invoice_id", invoice.id)
-        .order("sort_order", { ascending: true }),
-      supabase
-        .from("payments")
-        .select("*")
-        .eq("invoice_id", invoice.id)
-        .eq("business_id", businessId)
-        .order("payment_date", { ascending: false })
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("business_settings")
-        .select("*")
-        .eq("business_id", businessId)
-        .maybeSingle(),
-      invoice.customer_id
-        ? supabase
-            .from("customers")
-            .select("*")
-            .eq("id", invoice.customer_id)
-            .eq("business_id", businessId)
-            .maybeSingle()
-        : Promise.resolve({ data: null, error: null }),
-    ]);
+  const [
+    itemsResult,
+    paymentsResult,
+    reminderLogsResult,
+    settingsResult,
+    customerResult,
+  ] = await Promise.all([
+    supabase
+      .from("invoice_items")
+      .select("*")
+      .eq("invoice_id", invoice.id)
+      .order("sort_order", { ascending: true }),
+    supabase
+      .from("payments")
+      .select("*")
+      .eq("invoice_id", invoice.id)
+      .eq("business_id", businessId)
+      .order("payment_date", { ascending: false })
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("reminder_logs")
+      .select("*")
+      .eq("invoice_id", invoice.id)
+      .eq("business_id", businessId)
+      .order("initiated_at", { ascending: false }),
+    supabase
+      .from("business_settings")
+      .select("*")
+      .eq("business_id", businessId)
+      .maybeSingle(),
+    invoice.customer_id
+      ? supabase
+          .from("customers")
+          .select("*")
+          .eq("id", invoice.customer_id)
+          .eq("business_id", businessId)
+          .maybeSingle()
+      : Promise.resolve({ data: null, error: null }),
+  ]);
 
   if (itemsResult.error) {
     throw new Error(`Failed to load invoice items: ${itemsResult.error.message}`);
   }
   if (paymentsResult.error) {
     throw new Error(`Failed to load payments: ${paymentsResult.error.message}`);
+  }
+  if (reminderLogsResult.error) {
+    throw new Error(
+      `Failed to load reminder logs: ${reminderLogsResult.error.message}`,
+    );
   }
   if (settingsResult.error) {
     throw new Error(
@@ -269,6 +287,7 @@ export async function getInvoiceDetail(
     items: itemsResult.data ?? [],
     customer: customerResult.data ?? null,
     payments: paymentsResult.data ?? [],
+    reminder_logs: reminderLogsResult.data ?? [],
     settings: settingsResult.data ?? null,
     todayIst,
   };

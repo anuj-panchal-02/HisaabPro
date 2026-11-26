@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, IndianRupee } from "lucide-react";
+import { ArrowLeft, IndianRupee, MessageCircle } from "lucide-react";
 import { InvoiceDetailActions } from "@/components/invoices/invoice-detail-actions";
 import { InvoicePreview } from "@/components/invoices/invoice-preview";
+import { WhatsAppActions } from "@/components/invoices/whatsapp-actions";
 import { RecordPaymentDialog } from "@/components/payments/record-payment-dialog";
 import { ReversePaymentDialog } from "@/components/payments/reverse-payment-dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { StatusBadge } from "@/components/ui/status-badge";
+import { getPublicEnv } from "@/lib/env";
 import { formatINR } from "@/lib/format";
 import { getInvoiceDetail } from "@/lib/queries/invoices";
 import { PAYMENT_METHOD_LABELS } from "@/lib/schemas/payment";
+import { REMINDER_TYPE_LABELS } from "@/lib/whatsapp/templates";
 import { requireBusiness } from "@/lib/workspace";
 
 function formatDateLabel(isoDate: string): string {
@@ -25,6 +28,22 @@ function formatDateLabel(isoDate: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
+function formatDateTimeIstLabel(isoTimestamp: string): string {
+  const parsed = new Date(isoTimestamp);
+  if (Number.isNaN(parsed.getTime())) {
+    return isoTimestamp;
+  }
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+    timeZone: "Asia/Kolkata",
+  }).format(parsed);
+}
+
 export default async function InvoiceDetailPage({
   params,
 }: {
@@ -38,9 +57,17 @@ export default async function InvoiceDetailPage({
     notFound();
   }
 
-  const { invoice, effective_status, items, customer, payments, settings } =
-    detail;
+  const {
+    invoice,
+    effective_status,
+    items,
+    customer,
+    payments,
+    reminder_logs,
+    settings,
+  } = detail;
   const isFinalized = invoice.status !== "draft";
+  const { NEXT_PUBLIC_APP_URL } = getPublicEnv();
 
   const displayBusiness =
     isFinalized && invoice.business_snapshot
@@ -94,6 +121,27 @@ export default async function InvoiceDetailPage({
               invoiceId={invoice.id}
               invoiceNumber={invoice.invoice_number}
               outstandingPaise={invoice.outstanding_paise}
+            />
+          ) : undefined
+        }
+        whatsappShareSlot={
+          isFinalized && invoice.status !== "cancelled" ? (
+            <WhatsAppActions
+              invoiceId={invoice.id}
+              invoiceNumber={invoice.invoice_number ?? "Invoice"}
+              status={effective_status}
+              businessName={displayBusiness.business_name}
+              customerName={
+                displayCustomer?.business_name ||
+                displayCustomer?.name ||
+                "Customer"
+              }
+              customerPhone={customer?.phone ?? displayCustomer?.phone ?? null}
+              totalPaise={invoice.total_paise}
+              outstandingPaise={invoice.outstanding_paise}
+              dueDateLabel={formatDateLabel(invoice.due_date)}
+              shareToken={invoice.share_token}
+              appUrl={NEXT_PUBLIC_APP_URL}
             />
           ) : undefined
         }
@@ -228,6 +276,46 @@ export default async function InvoiceDetailPage({
                           />
                         ) : null}
                       </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader className="pb-3">
+              <CardTitle className="flex items-center gap-2 text-base">
+                <MessageCircle className="size-4 text-emerald-600" />
+                Reminder History
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {reminder_logs.length === 0 ? (
+                <p className="text-xs text-slate-500">
+                  No WhatsApp shares or payment reminders initiated yet.
+                </p>
+              ) : (
+                <ul className="divide-y divide-slate-100 text-xs">
+                  {reminder_logs.map((log) => (
+                    <li key={log.id} className="space-y-1.5 py-2.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-slate-900">
+                          {REMINDER_TYPE_LABELS[log.reminder_type]}
+                        </span>
+                        <span className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                          Initiated in WhatsApp
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-500">
+                        {formatDateTimeIstLabel(log.initiated_at)} IST
+                      </p>
+                      <p
+                        title={log.message_preview}
+                        className="line-clamp-3 whitespace-pre-wrap rounded-md bg-slate-50 px-2.5 py-1.5 text-[11px] leading-relaxed text-slate-600"
+                      >
+                        {log.message_preview}
+                      </p>
                     </li>
                   ))}
                 </ul>

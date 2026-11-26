@@ -366,6 +366,17 @@ describe("GET /api/invoices/[id]/pdf", () => {
           }),
         };
       }
+      if (table === "reminder_logs") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                order: async () => ({ data: [], error: null }),
+              }),
+            }),
+          }),
+        };
+      }
       if (table === "business_settings") {
         return {
           select: () => ({
