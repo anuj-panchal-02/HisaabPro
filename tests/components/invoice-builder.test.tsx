@@ -91,5 +91,10 @@ describe("Phase 4C InvoiceBuilder UI", () => {
     expect(html).toContain("Overall Discount (Post-tax ₹)");
     expect(html).toContain("Taxable");
     expect(html).toContain("In words:");
+    expect(html).toContain("xl:sticky xl:top-20");
+    expect(html).toContain("xl:max-h-[calc(100vh-6rem)]");
+    expect(html).toContain("xl:overflow-y-auto");
+    expect(html).not.toContain("xl:top-6");
+    expect(html).toContain('data-slot="invoice-sticky-actions"');
   });
 });

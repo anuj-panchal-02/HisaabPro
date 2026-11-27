@@ -36,7 +36,7 @@ export function CustomerDetailActions({ customer }: CustomerDetailActionsProps) 
           variant="outline"
           size="sm"
           onClick={() => setEditOpen(true)}
-          className="cursor-pointer bg-card"
+          className="h-10 cursor-pointer bg-card px-3 sm:h-9"
         >
           <Pencil className="size-3.5" aria-hidden="true" />
           Edit
@@ -47,11 +47,12 @@ export function CustomerDetailActions({ customer }: CustomerDetailActionsProps) 
           variant="outline"
           size="sm"
           onClick={() => setArchiveOpen(true)}
-          className={
+          className={cn(
+            "ml-1 h-10 cursor-pointer bg-card px-3 sm:h-9",
             isArchived
-              ? "cursor-pointer border-primary/30 bg-card text-primary hover:bg-primary/5"
-              : "cursor-pointer border-amber-200 bg-card text-amber-800 hover:bg-amber-50"
-          }
+              ? "border-primary/30 text-primary hover:bg-primary/5"
+              : "border-amber-200 text-amber-800 hover:bg-amber-50",
+          )}
         >
           {isArchived ? (
             <>
@@ -71,7 +72,7 @@ export function CustomerDetailActions({ customer }: CustomerDetailActionsProps) 
             href={`/invoices/new?customerId=${customer.id}`}
             className={cn(
               buttonVariants({ variant: "default", size: "sm" }),
-              "cursor-pointer shadow-xs",
+              "h-10 cursor-pointer px-3.5 shadow-xs sm:h-9",
             )}
           >
             <FilePlus2 className="size-3.5" aria-hidden="true" />

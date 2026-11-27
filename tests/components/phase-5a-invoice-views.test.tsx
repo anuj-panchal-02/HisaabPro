@@ -21,6 +21,11 @@ vi.mock("next/link", () => ({
 
 vi.mock("next/navigation", () => ({
   notFound: () => mockNotFound(),
+  useRouter: () => ({
+    push: vi.fn(),
+    refresh: vi.fn(),
+    replace: vi.fn(),
+  }),
 }));
 
 vi.mock("@/lib/queries/public-invoice", () => ({
@@ -28,10 +33,24 @@ vi.mock("@/lib/queries/public-invoice", () => ({
     mockGetPublicInvoiceByToken(token),
 }));
 
+vi.mock("@/actions/invoices", () => ({
+  cancelInvoiceAction: vi.fn(),
+  deleteDraftInvoiceAction: vi.fn(),
+  duplicateInvoiceAction: vi.fn(),
+  finalizeDraftByIdAction: vi.fn(),
+  regenerateShareTokenAction: vi.fn(),
+}));
+
+vi.mock("@/actions/reminders", () => ({
+  logReminderInitiatedAction: vi.fn(),
+}));
+
 import PublicInvoiceNotFound from "@/app/i/[token]/not-found";
 import PublicInvoicePage from "@/app/i/[token]/page";
+import { InvoiceDetailActions } from "@/components/invoices/invoice-detail-actions";
 import { InvoicePreview } from "@/components/invoices/invoice-preview";
 import { PublicInvoiceView } from "@/components/invoices/public-invoice-view";
+import { WhatsAppActions } from "@/components/invoices/whatsapp-actions";
 
 function makePublicInvoice(overrides: Record<string, unknown> = {}) {
   return {
@@ -201,6 +220,9 @@ describe("Phase 5A PublicInvoiceView", () => {
     expect(html).toContain("18 MG Road, Indiranagar, Bengaluru");
     expect(html).toContain("Marol Naka, Andheri East");
     expect(html).not.toContain("Marol Naka , Andheri East");
+    expect(html).toContain("whitespace-pre-line");
+    expect(html).toContain('class="whitespace-nowrap">Issued ');
+    expect(html).toContain('class="whitespace-nowrap">Due ');
   });
 
   it("omits footer branding on Pro (show_branding: false) and hides How to Pay when paid", async () => {
@@ -252,5 +274,127 @@ describe("Phase 5A PublicInvoiceView", () => {
     expect(notFoundHtml).toContain("Go to HisaabPro");
     expect(notFoundHtml).toContain('href="/login"');
     expect(notFoundHtml).toContain("Sign in to workspace");
+  });
+});
+
+describe("Phase 5A InvoiceDetailActions & WhatsAppActions", () => {
+  it("renders primary actions alongside a More actions dropdown trigger on finalized unpaid invoices", () => {
+    const html = renderToStaticMarkup(
+      <InvoiceDetailActions
+        invoiceId="inv-1"
+        invoiceNumber="INV-2026-042"
+        status="sent"
+        amountPaidPaise={0}
+        hasCustomer={true}
+        shareToken="tok-123"
+      />,
+    );
+
+    expect(html).toContain("Record Payment");
+    expect(html).toContain("Share WhatsApp");
+    expect(html).toContain("Download PDF");
+    expect(html).toContain("Copy Link");
+    expect(html).toContain("More actions");
+    expect(html).toContain('data-slot="dropdown-menu-trigger"');
+    expect(html).toContain("h-10 sm:h-9");
+    // Secondary & destructive actions live inside the More actions menu instead of cluttering the top bar
+    expect(html).not.toContain(">Print<");
+    expect(html).not.toContain(">Public View<");
+    expect(html).not.toContain(">Duplicate<");
+    expect(html).not.toContain(">Regenerate Link<");
+    expect(html).not.toContain(">Cancel Invoice<");
+    expect(html).not.toContain(">Delete Draft<");
+  });
+
+  it("hides disabled Record Payment on paid and cancelled invoices while preserving primary actions", () => {
+    const paidHtml = renderToStaticMarkup(
+      <InvoiceDetailActions
+        invoiceId="inv-1"
+        invoiceNumber="INV-2026-042"
+        status="paid"
+        amountPaidPaise={2360000}
+        hasCustomer={true}
+        shareToken="tok-123"
+      />,
+    );
+
+    expect(paidHtml).not.toContain("Record Payment");
+    expect(paidHtml).toContain("Download PDF");
+    expect(paidHtml).toContain("Copy Link");
+    expect(paidHtml).toContain("More actions");
+
+    const cancelledHtml = renderToStaticMarkup(
+      <InvoiceDetailActions
+        invoiceId="inv-1"
+        invoiceNumber="INV-2026-042"
+        status="cancelled"
+        amountPaidPaise={0}
+        hasCustomer={true}
+        shareToken="tok-123"
+      />,
+    );
+
+    expect(cancelledHtml).not.toContain("Record Payment");
+    expect(cancelledHtml).not.toContain("Share WhatsApp");
+    expect(cancelledHtml).toContain("Download PDF");
+    expect(cancelledHtml).toContain("Copy Link");
+    expect(cancelledHtml).toContain("More actions");
+  });
+
+  it("renders Edit Draft, Finalize & Issue, and More actions on drafts without top-level Delete Draft", () => {
+    const draftHtml = renderToStaticMarkup(
+      <InvoiceDetailActions
+        invoiceId="inv-draft"
+        invoiceNumber={null}
+        status="draft"
+        amountPaidPaise={0}
+        hasCustomer={true}
+        shareToken={null}
+      />,
+    );
+
+    expect(draftHtml).toContain("Edit Draft");
+    expect(draftHtml).toContain("Finalize &amp; Issue");
+    expect(draftHtml).toContain("More actions");
+    expect(draftHtml).not.toContain(">Delete Draft<");
+    expect(draftHtml).not.toContain(">Duplicate<");
+  });
+
+  it("hides Send Reminder in WhatsAppActions when invoice is paid", () => {
+    const unpaidHtml = renderToStaticMarkup(
+      <WhatsAppActions
+        invoiceId="inv-1"
+        invoiceNumber="INV-2026-042"
+        status="sent"
+        businessName="Kaveri Design Studio"
+        customerName="Aarav Mehta"
+        customerPhone="9820012345"
+        totalPaise={2360000}
+        outstandingPaise={2360000}
+        dueDateLabel="27 Nov 2026"
+        shareToken="tok-123"
+        appUrl="https://hisaabpro.in"
+      />,
+    );
+    expect(unpaidHtml).toContain("Share on WhatsApp");
+    expect(unpaidHtml).toContain("Send Reminder");
+
+    const paidHtml = renderToStaticMarkup(
+      <WhatsAppActions
+        invoiceId="inv-1"
+        invoiceNumber="INV-2026-042"
+        status="paid"
+        businessName="Kaveri Design Studio"
+        customerName="Aarav Mehta"
+        customerPhone="9820012345"
+        totalPaise={2360000}
+        outstandingPaise={0}
+        dueDateLabel="27 Nov 2026"
+        shareToken="tok-123"
+        appUrl="https://hisaabpro.in"
+      />,
+    );
+    expect(paidHtml).toContain("Share on WhatsApp");
+    expect(paidHtml).not.toContain("Send Reminder");
   });
 });

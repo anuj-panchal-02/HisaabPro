@@ -259,6 +259,9 @@ describe("Phase 5B PaymentsLedgerClient", () => {
     expect(html).toContain("No payments recorded yet");
     expect(html).toContain('href="/invoices"');
     expect(html).toContain("Go to Invoices");
+    expect(html).toContain("All finalized invoices are paid");
+    expect(html).toContain('title="All finalized invoices are paid"');
+    expect(html).not.toContain("bg-indigo-600");
   });
 
   it("renders DataTable, mobile payment cards, status tabs, method select, and reversal reason", () => {
@@ -294,6 +297,10 @@ describe("Phase 5B ReportsClient", () => {
     expect(revenueHtml).toContain("Nov 2026");
     expect(revenueHtml).toContain('data-slot="data-table"');
     expect(revenueHtml).toContain('aria-pressed="true"');
+    expect(revenueHtml).not.toContain("integer-paise");
+    expect(revenueHtml).toContain("Monthly invoiced and collected totals.");
+    expect(revenueHtml).toContain("flex-nowrap");
+    expect(revenueHtml).toContain("overflow-x-auto");
 
     const invoicesHtml = renderHtml(
       <ReportsClient

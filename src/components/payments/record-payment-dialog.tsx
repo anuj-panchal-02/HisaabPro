@@ -33,6 +33,7 @@ export interface RecordPaymentDialogProps {
   /** Trigger customization when using built-in trigger button */
   triggerLabel?: string;
   triggerVariant?: "default" | "outline";
+  triggerTitle?: string;
   triggerClassName?: string;
   hideTrigger?: boolean;
   onSuccess?: (payment: PaymentRow) => void;
@@ -417,6 +418,7 @@ export function RecordPaymentDialog({
   onOpenChange,
   triggerLabel = "Record Payment",
   triggerVariant = "outline",
+  triggerTitle,
   triggerClassName,
   hideTrigger = false,
   onSuccess,
@@ -449,13 +451,15 @@ export function RecordPaymentDialog({
     ? (outstandingPaise ?? 0) <= 0
     : payableInvoices.length === 0;
 
-  const triggerTitle = isBoundMode
-    ? (outstandingPaise ?? 0) <= 0
-      ? "This invoice is already fully paid"
-      : "Record a payment against this invoice"
-    : payableInvoices.length === 0
-      ? "No unpaid or partially paid invoices available"
-      : "Record a new invoice payment";
+  const resolvedTriggerTitle =
+    triggerTitle ??
+    (isBoundMode
+      ? (outstandingPaise ?? 0) <= 0
+        ? "This invoice is already fully paid"
+        : "Record a payment against this invoice"
+      : payableInvoices.length === 0
+        ? "All finalized invoices are paid"
+        : "Record a new invoice payment");
 
   return (
     <Dialog.Root open={open} onOpenChange={handleOpenChange}>
@@ -464,10 +468,11 @@ export function RecordPaymentDialog({
           type="button"
           variant={triggerVariant}
           disabled={triggerDisabled}
-          title={triggerTitle}
+          title={resolvedTriggerTitle}
           onClick={() => setOpen(true)}
           className={cn(
             triggerVariant === "default" &&
+              !triggerDisabled &&
               "bg-indigo-600 text-white hover:bg-indigo-700",
             triggerClassName,
           )}

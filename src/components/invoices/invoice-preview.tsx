@@ -157,14 +157,22 @@ export function InvoicePreview({
                 </span>
                 <StatusBadge status={status} />
               </div>
-              <p className="mt-1 text-xs text-muted-foreground">
-                {[
-                  `Issued ${formatDateLabel(invoiceDate)}`,
-                  `Due ${formatDateLabel(dueDate)}`,
-                  referenceNumber ? `Ref ${referenceNumber}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(" • ")}
+              <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                <span className="whitespace-nowrap">
+                  Issued {formatDateLabel(invoiceDate)}
+                </span>
+                <span aria-hidden="true">•</span>
+                <span className="whitespace-nowrap">
+                  Due {formatDateLabel(dueDate)}
+                </span>
+                {referenceNumber ? (
+                  <>
+                    <span aria-hidden="true">•</span>
+                    <span className="whitespace-nowrap">
+                      Ref {referenceNumber}
+                    </span>
+                  </>
+                ) : null}
               </p>
             </div>
           </div>
@@ -191,7 +199,9 @@ export function InvoicePreview({
                 GSTIN: {business.gstin}
               </p>
             ) : null}
-            {businessAddress ? <p>{businessAddress}</p> : null}
+            {businessAddress ? (
+              <p className="whitespace-pre-line">{businessAddress}</p>
+            ) : null}
             {(business.state || business.pincode) && (
               <p>
                 {[business.state, business.pincode].filter(Boolean).join(" — ")}
@@ -221,7 +231,9 @@ export function InvoicePreview({
                     GSTIN: {customer.gstin}
                   </p>
                 ) : null}
-                {customerAddress ? <p>{customerAddress}</p> : null}
+                {customerAddress ? (
+                  <p className="whitespace-pre-line">{customerAddress}</p>
+                ) : null}
                 {(customer.state || customer.pincode) && (
                   <p>
                     {[customer.state, customer.pincode].filter(Boolean).join(" — ")}

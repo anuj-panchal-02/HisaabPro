@@ -134,11 +134,14 @@ export default async function InvoiceDetailPage({
         hasCustomer={Boolean(invoice.customer_id)}
         shareToken={invoice.share_token}
         recordPaymentSlot={
-          isFinalized && invoice.status !== "cancelled" ? (
+          isFinalized &&
+          effective_status !== "cancelled" &&
+          effective_status !== "paid" ? (
             <RecordPaymentDialog
               invoiceId={invoice.id}
               invoiceNumber={invoice.invoice_number}
               outstandingPaise={invoice.outstanding_paise}
+              triggerClassName="h-10 cursor-pointer sm:h-9"
             />
           ) : undefined
         }
@@ -209,13 +212,18 @@ export default async function InvoiceDetailPage({
         <div className="space-y-4 xl:col-span-4 print:hidden">
           <Card className="border-border bg-card">
             <CardHeader className="pb-3">
-              <CardTitle className="flex items-center gap-2 text-base">
-                <IndianRupee
-                  className="size-4 text-primary"
-                  aria-hidden="true"
-                />
-                Payment Summary
-              </CardTitle>
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-base">
+                  <IndianRupee
+                    className="size-4 text-primary"
+                    aria-hidden="true"
+                  />
+                  Payment Summary
+                </CardTitle>
+                {effective_status === "paid" ? (
+                  <Badge variant="success">Paid in Full</Badge>
+                ) : null}
+              </div>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex justify-between text-muted-foreground">

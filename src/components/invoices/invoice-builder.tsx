@@ -1180,7 +1180,7 @@ export function InvoiceBuilder({
         {/* Right: Live Preview */}
         <div
           className={cn(
-            "xl:sticky xl:top-6 xl:col-span-5",
+            "xl:sticky xl:top-20 xl:col-span-5 xl:max-h-[calc(100vh-6rem)] xl:overflow-y-auto",
             mobileTab === "edit" ? "hidden xl:block" : "block",
           )}
         >
@@ -1212,6 +1212,48 @@ export function InvoiceBuilder({
             }
             showBranding={showBranding}
           />
+        </div>
+      </div>
+
+      {/* Sticky Bottom Action Bar */}
+      <div
+        data-slot="invoice-sticky-actions"
+        className="sticky bottom-[4.5rem] z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card/95 px-4 py-3 shadow-md backdrop-blur md:bottom-4"
+      >
+        <div className="text-sm font-medium text-muted-foreground">
+          Grand Total{" "}
+          <span className="ml-1 font-mono font-semibold text-foreground tabular-nums">
+            {formatINR(totals.totalPaise)}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isBusy}
+            onClick={onSaveDraft}
+            className="h-10 cursor-pointer bg-card sm:h-9"
+          >
+            {submittingMode === "draft" ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <Save className="size-4" aria-hidden="true" />
+            )}
+            Save Draft
+          </Button>
+          <Button
+            type="button"
+            disabled={isBusy}
+            onClick={onFinalize}
+            className="h-10 cursor-pointer shadow-xs sm:h-9"
+          >
+            {submittingMode === "finalize" ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <FileCheck2 className="size-4" aria-hidden="true" />
+            )}
+            Finalize &amp; Issue
+          </Button>
         </div>
       </div>
 

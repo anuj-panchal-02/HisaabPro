@@ -124,12 +124,12 @@ export default async function InvoicesPage({
         <form
           action="/invoices"
           method="get"
-          className="flex flex-col gap-2 sm:flex-row sm:items-center"
+          className="flex items-center gap-2"
         >
           {activeStatus !== "all" ? (
             <input type="hidden" name="status" value={activeStatus} />
           ) : null}
-          <div className="relative flex-1 sm:max-w-sm">
+          <div className="relative min-w-0 flex-1 sm:max-w-sm">
             <Search
               className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
               aria-hidden="true"
@@ -138,34 +138,32 @@ export default async function InvoicesPage({
               name="q"
               defaultValue={searchQuery}
               aria-label="Search invoices"
-              placeholder="Search invoice #, reference, or customer..."
-              className="h-9 bg-card pl-9"
+              placeholder="Search invoice #, ref, or customer..."
+              className="h-10 bg-card pl-9 sm:h-9"
             />
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="submit"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "default" }),
-                "h-9 cursor-pointer bg-card px-3.5",
-              )}
+          <button
+            type="submit"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "default" }),
+              "h-10 shrink-0 cursor-pointer bg-card px-3.5 sm:h-9",
+            )}
+          >
+            Search
+          </button>
+          {searchQuery ? (
+            <Link
+              href={buildInvoicesHref({ status: activeStatus })}
+              className="shrink-0 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
             >
-              Search
-            </button>
-            {searchQuery ? (
-              <Link
-                href={buildInvoicesHref({ status: activeStatus })}
-                className="text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-              >
-                Clear
-              </Link>
-            ) : null}
-          </div>
+              Clear
+            </Link>
+          ) : null}
         </form>
 
         <nav
           aria-label="Invoice status filter"
-          className="flex flex-wrap gap-1.5 border-b border-border pb-3"
+          className="flex flex-nowrap gap-1.5 overflow-x-auto border-b border-border pb-3 [scrollbar-width:none] sm:flex-wrap [&::-webkit-scrollbar]:hidden"
         >
           {STATUS_TABS.map((tab) => {
             const isActive = activeStatus === tab.value;
@@ -180,7 +178,7 @@ export default async function InvoicesPage({
                 })}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition-colors",
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap transition-colors",
                   isActive
                     ? "border-primary/25 bg-primary/10 text-primary"
                     : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground",

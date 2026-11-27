@@ -329,7 +329,7 @@ export function ReportsClient({
       <div
         role="tablist"
         aria-label="Report categories"
-        className="flex flex-wrap gap-2 border-b border-border pb-2"
+        className="flex flex-nowrap gap-1.5 overflow-x-auto border-b border-border pb-2 [scrollbar-width:none] sm:gap-2 [&::-webkit-scrollbar]:hidden"
       >
         {REPORT_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -342,13 +342,13 @@ export function ReportsClient({
               aria-selected={isActive}
               onClick={() => handleTabChange(tab.value)}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors",
+                "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium whitespace-nowrap transition-colors sm:gap-2 sm:px-3.5 sm:py-2 sm:text-sm",
                 isActive
                   ? "bg-primary/10 text-primary ring-1 ring-primary/25"
                   : "text-muted-foreground hover:bg-muted/70 hover:text-foreground",
               )}
             >
-              <Icon className="size-4" />
+              <Icon className="size-3.5 sm:size-4" />
               {tab.label}
             </button>
           );
@@ -455,7 +455,7 @@ export function ReportsClient({
             <CardHeader className="border-b border-border bg-muted/25 py-5">
               <CardTitle className="text-base">Monthly Breakdown</CardTitle>
               <CardDescription>
-                Exact integer-paise totals aggregated by calendar month.
+                Monthly invoiced and collected totals.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">

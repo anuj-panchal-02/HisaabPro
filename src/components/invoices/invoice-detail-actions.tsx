@@ -15,6 +15,7 @@ import {
   Link2,
   Loader2,
   MessageCircle,
+  MoreHorizontal,
   Pencil,
   Printer,
   RefreshCw,
@@ -33,6 +34,13 @@ import {
   UpgradePlanLink,
 } from "@/components/billing/plan-limit-alert";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 import type { EffectiveInvoiceStatus } from "@/types/database";
 
@@ -80,6 +88,7 @@ export function InvoiceDetailActions({
       : shareToken;
 
   const isDraft = status === "draft";
+  const isPaid = status === "paid";
   const isCancelled = status === "cancelled";
   const canCancel = !isDraft && !isCancelled;
 
@@ -205,7 +214,7 @@ export function InvoiceDetailActions({
               href={`/invoices/${invoiceId}/edit`}
               className={cn(
                 buttonVariants({ variant: "outline", size: "default" }),
-                "h-9 cursor-pointer bg-card px-3",
+                "h-10 cursor-pointer bg-card px-3 sm:h-9",
               )}
             >
               <Pencil className="size-4" aria-hidden="true" />
@@ -216,7 +225,7 @@ export function InvoiceDetailActions({
               type="button"
               disabled={busyAction !== null || !hasCustomer}
               onClick={handleFinalize}
-              className="cursor-pointer shadow-xs"
+              className="h-10 cursor-pointer px-3.5 shadow-xs sm:h-9"
               title={
                 !hasCustomer
                   ? "Edit draft to select a customer before finalizing"
@@ -233,48 +242,35 @@ export function InvoiceDetailActions({
           </>
         ) : null}
 
-        {!isDraft && !isCancelled ? (
-          <>
-            {recordPaymentSlot ?? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                title="Payment recording will be enabled in Phase 3"
-              >
-                <IndianRupee className="mr-1.5 size-4" />
-                Record Payment
-              </Button>
-            )}
-
-            {whatsappShareSlot ?? (
-              <Button
-                type="button"
-                variant="outline"
-                disabled
-                title="WhatsApp sharing will be enabled in Phase 4"
-              >
-                <MessageCircle className="mr-1.5 size-4" />
-                Share WhatsApp
-              </Button>
-            )}
-          </>
+        {!isDraft && !isCancelled && !isPaid ? (
+          recordPaymentSlot ?? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled
+              className="h-10 sm:h-9"
+              title="Payment recording will be enabled in Phase 3"
+            >
+              <IndianRupee className="mr-1.5 size-4" />
+              Record Payment
+            </Button>
+          )
         ) : null}
 
-        <Button
-          type="button"
-          variant="outline"
-          disabled={busyAction !== null}
-          onClick={handleDuplicate}
-          className="cursor-pointer bg-card"
-        >
-          {busyAction === "duplicate" ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <Copy className="size-4" aria-hidden="true" />
-          )}
-          Duplicate
-        </Button>
+        {!isDraft && !isCancelled ? (
+          whatsappShareSlot ?? (
+            <Button
+              type="button"
+              variant="outline"
+              disabled
+              className="h-10 sm:h-9"
+              title="WhatsApp sharing will be enabled in Phase 4"
+            >
+              <MessageCircle className="mr-1.5 size-4" />
+              Share WhatsApp
+            </Button>
+          )
+        ) : null}
 
         {!isDraft ? (
           <>
@@ -284,105 +280,135 @@ export function InvoiceDetailActions({
               rel="noopener noreferrer"
               className={cn(
                 buttonVariants({ variant: "outline", size: "default" }),
-                "h-9 cursor-pointer bg-card px-3",
+                "h-10 cursor-pointer bg-card px-3 sm:h-9",
               )}
             >
               <Download className="size-4" aria-hidden="true" />
               Download PDF
             </a>
 
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => window.print()}
-              className="cursor-pointer bg-card"
-            >
-              <Printer className="size-4" aria-hidden="true" />
-              Print
-            </Button>
-
             {activeShareToken ? (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  disabled={busyAction !== null}
-                  onClick={handleCopyShareLink}
-                  className="cursor-pointer bg-card"
-                >
-                  {copiedLink ? (
-                    <Check
-                      className="size-4 text-emerald-600"
-                      aria-hidden="true"
-                    />
-                  ) : (
-                    <Link2 className="size-4" aria-hidden="true" />
-                  )}
-                  {copiedLink ? "Link Copied" : "Copy Link"}
-                </Button>
-
-                <a
-                  href={`/i/${activeShareToken}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={cn(
-                    buttonVariants({ variant: "outline", size: "default" }),
-                    "h-9 cursor-pointer bg-card px-3",
-                  )}
-                >
-                  <ExternalLink className="size-4" aria-hidden="true" />
-                  Public View
-                </a>
-              </>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busyAction !== null}
+                onClick={handleCopyShareLink}
+                className="h-10 cursor-pointer bg-card px-3 sm:h-9"
+              >
+                {copiedLink ? (
+                  <Check
+                    className="size-4 text-emerald-600"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <Link2 className="size-4" aria-hidden="true" />
+                )}
+                {copiedLink ? "Link Copied" : "Copy Link"}
+              </Button>
             ) : null}
-
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busyAction !== null}
-              onClick={() => {
-                setErrorMessage(null);
-                setConfirmMode("regenerate");
-              }}
-              className="cursor-pointer bg-card"
-            >
-              <RefreshCw className="size-4" aria-hidden="true" />
-              Regenerate Link
-            </Button>
           </>
         ) : null}
 
-        {canCancel ? (
-          <Button
-            type="button"
-            variant="outline"
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label="More actions"
             disabled={busyAction !== null}
-            onClick={() => {
-              setErrorMessage(null);
-              setConfirmMode("cancel");
-            }}
-            className="cursor-pointer border-destructive/30 bg-card text-destructive hover:bg-destructive/10 hover:text-destructive"
+            className={cn(
+              buttonVariants({ variant: "outline", size: "default" }),
+              "h-10 cursor-pointer bg-card px-3 sm:h-9",
+            )}
           >
-            <Ban className="size-4" aria-hidden="true" />
-            Cancel Invoice
-          </Button>
-        ) : null}
+            <MoreHorizontal className="size-4" aria-hidden="true" />
+            <span>More actions</span>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {!isDraft ? (
+              <>
+                <DropdownMenuItem
+                  onClick={() => window.print()}
+                  className="cursor-pointer"
+                >
+                  <Printer className="size-4" aria-hidden="true" />
+                  Print
+                </DropdownMenuItem>
+                {activeShareToken ? (
+                  <DropdownMenuItem
+                    render={
+                      <a
+                        href={`/i/${activeShareToken}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      />
+                    }
+                    className="cursor-pointer"
+                  >
+                    <ExternalLink className="size-4" aria-hidden="true" />
+                    Public View
+                  </DropdownMenuItem>
+                ) : null}
+              </>
+            ) : null}
 
-        {isDraft ? (
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busyAction !== null}
-            onClick={() => {
-              setErrorMessage(null);
-              setConfirmMode("delete");
-            }}
-            className="cursor-pointer border-destructive/30 bg-card text-destructive hover:bg-destructive/10 hover:text-destructive"
-          >
-            <Trash2 className="size-4" aria-hidden="true" />
-            Delete Draft
-          </Button>
-        ) : null}
+            <DropdownMenuItem
+              disabled={busyAction !== null}
+              onClick={handleDuplicate}
+              className="cursor-pointer"
+            >
+              {busyAction === "duplicate" ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Copy className="size-4" aria-hidden="true" />
+              )}
+              Duplicate
+            </DropdownMenuItem>
+
+            {!isDraft ? (
+              <DropdownMenuItem
+                disabled={busyAction !== null}
+                onClick={() => {
+                  setErrorMessage(null);
+                  setConfirmMode("regenerate");
+                }}
+                className="cursor-pointer"
+              >
+                <RefreshCw className="size-4" aria-hidden="true" />
+                Regenerate Link
+              </DropdownMenuItem>
+            ) : null}
+
+            {canCancel || isDraft ? <DropdownMenuSeparator /> : null}
+
+            {canCancel ? (
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={busyAction !== null}
+                onClick={() => {
+                  setErrorMessage(null);
+                  setConfirmMode("cancel");
+                }}
+                className="cursor-pointer"
+              >
+                <Ban className="size-4" aria-hidden="true" />
+                Cancel Invoice
+              </DropdownMenuItem>
+            ) : null}
+
+            {isDraft ? (
+              <DropdownMenuItem
+                variant="destructive"
+                disabled={busyAction !== null}
+                onClick={() => {
+                  setErrorMessage(null);
+                  setConfirmMode("delete");
+                }}
+                className="cursor-pointer"
+              >
+                <Trash2 className="size-4" aria-hidden="true" />
+                Delete Draft
+              </DropdownMenuItem>
+            ) : null}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {/* Inline confirmation banner */}

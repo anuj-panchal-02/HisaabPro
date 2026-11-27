@@ -290,26 +290,24 @@ export function WhatsAppActions({
       <Button
         type="button"
         onClick={() => openDialog("share")}
-        className="bg-emerald-600 text-white hover:bg-emerald-700"
+        className="h-10 cursor-pointer bg-emerald-600 text-white hover:bg-emerald-700 sm:h-9"
       >
         <MessageCircle className="mr-1.5 size-4" />
         Share on WhatsApp
       </Button>
 
-      <Button
-        type="button"
-        variant="outline"
-        disabled={!canSendReminder}
-        title={
-          canSendReminder
-            ? "Choose a payment reminder template and open WhatsApp"
-            : "This invoice is already paid"
-        }
-        onClick={() => openDialog("reminder")}
-      >
-        <BellRing className="mr-1.5 size-4 text-amber-600" />
-        Send Reminder
-      </Button>
+      {canSendReminder ? (
+        <Button
+          type="button"
+          variant="outline"
+          title="Choose a payment reminder template and open WhatsApp"
+          onClick={() => openDialog("reminder")}
+          className="h-10 cursor-pointer sm:h-9"
+        >
+          <BellRing className="mr-1.5 size-4 text-amber-600" />
+          Send Reminder
+        </Button>
+      ) : null}
 
       <Dialog.Root
         open={open}

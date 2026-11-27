@@ -119,6 +119,9 @@ describe("Phase 4B Invoices List and Customers UI", () => {
     expect(html).toContain("₹13,600.00");
     expect(html).toContain("Page 1 of 2 (16 invoices)");
     expect(html).toContain('data-slot="data-table"');
+    expect(html).toContain("flex items-center gap-2");
+    expect(html).toContain("flex-nowrap");
+    expect(html).toContain("overflow-x-auto");
   });
 
   it("renders CustomerListClient with Active/Archived tabs and customer metrics", () => {
@@ -144,6 +147,8 @@ describe("Phase 4B Invoices List and Customers UI", () => {
     expect(html).toContain("₹5,000.00");
     expect(html).toContain("₹3,000.00");
     expect(html).toContain('data-slot="data-table"');
+    expect(html).toContain('placeholder="Search name, phone, or GSTIN..."');
+    expect(html).toContain("h-10");
   });
 
   it("renders CustomerDetailActions for active and archived customers", () => {
@@ -152,6 +157,7 @@ describe("Phase 4B Invoices List and Customers UI", () => {
     );
     expect(activeHtml).toContain("Archive");
     expect(activeHtml).toContain("Create Invoice");
+    expect(activeHtml).toContain("h-10");
     expect(activeHtml).toContain(
       `/invoices/new?customerId=${BASE_CUSTOMER.id}`,
     );

@@ -99,7 +99,7 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
         <Button
           type="button"
           onClick={() => setCreateOpen(true)}
-          className="cursor-pointer shadow-xs sm:self-start"
+          className="h-10 cursor-pointer shadow-xs sm:h-9 sm:self-start"
         >
           <UserPlus className="size-4" aria-hidden="true" />
           Add Customer
@@ -202,9 +202,9 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder="Search name, business, phone, email..."
+                placeholder="Search name, phone, or GSTIN..."
                 aria-label="Search customers"
-                className="bg-card pr-8 pl-9"
+                className="h-10 bg-card pr-8 pl-9 sm:h-9"
               />
               {searchQuery ? (
                 <button
@@ -327,47 +327,49 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          href={`/customers/${customer.id}`}
-                          className={cn(
-                            buttonVariants({ variant: "outline", size: "xs" }),
-                            "cursor-pointer",
-                          )}
-                        >
-                          <Eye className="size-3" aria-hidden="true" />
-                          Ledger
-                        </Link>
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="xs"
-                          className="cursor-pointer"
-                          onClick={() => setEditingCustomer(customer)}
-                        >
-                          <Pencil className="size-3" aria-hidden="true" />
-                          Edit
-                        </Button>
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/customers/${customer.id}`}
+                            className={cn(
+                              buttonVariants({ variant: "outline", size: "sm" }),
+                              "h-10 cursor-pointer px-3 sm:h-9",
+                            )}
+                          >
+                            <Eye className="size-3.5" aria-hidden="true" />
+                            Ledger
+                          </Link>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="h-10 cursor-pointer px-3 sm:h-9"
+                            onClick={() => setEditingCustomer(customer)}
+                          >
+                            <Pencil className="size-3.5" aria-hidden="true" />
+                            Edit
+                          </Button>
+                        </div>
                         <Button
                           type="button"
                           variant="ghost"
-                          size="xs"
+                          size="sm"
                           onClick={() => setArchiveTarget(customer)}
                           className={cn(
-                            "cursor-pointer",
+                            "h-10 cursor-pointer border px-3 sm:h-9",
                             customer.archived_at
-                              ? "text-primary hover:bg-primary/10 hover:text-primary"
-                              : "text-amber-700 hover:bg-amber-50 hover:text-amber-800",
+                              ? "border-primary/20 text-primary hover:bg-primary/10 hover:text-primary"
+                              : "border-amber-200/80 text-amber-700 hover:bg-amber-50 hover:text-amber-800",
                           )}
                         >
                           {customer.archived_at ? (
                             <>
-                              <RotateCcw className="size-3" aria-hidden="true" />
+                              <RotateCcw className="size-3.5" aria-hidden="true" />
                               Restore
                             </>
                           ) : (
                             <>
-                              <Archive className="size-3" aria-hidden="true" />
+                              <Archive className="size-3.5" aria-hidden="true" />
                               Archive
                             </>
                           )}
@@ -492,6 +494,10 @@ export function CustomerListClient({ customers }: CustomerListClientProps) {
                               >
                                 <Pencil className="size-4" aria-hidden="true" />
                               </Button>
+                              <span
+                                aria-hidden="true"
+                                className="mx-1 h-4 w-px bg-border"
+                              />
                               <Button
                                 type="button"
                                 variant="ghost"

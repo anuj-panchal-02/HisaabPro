@@ -103,6 +103,7 @@ export function PaymentsLedgerClient({
     [payments, statusFilter, methodFilter, searchQuery],
   );
 
+  const hasPayableInvoices = payableInvoices.length > 0;
   const hasActiveFilters =
     statusFilter !== "all" ||
     methodFilter !== "all" ||
@@ -128,12 +129,26 @@ export function PaymentsLedgerClient({
           </p>
         </div>
 
-        <RecordPaymentDialog
-          payableInvoices={payableInvoices}
-          triggerLabel="Record Payment"
-          triggerVariant="default"
-          onSuccess={() => router.refresh()}
-        />
+        <div className="flex flex-col items-start gap-1.5 sm:items-end">
+          <RecordPaymentDialog
+            payableInvoices={payableInvoices}
+            triggerLabel="Record Payment"
+            triggerVariant={hasPayableInvoices ? "default" : "outline"}
+            triggerTitle={
+              hasPayableInvoices ? undefined : "All finalized invoices are paid"
+            }
+            triggerClassName={cn(
+              "h-10 sm:h-9",
+              !hasPayableInvoices && "opacity-50",
+            )}
+            onSuccess={() => router.refresh()}
+          />
+          {!hasPayableInvoices ? (
+            <p className="text-xs text-muted-foreground">
+              All finalized invoices are paid
+            </p>
+          ) : null}
+        </div>
       </div>
 
       {/* KPI Summary Strip */}
@@ -283,7 +298,7 @@ export function PaymentsLedgerClient({
                   setMethodFilter(event.target.value as "all" | PaymentMethod)
                 }
                 wrapperClassName="w-full sm:w-44"
-                className="bg-card text-xs font-medium"
+                className="h-10 bg-card text-xs font-medium sm:h-9"
               >
                 <option value="all">All Methods</option>
                 {PAYMENT_METHODS.map((method) => (
@@ -300,7 +315,8 @@ export function PaymentsLedgerClient({
                   value={searchQuery}
                   onChange={(event) => setSearchQuery(event.target.value)}
                   placeholder="Search invoice #, customer, ref..."
-                  className="bg-card pr-8 pl-9"
+                  aria-label="Search payments"
+                  className="h-10 bg-card pr-8 pl-9 sm:h-9"
                 />
                 {searchQuery ? (
                   <button

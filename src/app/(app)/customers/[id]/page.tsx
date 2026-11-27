@@ -290,7 +290,7 @@ async function CustomerDetailContent({ id }: { id: string }) {
 
       {/* Invoice History Table */}
       <Card className="border-border bg-card">
-        <CardHeader className="flex flex-row items-center justify-between gap-2">
+        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <CardTitle className="text-base">Invoice History</CardTitle>
             <CardDescription>
@@ -303,7 +303,7 @@ async function CustomerDetailContent({ id }: { id: string }) {
               href={`/invoices/new?customerId=${customer.id}`}
               className={cn(
                 buttonVariants({ variant: "outline", size: "sm" }),
-                "cursor-pointer bg-card",
+                "h-10 cursor-pointer bg-card px-3 sm:h-9",
               )}
             >
               <FilePlus2 className="size-3.5" aria-hidden="true" />
