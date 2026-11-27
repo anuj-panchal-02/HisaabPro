@@ -6,7 +6,9 @@ import {
   Font,
   Image,
   Page,
+  Path,
   StyleSheet,
+  Svg,
   Text,
   View,
 } from "@react-pdf/renderer";
@@ -303,8 +305,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "flex-start",
-    backgroundColor: "#FAFAFA",
-    paddingVertical: 13,
+    backgroundColor: "#FFFFFF",
+    borderTopLeftRadius: 8,
+    borderTopRightRadius: 8,
+    paddingVertical: 14,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: "#E4E4E7",
@@ -312,43 +316,44 @@ const styles = StyleSheet.create({
   headerLeft: {
     flexDirection: "row",
     alignItems: "center",
-    width: "70%",
+    width: "72%",
     paddingRight: 12,
   },
   logoWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 6,
+    width: 36,
+    height: 36,
+    borderRadius: 7,
     borderWidth: 1,
     borderColor: "#E4E4E7",
     backgroundColor: "#FFFFFF",
-    padding: 2.5,
-    marginRight: 9,
+    padding: 3,
+    marginRight: 10,
     justifyContent: "center",
     alignItems: "center",
   },
   logo: {
-    width: 27,
-    height: 27,
+    width: 28,
+    height: 28,
     objectFit: "contain",
   },
   titleBadgeRow: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 2,
+    marginBottom: 4,
   },
   invoiceNumber: {
     fontFamily: BODY_FONT,
     fontWeight: 700,
-    fontSize: 12.5,
+    fontSize: 13,
+    lineHeight: 1.1,
     color: "#09090B",
-    marginRight: 7,
+    marginRight: 8,
   },
   statusBadge: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 7,
-    paddingVertical: 2,
+    paddingHorizontal: 7.5,
+    paddingVertical: 2.5,
     borderRadius: 99,
     borderWidth: 1,
   },
@@ -361,27 +366,35 @@ const styles = StyleSheet.create({
   statusBadgeText: {
     fontFamily: BODY_FONT,
     fontWeight: 600,
-    fontSize: 7.4,
+    fontSize: 7.5,
+    lineHeight: 1,
   },
   headerSubline: {
     fontFamily: BODY_FONT,
     fontWeight: 400,
-    fontSize: 8.1,
+    fontSize: 8.2,
+    lineHeight: 1.2,
     color: "#71717A",
   },
   docTypePill: {
+    flexDirection: "row",
+    alignItems: "center",
     borderWidth: 1,
     borderColor: "#E4E4E7",
     backgroundColor: "#FFFFFF",
     borderRadius: 6,
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
+    paddingHorizontal: 9,
+    paddingVertical: 4.5,
+  },
+  docTypePillIcon: {
+    marginRight: 5,
   },
   docTypePillText: {
     fontFamily: BODY_FONT,
-    fontWeight: 600,
-    fontSize: 7.8,
-    color: "#4F46E5",
+    fontWeight: 500,
+    fontSize: 8,
+    lineHeight: 1,
+    color: "#09090B",
   },
   partiesOuter: {
     paddingTop: 12,
@@ -888,6 +901,37 @@ export function InvoicePdfDocument({
             </View>
 
             <View style={styles.docTypePill}>
+              <Svg
+                width={10}
+                height={10}
+                viewBox="0 0 24 24"
+                style={styles.docTypePillIcon}
+              >
+                <Path
+                  d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"
+                  stroke="#4F46E5"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+                <Path
+                  d="M14 2v4a2 2 0 0 0 2 2h4"
+                  stroke="#4F46E5"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+                <Path
+                  d="M10 9H8M16 13H8M16 17H8"
+                  stroke="#4F46E5"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  fill="none"
+                />
+              </Svg>
               <Text style={styles.docTypePillText}>
                 {showGstColumns ? "Tax Invoice" : "Invoice"}
               </Text>

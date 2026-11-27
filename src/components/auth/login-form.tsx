@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
-import { signIn } from "@/actions/auth";
+import { Loader2, RotateCw } from "lucide-react";
+import { resendConfirmationEmail, signIn } from "@/actions/auth";
 import { AuthAlert, PasswordInput } from "@/components/auth/auth-feedback";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,9 +40,17 @@ export function LoginForm() {
       : null,
   );
 
+  const [needsConfirmation, setNeedsConfirmation] = React.useState(false);
+  const [resendStatus, setResendStatus] = React.useState<{
+    variant: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [isResending, setIsResending] = React.useState(false);
+
   const {
     register,
     handleSubmit,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<SignInInput>({
     resolver: zodResolver(signInSchema),
@@ -54,10 +62,13 @@ export function LoginForm() {
 
   async function onSubmit(values: SignInInput) {
     setServerError(null);
+    setNeedsConfirmation(false);
+    setResendStatus(null);
     try {
       const result = await signIn(values, redirectTo);
       if (result && !result.success) {
         setServerError(result.error ?? "Unable to sign in. Please try again.");
+        setNeedsConfirmation(Boolean(result.needsEmailConfirmation));
       }
     } catch (err) {
       if (
@@ -72,6 +83,30 @@ export function LoginForm() {
     }
   }
 
+  async function handleResendConfirmation() {
+    const email = getValues("email").trim();
+    if (!email || isResending) return;
+    setIsResending(true);
+    setResendStatus(null);
+    try {
+      const result = await resendConfirmationEmail(email, redirectTo);
+      setResendStatus({
+        variant: result.success ? "success" : "error",
+        message:
+          result.message ??
+          result.error ??
+          "Verification email resent! Please check your inbox.",
+      });
+    } catch {
+      setResendStatus({
+        variant: "error",
+        message: "Unable to resend confirmation email right now.",
+      });
+    } finally {
+      setIsResending(false);
+    }
+  }
+
   return (
     <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
@@ -82,7 +117,39 @@ export function LoginForm() {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          {serverError ? <AuthAlert variant="error" message={serverError} /> : null}
+          {serverError ? (
+            <div className="space-y-2">
+              <AuthAlert variant="error" message={serverError} />
+              {needsConfirmation ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleResendConfirmation}
+                  disabled={isResending}
+                  className="w-full cursor-pointer"
+                >
+                  {isResending ? (
+                    <>
+                      <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                      Sending verification email...
+                    </>
+                  ) : (
+                    <>
+                      <RotateCw className="size-3.5" aria-hidden="true" />
+                      Resend verification email
+                    </>
+                  )}
+                </Button>
+              ) : null}
+              {resendStatus ? (
+                <AuthAlert
+                  variant={resendStatus.variant}
+                  message={resendStatus.message}
+                />
+              ) : null}
+            </div>
+          ) : null}
 
           <div className="space-y-1.5">
             <Label htmlFor="login-email">Email address</Label>

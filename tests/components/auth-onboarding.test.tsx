@@ -52,6 +52,7 @@ describe("Phase 3B auth and onboarding UI", () => {
     const registerHtml = renderAuth(<RegisterForm />);
     expect(registerHtml).toContain("Create your workspace");
     expect(registerHtml).toContain('href="/login?redirectTo=%2Fpricing"');
+    expect(registerHtml).not.toContain("Supabase Auth");
   });
 
   it("renders forgot-password and reset-password forms cleanly", () => {

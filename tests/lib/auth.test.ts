@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mockSignUp = vi.fn();
+const mockResend = vi.fn();
+const mockSignInWithPassword = vi.fn();
 const mockRedirect = vi.fn((path: string): never => {
   throw new Error(`NEXT_REDIRECT:${path}`);
 });
@@ -9,6 +11,8 @@ vi.mock("@/lib/supabase/server", () => ({
   createClient: vi.fn(async () => ({
     auth: {
       signUp: mockSignUp,
+      resend: mockResend,
+      signInWithPassword: mockSignInWithPassword,
     },
   })),
 }));
@@ -25,7 +29,7 @@ vi.mock("@/lib/env", () => ({
   }),
 }));
 
-import { signUp } from "@/actions/auth";
+import { resendConfirmationEmail, signIn, signUp } from "@/actions/auth";
 import { isGuestOnlyRoute, isProtectedRoute } from "@/lib/auth/routes";
 import {
   forgotPasswordSchema,
@@ -205,5 +209,33 @@ describe("signUp redirectTo funnel", () => {
       mockSignUp.mock.calls[0][0].options.emailRedirectTo,
     );
     expect(callbackUrl.searchParams.get("next")).toBe("/onboarding");
+  });
+
+  it("resends signup verification emails with onboarding redirect and flags unconfirmed logins", async () => {
+    mockResend.mockResolvedValueOnce({ error: null });
+
+    const resent = await resendConfirmationEmail("owner@hisaab.in", "/pricing");
+    expect(resent.success).toBe(true);
+    expect(mockResend).toHaveBeenCalledWith({
+      type: "signup",
+      email: "owner@hisaab.in",
+      options: {
+        emailRedirectTo:
+          "https://hisaabpro.in/auth/callback?next=%2Fonboarding%3FredirectTo%3D%252Fpricing",
+      },
+    });
+
+    const invalid = await resendConfirmationEmail("not-an-email");
+    expect(invalid.success).toBe(false);
+
+    mockSignInWithPassword.mockResolvedValueOnce({
+      error: { message: "Email not confirmed" },
+    });
+    const loginResult = await signIn({
+      email: "owner@hisaab.in",
+      password: "password123",
+    });
+    expect(loginResult.success).toBe(false);
+    expect(loginResult.needsEmailConfirmation).toBe(true);
   });
 });

@@ -5,8 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
-import { signUp } from "@/actions/auth";
+import { Loader2, MailCheck, RotateCw } from "lucide-react";
+import { resendConfirmationEmail, signUp } from "@/actions/auth";
 import { AuthAlert, PasswordInput } from "@/components/auth/auth-feedback";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -36,6 +36,21 @@ export function RegisterForm() {
 
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [successMessage, setSuccessMessage] = React.useState<string | null>(null);
+  const [submittedEmail, setSubmittedEmail] = React.useState<string | null>(null);
+  const [isResending, setIsResending] = React.useState(false);
+  const [resendFeedback, setResendFeedback] = React.useState<{
+    variant: "success" | "error";
+    message: string;
+  } | null>(null);
+  const [cooldownSeconds, setCooldownSeconds] = React.useState(0);
+
+  React.useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setTimeout(() => {
+      setCooldownSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldownSeconds]);
 
   const {
     register,
@@ -53,9 +68,12 @@ export function RegisterForm() {
   async function onSubmit(values: SignUpInput) {
     setServerError(null);
     setSuccessMessage(null);
+    setResendFeedback(null);
     try {
       const result = await signUp(values, redirectTo);
       if (result.success) {
+        setSubmittedEmail(values.email.trim());
+        setCooldownSeconds(60);
         setSuccessMessage(
           result.message ?? "Account created! Please check your email to verify your account.",
         );
@@ -75,29 +93,123 @@ export function RegisterForm() {
     }
   }
 
+  async function handleResend() {
+    if (!submittedEmail || isResending || cooldownSeconds > 0) return;
+    setIsResending(true);
+    setResendFeedback(null);
+    try {
+      const result = await resendConfirmationEmail(submittedEmail, redirectTo);
+      if (result.success) {
+        setCooldownSeconds(60);
+        setResendFeedback({
+          variant: "success",
+          message:
+            result.message ??
+            "Verification email resent! Please check your inbox and spam folder.",
+        });
+      } else {
+        setResendFeedback({
+          variant: "error",
+          message: result.error ?? "Unable to resend confirmation email. Please try again.",
+        });
+      }
+    } catch {
+      setResendFeedback({
+        variant: "error",
+        message: "Something went wrong while resending. Please try again.",
+      });
+    } finally {
+      setIsResending(false);
+    }
+  }
+
   return (
     <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
         <CardTitle className="text-xl text-foreground">
-          Create your workspace
+          {successMessage ? "Check your inbox" : "Create your workspace"}
         </CardTitle>
         <CardDescription>
-          Start sending GST-ready invoices on WhatsApp in under 5 minutes.
+          {successMessage
+            ? "One quick click confirms your email and opens business setup."
+            : "Start sending GST-ready invoices on WhatsApp in under 5 minutes."}
         </CardDescription>
       </CardHeader>
       <CardContent>
         {successMessage ? (
           <div className="space-y-4">
-            <AuthAlert variant="success" message={successMessage} />
-            <Link
-              href={loginHref}
-              className={cn(
-                buttonVariants({ variant: "default", size: "lg" }),
-                "h-10 w-full justify-center shadow-xs",
-              )}
+            <div className="flex items-start gap-3 rounded-lg border border-border bg-muted/40 p-3.5 text-sm">
+              <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <MailCheck className="size-4" aria-hidden="true" />
+              </span>
+              <div className="space-y-1">
+                <p className="font-medium text-foreground">
+                  Verification link sent{submittedEmail ? ` to ${submittedEmail}` : ""}
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Open the email from HisaabPro and click{" "}
+                  <span className="font-medium text-foreground">
+                    Confirm Email &amp; Activate Workspace
+                  </span>
+                  . Check Spam or Promotions if you don&apos;t see it within a minute.
+                </p>
+              </div>
+            </div>
+
+            {resendFeedback ? (
+              <AuthAlert
+                variant={resendFeedback.variant}
+                message={resendFeedback.message}
+              />
+            ) : null}
+
+            <Button
+              type="button"
+              variant="outline"
+              size="lg"
+              onClick={handleResend}
+              disabled={isResending || cooldownSeconds > 0 || !submittedEmail}
+              className="h-10 w-full cursor-pointer"
             >
-              Go to sign in
-            </Link>
+              {isResending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                  Resending email...
+                </>
+              ) : cooldownSeconds > 0 ? (
+                `Resend verification email (${cooldownSeconds}s)`
+              ) : (
+                <>
+                  <RotateCw className="size-4" aria-hidden="true" />
+                  Resend verification email
+                </>
+              )}
+            </Button>
+
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+              <Link
+                href={loginHref}
+                className={cn(
+                  buttonVariants({ variant: "default", size: "lg" }),
+                  "h-10 flex-1 justify-center shadow-xs",
+                )}
+              >
+                Go to sign in
+              </Link>
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                onClick={() => {
+                  setSuccessMessage(null);
+                  setResendFeedback(null);
+                  setCooldownSeconds(0);
+                }}
+                className="h-10 cursor-pointer text-muted-foreground"
+              >
+                Use another email
+              </Button>
+            </div>
           </div>
         ) : (
           <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>

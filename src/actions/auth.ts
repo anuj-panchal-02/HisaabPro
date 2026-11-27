@@ -19,6 +19,7 @@ export interface AuthActionResult {
   success: boolean;
   error?: string;
   message?: string;
+  needsEmailConfirmation?: boolean;
   fieldErrors?: Record<string, string[]>;
 }
 
@@ -65,6 +66,21 @@ function getAppOrigin(): string {
   return new URL(NEXT_PUBLIC_APP_URL).origin;
 }
 
+function buildOnboardingRedirect(redirectTo?: string | null): {
+  onboardingPath: string;
+  emailRedirectTo: string;
+} {
+  const safeRedirect = sanitizeRedirectPath(redirectTo, "");
+  const onboardingPath = safeRedirect
+    ? `/onboarding?redirectTo=${encodeURIComponent(safeRedirect)}`
+    : "/onboarding";
+  const origin = getAppOrigin();
+  return {
+    onboardingPath,
+    emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(onboardingPath)}`,
+  };
+}
+
 /**
  * Authenticates an existing user with email and password and redirects to their workspace.
  */
@@ -87,9 +103,13 @@ export async function signIn(
   });
 
   if (error) {
+    const needsEmailConfirmation = error.message
+      .toLowerCase()
+      .includes("email not confirmed");
     return {
       success: false,
       error: mapSupabaseAuthError(error.message),
+      needsEmailConfirmation,
     };
   }
 
@@ -111,18 +131,13 @@ export async function signUp(
     );
   }
 
-  const safeRedirect = sanitizeRedirectPath(redirectTo, "");
-  const onboardingPath = safeRedirect
-    ? `/onboarding?redirectTo=${encodeURIComponent(safeRedirect)}`
-    : "/onboarding";
-
-  const origin = getAppOrigin();
+  const { onboardingPath, emailRedirectTo } = buildOnboardingRedirect(redirectTo);
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signUp({
     email: parsed.data.email,
     password: parsed.data.password,
     options: {
-      emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(onboardingPath)}`,
+      emailRedirectTo,
     },
   });
 
@@ -148,6 +163,45 @@ export async function signUp(
     success: true,
     message:
       "Account created! Check your email inbox for a confirmation link to activate your workspace.",
+  };
+}
+
+/**
+ * Resends the signup verification email with the same onboarding callback redirect.
+ */
+export async function resendConfirmationEmail(
+  email: string,
+  redirectTo?: string | null,
+): Promise<AuthActionResult> {
+  const parsed = forgotPasswordSchema.safeParse({ email });
+  if (!parsed.success) {
+    return validationErrorResult(
+      parsed.error.flatten().fieldErrors,
+      "Please enter a valid email address.",
+    );
+  }
+
+  const { emailRedirectTo } = buildOnboardingRedirect(redirectTo);
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resend({
+    type: "signup",
+    email: parsed.data.email,
+    options: {
+      emailRedirectTo,
+    },
+  });
+
+  if (error) {
+    return {
+      success: false,
+      error: mapSupabaseAuthError(error.message),
+    };
+  }
+
+  return {
+    success: true,
+    message:
+      "Verification email resent! Please check your inbox and spam or promotions folder.",
   };
 }
 

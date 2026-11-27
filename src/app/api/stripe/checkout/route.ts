@@ -170,12 +170,21 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ url: session.url }, { status: 200 });
   } catch (error) {
+    const rawMessage =
+      error instanceof Error ? error.message : "Unknown Stripe error";
     console.error("Failed to create Stripe Checkout session", {
       businessId: business.id,
-      message: error instanceof Error ? error.message : "Unknown Stripe error",
+      message: rawMessage,
     });
+    const isPaymentMethodError = rawMessage
+      .toLowerCase()
+      .includes("payment method");
     return NextResponse.json(
-      { error: "Unable to start checkout session" },
+      {
+        error: isPaymentMethodError
+          ? "No active payment method enabled for INR subscriptions in Stripe. Enable Cards in Stripe Dashboard -> Settings -> Payment methods (or use a Stripe Sandbox)."
+          : "Unable to start checkout session",
+      },
       { status: 500 },
     );
   }

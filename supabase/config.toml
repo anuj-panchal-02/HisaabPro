@@ -1,0 +1,29 @@
+# Supabase local & CLI configuration for HisaabPro
+# Hosted Dashboard setup: paste templates from ./templates/*.html into
+# Authentication -> Emails -> Templates and configure Custom SMTP under
+# Authentication -> SMTP Settings so sender shows "HisaabPro <noreply@yourdomain>".
+
+[auth]
+enabled = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "Confirm your HisaabPro account"
+content_path = "./templates/confirm-signup.html"
+
+[auth.email.template.recovery]
+subject = "Reset your HisaabPro password"
+content_path = "./templates/reset-password.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your new HisaabPro email address"
+content_path = "./templates/change-email.html"
+
+[auth.email.template.magic_link]
+subject = "Your HisaabPro sign-in link"
+content_path = "./templates/magic-link.html"

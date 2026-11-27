@@ -372,6 +372,39 @@ describe("POST /api/stripe/checkout", () => {
     );
   });
 
+  it("returns an actionable error when Stripe has no active INR payment methods configured", async () => {
+    mockAuthenticatedBusiness(
+      {
+        id: "biz-1",
+        business_name: "Acme Traders",
+        email: "billing@acme.in",
+      },
+      {
+        stripe_customer_id: "cus_existing_456",
+        stripe_subscription_id: null,
+        plan_tier: "free",
+        status: "active",
+      },
+    );
+
+    mockCheckoutSessionsCreate.mockRejectedValueOnce(
+      new Error(
+        "No valid payment method types for this Checkout Session. Please ensure that you have activated payment methods compatible with your chosen currency in your dashboard",
+      ),
+    );
+
+    const req = new NextRequest("http://localhost:3000/api/stripe/checkout", {
+      method: "POST",
+      body: JSON.stringify({ interval: "month" }),
+      headers: { "content-type": "application/json" },
+    });
+
+    const res = await checkoutPost(req);
+    expect(res.status).toBe(500);
+    const body = await res.json();
+    expect(body.error).toContain("Settings -> Payment methods");
+  });
+
   it("falls back to trimmed user email when business email is whitespace-only", async () => {
     mockAuthenticatedBusiness(
       {

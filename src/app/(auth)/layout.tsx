@@ -64,8 +64,8 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             </p>
           </div>
           <p className="text-xs text-muted-foreground">
-            Multi-tenant workspace isolation backed by Supabase Auth &amp; Row
-            Level Security.
+            Encrypted workspace isolation keeps your invoices, GST records, and
+            customer data private.
           </p>
         </div>
       </aside>
