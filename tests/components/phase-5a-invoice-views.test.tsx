@@ -3,6 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
 const mockGetPublicInvoiceByToken = vi.fn();
+const mockNotFound = vi.fn(() => {
+  throw new Error("NEXT_NOT_FOUND");
+});
 
 vi.mock("next/link", () => ({
   default: ({
@@ -16,11 +19,17 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+vi.mock("next/navigation", () => ({
+  notFound: () => mockNotFound(),
+}));
+
 vi.mock("@/lib/queries/public-invoice", () => ({
   getPublicInvoiceByToken: (token: string) =>
     mockGetPublicInvoiceByToken(token),
 }));
 
+import PublicInvoiceNotFound from "@/app/i/[token]/not-found";
+import PublicInvoicePage from "@/app/i/[token]/page";
 import { InvoicePreview } from "@/components/invoices/invoice-preview";
 import { PublicInvoiceView } from "@/components/invoices/public-invoice-view";
 
@@ -214,7 +223,7 @@ describe("Phase 5A PublicInvoiceView", () => {
     expect(html).not.toContain("Read-only invoice shared via HisaabPro");
   });
 
-  it("renders unavailable notice for missing tokens", async () => {
+  it("renders unavailable notice with home and sign-in actions for missing tokens", async () => {
     mockGetPublicInvoiceByToken.mockResolvedValue(null);
 
     const el = await PublicInvoiceView({
@@ -223,5 +232,25 @@ describe("Phase 5A PublicInvoiceView", () => {
     const html = renderToStaticMarkup(el);
 
     expect(html).toContain("Invoice link invalid or unavailable");
+    expect(html).toContain('href="/"');
+    expect(html).toContain("Go to HisaabPro");
+    expect(html).toContain('href="/login"');
+    expect(html).toContain("Sign in");
+  });
+
+  it("triggers notFound() on /i/[token] page when token resolves null and renders branded not-found UI", async () => {
+    mockGetPublicInvoiceByToken.mockResolvedValue(null);
+
+    await expect(
+      PublicInvoicePage({ params: Promise.resolve({ token: "missing" }) }),
+    ).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(mockNotFound).toHaveBeenCalledTimes(1);
+
+    const notFoundHtml = renderToStaticMarkup(<PublicInvoiceNotFound />);
+    expect(notFoundHtml).toContain("Invoice link invalid or unavailable");
+    expect(notFoundHtml).toContain('href="/"');
+    expect(notFoundHtml).toContain("Go to HisaabPro");
+    expect(notFoundHtml).toContain('href="/login"');
+    expect(notFoundHtml).toContain("Sign in to workspace");
   });
 });

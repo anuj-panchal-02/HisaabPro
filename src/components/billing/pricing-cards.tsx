@@ -224,36 +224,42 @@ export function PricingCards({
         <div
           role="group"
           aria-label="Billing interval"
-          className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-xs"
+          className="grid w-full max-w-md grid-cols-2 items-stretch rounded-xl border border-slate-200 bg-white p-1 shadow-xs sm:inline-flex sm:w-auto sm:max-w-none sm:items-center"
         >
           <button
             type="button"
             aria-pressed={interval === "month"}
             onClick={() => setInterval("month")}
             className={cn(
-              "rounded-lg px-4 py-2 text-sm font-medium transition-colors",
+              "min-h-10 cursor-pointer rounded-lg px-3 py-2 text-center text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-indigo-500/40 focus-visible:outline-none sm:min-h-9 sm:px-4",
               interval === "month"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900",
             )}
           >
-            Monthly ({formatInrAmount(proPlan.monthlyPriceInr)}/mo)
+            <span className="sm:hidden">Monthly</span>
+            <span className="hidden sm:inline">
+              Monthly ({formatInrAmount(proPlan.monthlyPriceInr)}/mo)
+            </span>
           </button>
           <button
             type="button"
             aria-pressed={interval === "year"}
             onClick={() => setInterval("year")}
             className={cn(
-              "inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors",
+              "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-indigo-500/40 focus-visible:outline-none sm:min-h-9 sm:gap-2 sm:px-4",
               interval === "year"
                 ? "bg-indigo-600 text-white shadow-xs"
                 : "text-slate-600 hover:text-slate-900",
             )}
           >
-            <span>Yearly ({formatInrAmount(proPlan.yearlyPriceInr)}/yr)</span>
+            <span className="sm:hidden">Yearly</span>
+            <span className="hidden sm:inline">
+              Yearly ({formatInrAmount(proPlan.yearlyPriceInr)}/yr)
+            </span>
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold sm:px-2 sm:text-[11px]",
                 interval === "year"
                   ? "bg-white/20 text-white"
                   : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200",
@@ -263,13 +269,13 @@ export function PricingCards({
             </span>
           </button>
         </div>
-        <p className="text-xs text-slate-500">
+        <p className="text-center text-xs text-slate-500">
           Simple INR pricing. Pay monthly or save 2 months with annual billing.
         </p>
       </div>
 
       {/* Plan Cards */}
-      <div className="mx-auto grid max-w-4xl gap-6 lg:grid-cols-2">
+      <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
         {/* Free Plan */}
         <Card className="flex flex-col justify-between border-slate-200/90 bg-white">
           <div className="space-y-6">
@@ -491,13 +497,60 @@ export function PricingCards({
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[540px] text-left text-sm">
+          {/* Mobile Comparison Cards (prevents horizontal clipping at 375px–390px) */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {COMPARISON_ROWS.map((row) => (
+              <div key={row.feature} className="space-y-2.5 p-4">
+                <p className="text-sm font-medium text-slate-900">
+                  {row.feature}
+                </p>
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div className="rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 py-2">
+                    <p className="font-semibold text-slate-500 uppercase">
+                      Free
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-slate-700">
+                      {row.freeIncluded ? (
+                        <Check
+                          className="size-3.5 shrink-0 text-emerald-600"
+                          aria-hidden="true"
+                        />
+                      ) : (
+                        <Minus
+                          className="size-3.5 shrink-0 text-slate-400"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{row.freeValue}</span>
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-indigo-200/70 bg-indigo-50/50 px-3 py-2">
+                    <p className="font-semibold text-indigo-700 uppercase">
+                      Pro
+                    </p>
+                    <p className="mt-1 inline-flex items-center gap-1.5 font-medium text-slate-950">
+                      <Check
+                        className="size-3.5 shrink-0 text-indigo-600"
+                        aria-hidden="true"
+                      />
+                      <span>{row.proValue}</span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Tablet & Desktop Comparison Table */}
+          <div className="hidden overflow-x-auto md:block">
+            <table className="w-full min-w-[600px] text-left text-sm">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50/70 text-xs font-medium text-slate-500 uppercase">
                   <th className="py-3 pr-4 pl-6">Capability</th>
-                  <th className="py-3 pr-4">Free</th>
-                  <th className="py-3 pr-6 text-indigo-700">Pro</th>
+                  <th className="py-3 pr-4 whitespace-nowrap">Free</th>
+                  <th className="py-3 pr-6 whitespace-nowrap text-indigo-700">
+                    Pro
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -506,19 +559,28 @@ export function PricingCards({
                     <td className="py-3.5 pr-4 pl-6 font-medium text-slate-900">
                       {row.feature}
                     </td>
-                    <td className="py-3.5 pr-4 text-slate-600">
+                    <td className="py-3.5 pr-4 whitespace-nowrap text-slate-600">
                       <span className="inline-flex items-center gap-1.5">
                         {row.freeIncluded ? (
-                          <Check className="size-3.5 text-emerald-600" />
+                          <Check
+                            className="size-3.5 shrink-0 text-emerald-600"
+                            aria-hidden="true"
+                          />
                         ) : (
-                          <Minus className="size-3.5 text-slate-400" />
+                          <Minus
+                            className="size-3.5 shrink-0 text-slate-400"
+                            aria-hidden="true"
+                          />
                         )}
                         {row.freeValue}
                       </span>
                     </td>
-                    <td className="py-3.5 pr-6 font-medium text-slate-950">
+                    <td className="py-3.5 pr-6 font-medium whitespace-nowrap text-slate-950">
                       <span className="inline-flex items-center gap-1.5">
-                        <Check className="size-3.5 text-indigo-600" />
+                        <Check
+                          className="size-3.5 shrink-0 text-indigo-600"
+                          aria-hidden="true"
+                        />
                         {row.proValue}
                       </span>
                     </td>

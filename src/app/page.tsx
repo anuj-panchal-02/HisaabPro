@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -6,15 +7,19 @@ import {
   FileText,
   IndianRupee,
   MessageCircle,
-  ReceiptIndianRupee,
   ShieldCheck,
 } from "lucide-react";
 import { LandingInvoicePreview } from "@/components/marketing/landing-invoice-preview";
 import { LandingPricingSection } from "@/components/marketing/landing-pricing";
+import {
+  PublicSiteFooter,
+  PublicSiteHeader,
+} from "@/components/marketing/public-site-chrome";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+import { getWorkspaceStatus } from "@/lib/workspace";
 
 export const metadata: Metadata = {
   title: "HisaabPro — WhatsApp-First GST Invoicing & Payment Ledger",
@@ -23,9 +28,9 @@ export const metadata: Metadata = {
 };
 
 const HERO_PILLARS = [
-  "Exact bigint paise math with Indian numbering (₹1,23,456.00)",
+  "Accurate INR totals with Indian numbering (₹1,23,456.00)",
   "Real-time IST overdue tracking, partial payments & reversal audit trail",
-  "Workspace isolation backed by Postgres Row-Level Security",
+  "Encrypted, isolated workspace data for your business",
 ] as const;
 
 const PROOF_METRICS = [
@@ -39,7 +44,7 @@ const PROOF_METRICS = [
   },
   {
     value: "100%",
-    label: "Integer-paise tax & balance accuracy",
+    label: "Exact GST & balance accuracy",
   },
   {
     value: "1-tap",
@@ -52,7 +57,7 @@ const FEATURE_HIGHLIGHTS = [
     step: "01",
     title: "60-second GST invoices",
     description:
-      "Compute exact integer-paise CGST, SGST, and IGST totals with automatic sequential numbering and immutable customer snapshots.",
+      "Compute exact GST calculations (CGST, SGST, IGST) with automatic sequential numbering and immutable customer snapshots.",
     icon: IndianRupee,
   },
   {
@@ -71,64 +76,31 @@ const FEATURE_HIGHLIGHTS = [
   },
 ] as const;
 
+async function LandingHeader() {
+  const { isAuthenticated, business } = await getWorkspaceStatus();
+  return (
+    <PublicSiteHeader
+      isAuthenticated={isAuthenticated}
+      hasBusiness={Boolean(business)}
+    />
+  );
+}
+
+async function LandingFooter() {
+  const { isAuthenticated } = await getWorkspaceStatus();
+  return <PublicSiteFooter isAuthenticated={isAuthenticated} />;
+}
+
 export default function HomePage() {
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-          <Link href="/" className="inline-flex shrink-0 items-center gap-2.5">
-            <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
-              <ReceiptIndianRupee className="size-5" aria-hidden="true" />
-            </span>
-            <span className="text-lg font-semibold tracking-tight text-foreground">
-              HisaabPro
-            </span>
-          </Link>
-
-          <nav
-            aria-label="Primary"
-            className="flex items-center gap-1.5 sm:gap-2.5"
-          >
-            <a
-              href="#workflow"
-              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:inline-flex"
-            >
-              Workflow
-            </a>
-            <Link
-              href="/pricing"
-              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground sm:inline-flex"
-            >
-              Pricing
-            </Link>
-            <Link
-              href="/dashboard"
-              className="hidden rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex"
-            >
-              Dashboard
-            </Link>
-            <Link
-              href="/login"
-              className={cn(
-                buttonVariants({ variant: "outline", size: "default" }),
-                "h-9 px-3.5",
-              )}
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className={cn(
-                buttonVariants({ variant: "default", size: "default" }),
-                "h-9 px-3.5 shadow-xs sm:px-4",
-              )}
-            >
-              <span>Get started free</span>
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <Suspense
+        fallback={
+          <PublicSiteHeader isAuthenticated={false} hasBusiness={false} />
+        }
+      >
+        <LandingHeader />
+      </Suspense>
 
       <main className="flex-1">
         {/* Split Editorial Hero */}
@@ -278,17 +250,20 @@ export default function HomePage() {
         <section className="border-t border-border bg-background py-14 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
             <Card className="border-border bg-muted/30 py-0">
-              <CardContent className="flex flex-col items-start justify-between gap-6 p-6 sm:p-8 lg:flex-row lg:items-center">
-                <div className="max-w-xl space-y-1.5">
+              <CardContent className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center lg:gap-10">
+                <div className="space-y-2.5">
+                  <Badge variant="outline" className="bg-card text-xs font-medium">
+                    No credit card required · 10 free invoices/month
+                  </Badge>
                   <h2 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
                     Ready to issue your next GST invoice cleanly?
                   </h2>
-                  <p className="text-sm text-muted-foreground">
+                  <p className="max-w-xl text-sm leading-relaxed text-muted-foreground">
                     Set up your business profile once and send itemized INR
                     invoices with WhatsApp follow-ups in minutes.
                   </p>
                 </div>
-                <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row lg:justify-end">
                   <Link
                     href="/register"
                     className={cn(
@@ -296,7 +271,7 @@ export default function HomePage() {
                       "h-11 px-6 shadow-xs",
                     )}
                   >
-                    Create free workspace
+                    Create free account
                     <ArrowRight className="size-4" aria-hidden="true" />
                   </Link>
                   <Link
@@ -315,40 +290,9 @@ export default function HomePage() {
         </section>
       </main>
 
-      <footer className="border-t border-border bg-card">
-        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8">
-          <p>
-            HisaabPro — WhatsApp-first GST invoicing &amp; payment ledger for
-            India.
-          </p>
-          <nav aria-label="Footer" className="flex flex-wrap items-center gap-5">
-            <Link
-              href="/pricing"
-              className="transition-colors hover:text-foreground"
-            >
-              Pricing
-            </Link>
-            <Link
-              href="/login"
-              className="transition-colors hover:text-foreground"
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/register"
-              className="transition-colors hover:text-foreground"
-            >
-              Create account
-            </Link>
-            <Link
-              href="/dashboard"
-              className="transition-colors hover:text-foreground"
-            >
-              Workspace
-            </Link>
-          </nav>
-        </div>
-      </footer>
+      <Suspense fallback={<PublicSiteFooter isAuthenticated={false} />}>
+        <LandingFooter />
+      </Suspense>
     </div>
   );
 }

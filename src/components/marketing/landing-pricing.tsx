@@ -62,36 +62,42 @@ export function LandingPricingSection() {
           <div
             role="group"
             aria-label="Billing interval"
-            className="inline-flex flex-wrap items-center justify-center rounded-xl border border-border bg-card p-1 shadow-xs"
+            className="grid w-full max-w-md grid-cols-2 items-stretch rounded-xl border border-border bg-card p-1 shadow-xs sm:inline-flex sm:w-auto sm:max-w-none sm:items-center"
           >
             <button
               type="button"
               aria-pressed={interval === "month"}
               onClick={() => setInterval("month")}
               className={cn(
-                "cursor-pointer rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                "min-h-10 cursor-pointer rounded-lg px-3 py-2 text-center text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-9 sm:px-4",
                 interval === "month"
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Monthly ({formatInrAmount(proPlan.monthlyPriceInr)}/mo)
+              <span className="sm:hidden">Monthly</span>
+              <span className="hidden sm:inline">
+                Monthly ({formatInrAmount(proPlan.monthlyPriceInr)}/mo)
+              </span>
             </button>
             <button
               type="button"
               aria-pressed={interval === "year"}
               onClick={() => setInterval("year")}
               className={cn(
-                "inline-flex cursor-pointer items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",
+                "inline-flex min-h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none sm:min-h-9 sm:gap-2 sm:px-4",
                 interval === "year"
                   ? "bg-primary text-primary-foreground shadow-xs"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              <span>Yearly ({formatInrAmount(proPlan.yearlyPriceInr)}/yr)</span>
+              <span className="sm:hidden">Yearly</span>
+              <span className="hidden sm:inline">
+                Yearly ({formatInrAmount(proPlan.yearlyPriceInr)}/yr)
+              </span>
               <span
                 className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                  "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-semibold sm:px-2 sm:text-[11px]",
                   interval === "year"
                     ? "bg-white/20 text-white"
                     : "border border-emerald-200 bg-emerald-50 text-emerald-700",
@@ -101,14 +107,14 @@ export function LandingPricingSection() {
               </span>
             </button>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-center text-xs text-muted-foreground">
             Cancel anytime via Stripe Customer Portal. Existing invoices remain
             accessible.
           </p>
         </div>
 
         {/* Plan Cards */}
-        <div className="mx-auto mt-10 grid max-w-4xl gap-6 lg:grid-cols-2">
+        <div className="mx-auto mt-10 grid max-w-4xl gap-6 md:grid-cols-2">
           <Card className="flex flex-col justify-between border-border bg-card">
             <div className="space-y-6">
               <CardHeader className="space-y-2">

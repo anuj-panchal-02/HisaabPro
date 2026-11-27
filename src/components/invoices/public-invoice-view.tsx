@@ -1,4 +1,6 @@
+import Link from "next/link";
 import {
+  ArrowLeft,
   Ban,
   CheckCircle2,
   Clock,
@@ -17,6 +19,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { formatINR } from "@/lib/format";
 import { getPublicInvoiceByToken } from "@/lib/queries/public-invoice";
 import { cn } from "@/lib/utils";
+import type { PublicInvoice } from "@/types/database";
 
 function formatDateLabel(isoDate: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {
@@ -31,31 +34,59 @@ function formatDateLabel(isoDate: string): string {
   }).format(new Date(Date.UTC(year, month - 1, day)));
 }
 
-function UnavailableInvoiceState() {
+/**
+ * Friendly fallback screen rendered when a shared invoice link is missing, revoked, or invalid.
+ */
+export function UnavailableInvoiceState() {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-muted/35 px-4 py-12">
-      <div className="mb-6 flex items-center gap-2 text-foreground">
+      <Link
+        href="/"
+        className="mb-6 inline-flex items-center gap-2 text-foreground transition-opacity hover:opacity-80"
+      >
         <span className="inline-flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
           <ReceiptIndianRupee className="size-5" aria-hidden="true" />
         </span>
         <span className="text-lg font-bold tracking-tight">HisaabPro</span>
-      </div>
+      </Link>
 
       <Card className="w-full max-w-md border-border bg-card shadow-sm">
         <CardContent className="flex flex-col items-center px-6 py-10 text-center">
           <div className="mb-4 inline-flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <FileX2 className="size-6" aria-hidden="true" />
           </div>
-          <h1 className="text-lg font-semibold text-foreground">
+          <h1 className="text-lg font-semibold text-balance text-foreground">
             Invoice link invalid or unavailable
           </h1>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+          <p className="mt-2 text-sm leading-relaxed text-balance text-muted-foreground">
             This shared invoice link may have expired, been revoked by the
             sender, or the invoice has not been finalized yet.
           </p>
-          <p className="mt-4 text-xs text-muted-foreground">
+          <p className="mt-3 text-xs text-muted-foreground">
             Please contact the sender if you need an updated link.
           </p>
+
+          <div className="mt-6 flex w-full flex-col gap-2.5 sm:flex-row">
+            <Link
+              href="/"
+              className={cn(
+                buttonVariants({ variant: "default", size: "default" }),
+                "min-h-10 flex-1 justify-center px-4",
+              )}
+            >
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Go to HisaabPro
+            </Link>
+            <Link
+              href="/login"
+              className={cn(
+                buttonVariants({ variant: "outline", size: "default" }),
+                "min-h-10 flex-1 justify-center px-4",
+              )}
+            >
+              Sign in to workspace
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>
@@ -67,11 +98,16 @@ function UnavailableInvoiceState() {
  */
 export async function PublicInvoiceView({
   params,
+  initialInvoice,
 }: {
   params: Promise<{ token: string }>;
+  initialInvoice?: PublicInvoice | null;
 }) {
   const { token } = await params;
-  const invoice = await getPublicInvoiceByToken(token);
+  const invoice =
+    initialInvoice !== undefined
+      ? initialInvoice
+      : await getPublicInvoiceByToken(token);
 
   if (!invoice) {
     return <UnavailableInvoiceState />;
