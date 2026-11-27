@@ -14,7 +14,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { resetPasswordSchema, type ResetPasswordInput } from "@/lib/schemas/auth";
@@ -56,9 +55,12 @@ export function ResetPasswordForm() {
   return (
     <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl text-foreground">
+        <h1
+          data-slot="card-title"
+          className="text-xl leading-none font-semibold tracking-tight text-foreground"
+        >
           Set a new password
-        </CardTitle>
+        </h1>
         <CardDescription>
           Choose a strong password for your HisaabPro account.
         </CardDescription>
@@ -71,7 +73,7 @@ export function ResetPasswordForm() {
               href="/dashboard"
               className={cn(
                 buttonVariants({ variant: "default", size: "lg" }),
-                "h-10 w-full justify-center shadow-xs",
+                "h-11 w-full justify-center shadow-xs",
               )}
             >
               Continue to dashboard
@@ -115,7 +117,7 @@ export function ResetPasswordForm() {
               type="submit"
               size="lg"
               disabled={isSubmitting}
-              className="h-10 w-full cursor-pointer shadow-xs"
+              className="h-11 w-full cursor-pointer shadow-xs"
             >
               {isSubmitting ? (
                 <>
@@ -134,7 +136,7 @@ export function ResetPasswordForm() {
           Need a fresh reset link?{" "}
           <Link
             href="/forgot-password"
-            className="font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
+            className="inline-flex items-center px-1 py-1.5 font-medium text-primary transition-colors hover:text-primary/80 hover:underline sm:py-0"
           >
             Request again
           </Link>

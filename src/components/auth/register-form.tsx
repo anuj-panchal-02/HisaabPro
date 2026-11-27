@@ -15,7 +15,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -126,9 +125,12 @@ export function RegisterForm() {
   return (
     <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl text-foreground">
+        <h1
+          data-slot="card-title"
+          className="text-xl leading-none font-semibold tracking-tight text-foreground"
+        >
           {successMessage ? "Check your inbox" : "Create your workspace"}
-        </CardTitle>
+        </h1>
         <CardDescription>
           {successMessage
             ? "One quick click confirms your email and opens business setup."
@@ -191,7 +193,7 @@ export function RegisterForm() {
                 href={loginHref}
                 className={cn(
                   buttonVariants({ variant: "default", size: "lg" }),
-                  "h-10 flex-1 justify-center shadow-xs",
+                  "h-11 flex-1 justify-center shadow-xs",
                 )}
               >
                 Go to sign in
@@ -265,7 +267,7 @@ export function RegisterForm() {
               type="submit"
               size="lg"
               disabled={isSubmitting}
-              className="h-10 w-full cursor-pointer shadow-xs"
+              className="h-11 w-full cursor-pointer shadow-xs"
             >
               {isSubmitting ? (
                 <>
@@ -284,7 +286,7 @@ export function RegisterForm() {
           Already have an account?{" "}
           <Link
             href={loginHref}
-            className="font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
+            className="inline-flex items-center px-1 py-1.5 font-medium text-primary transition-colors hover:text-primary/80 hover:underline sm:py-0"
           >
             Sign in
           </Link>

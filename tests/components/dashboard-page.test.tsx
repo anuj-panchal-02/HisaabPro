@@ -34,6 +34,7 @@ vi.mock("@/lib/queries/billing", () => ({
 }));
 
 import { DashboardOverview } from "@/components/dashboard/dashboard-overview";
+import { RevenueChart } from "@/components/dashboard/revenue-chart";
 
 function makeDashboardData(overrides: Partial<DashboardData> = {}): DashboardData {
   return {
@@ -116,10 +117,28 @@ describe("Phase 4A Dashboard UI", () => {
     expect(html).toContain("Monthly workspace allowances");
     expect(html).toContain("8 / 10 used");
     expect(html).toContain("5 / 20 active");
+    expect(html).toContain("min-w-[200px]");
+    expect(html).toContain("whitespace-nowrap");
+    expect(html).toContain("line-clamp-2");
     expect(html).toContain('href="/pricing"');
     expect(html).toContain("Upgrade to Pro");
     expect(html).toContain("INV-2026-001");
     expect(html).toContain("Mehta Traders");
+
+    const revenueIdx = html.indexOf("Revenue (Invoiced)");
+    const collectionIdx = html.indexOf("Collection (Paid)");
+    expect(revenueIdx).toBeGreaterThan(-1);
+    expect(collectionIdx).toBeGreaterThan(-1);
+    expect(revenueIdx).toBeLessThan(collectionIdx);
+
+    const chartHtml = renderToStaticMarkup(
+      <RevenueChart data={makeDashboardData().monthlySeries} />,
+    );
+    const chartRevenueIdx = chartHtml.indexOf("Revenue (Invoiced)");
+    const chartCollectionIdx = chartHtml.indexOf("Collection (Paid)");
+    expect(chartRevenueIdx).toBeGreaterThan(-1);
+    expect(chartCollectionIdx).toBeGreaterThan(-1);
+    expect(chartRevenueIdx).toBeLessThan(chartCollectionIdx);
   });
 
   it("hides Free usage meter on Pro and shows Payment Past Due alert when past_due", async () => {

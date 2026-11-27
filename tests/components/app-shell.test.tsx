@@ -167,4 +167,53 @@ describe("AppShell", () => {
     expect(collapsedProHtml).toContain("text-[11px]");
     expect(collapsedProHtml).toContain(">Pro<");
   });
+
+  it("keeps header lightweight, enlarges mobile hamburger trigger, aligns mobile bottom nav, and omits top-bar Create Invoice on /invoices/new and /invoices", () => {
+    mockUsePathname.mockReturnValue("/dashboard");
+    const dashboardHtml = renderToStaticMarkup(
+      <AppShell business={SAMPLE_BUSINESS}>
+        <div>Dashboard Content</div>
+      </AppShell>,
+    );
+
+    const headerMatch = dashboardHtml.match(/<header[\s\S]*?<\/header>/);
+    expect(headerMatch).not.toBeNull();
+    const dashboardHeader = headerMatch?.[0] ?? "";
+    expect(dashboardHeader).toContain("size-10");
+    expect(dashboardHeader).not.toContain("GSTIN");
+    expect(dashboardHeader).not.toContain("Sign out");
+    expect(dashboardHeader).toContain('href="/invoices/new"');
+    expect(dashboardHeader).toContain("Create Invoice");
+    expect(dashboardHtml.match(/Sign out/g)).toHaveLength(1);
+
+    const mobileBottomNavMatch = dashboardHtml.match(
+      /<nav aria-label="Mobile bottom navigation"[\s\S]*?<\/nav>/,
+    );
+    expect(mobileBottomNavMatch).not.toBeNull();
+    const mobileBottomNav = mobileBottomNavMatch?.[0] ?? "";
+    expect(mobileBottomNav).toContain("size-7");
+    expect(mobileBottomNav).toContain("mt-0.5");
+
+    mockUsePathname.mockReturnValue("/invoices/new");
+    const newInvoiceHtml = renderToStaticMarkup(
+      <AppShell business={SAMPLE_BUSINESS}>
+        <div>New Invoice Form</div>
+      </AppShell>,
+    );
+    const newInvoiceHeader =
+      newInvoiceHtml.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
+    expect(newInvoiceHeader).not.toContain('href="/invoices/new"');
+    expect(newInvoiceHeader).not.toContain("Create Invoice");
+
+    mockUsePathname.mockReturnValue("/invoices");
+    const invoicesHtml = renderToStaticMarkup(
+      <AppShell business={SAMPLE_BUSINESS}>
+        <div>Invoices List</div>
+      </AppShell>,
+    );
+    const invoicesHeader =
+      invoicesHtml.match(/<header[\s\S]*?<\/header>/)?.[0] ?? "";
+    expect(invoicesHeader).not.toContain('href="/invoices/new"');
+    expect(invoicesHeader).not.toContain("Create Invoice");
+  });
 });

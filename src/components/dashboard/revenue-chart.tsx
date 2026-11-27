@@ -5,7 +5,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Legend,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -110,6 +109,39 @@ function ChartTooltip({ active, label, payload }: CustomTooltipProps) {
   );
 }
 
+const CHART_SERIES = [
+  {
+    dataKey: "revenuePaise",
+    label: "Revenue (Invoiced)",
+    color: "var(--chart-1)",
+  },
+  {
+    dataKey: "collectionPaise",
+    label: "Collection (Paid)",
+    color: "var(--chart-2)",
+  },
+] as const;
+
+export function RevenueChartLegend() {
+  return (
+    <ul
+      aria-label="Chart legend"
+      className="flex flex-wrap items-center justify-end gap-4 pb-1 text-xs text-muted-foreground"
+    >
+      {CHART_SERIES.map((series) => (
+        <li key={series.dataKey} className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="size-2 shrink-0 rounded-full"
+            style={{ backgroundColor: series.color }}
+          />
+          <span>{series.label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export interface RevenueChartProps {
   data: MonthlyRevenuePoint[];
 }
@@ -120,71 +152,63 @@ export interface RevenueChartProps {
 export function RevenueChart({ data }: RevenueChartProps) {
   const isClient = useIsClient();
 
-  if (!isClient) {
-    return (
-      <Skeleton
-        aria-label="Loading revenue chart"
-        className="h-[300px] w-full rounded-lg"
-      />
-    );
-  }
-
   return (
     <div className="space-y-2">
-      <div
-        role="img"
-        aria-label="Monthly invoiced revenue versus collections bar chart in INR"
-        className="h-[300px] w-full min-w-0"
-      >
-        <ResponsiveContainer width="100%" height={300}>
-          <BarChart
-            data={data}
-            margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
-            barGap={6}
-          >
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
-            <XAxis
-              dataKey="monthLabel"
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#64748b", fontSize: 12 }}
-              dy={6}
-            />
-            <YAxis
-              axisLine={false}
-              tickLine={false}
-              tick={{ fill: "#64748b", fontSize: 12 }}
-              tickFormatter={formatAxisINR}
-              width={64}
-            />
-            <Tooltip
-              cursor={{ fill: "#f1f5f9" }}
-              content={<ChartTooltip />}
-            />
-            <Legend
-              verticalAlign="top"
-              align="right"
-              iconType="circle"
-              iconSize={8}
-              wrapperStyle={{ fontSize: "12px", paddingBottom: "12px" }}
-            />
-            <Bar
-              dataKey="revenuePaise"
-              name="Revenue (Invoiced)"
-              fill="var(--chart-1)"
-              radius={[6, 6, 0, 0]}
-              maxBarSize={36}
-            />
-            <Bar
-              dataKey="collectionPaise"
-              name="Collection (Paid)"
-              fill="var(--chart-2)"
-              radius={[6, 6, 0, 0]}
-              maxBarSize={36}
-            />
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      <RevenueChartLegend />
+      {!isClient ? (
+        <Skeleton
+          aria-label="Loading revenue chart"
+          className="h-[272px] w-full rounded-lg"
+        />
+      ) : (
+        <div
+          role="img"
+          aria-label="Monthly invoiced revenue versus collections bar chart in INR"
+          className="h-[272px] w-full min-w-0"
+        >
+          <ResponsiveContainer width="100%" height={272}>
+            <BarChart
+              data={data}
+              margin={{ top: 8, right: 8, left: 4, bottom: 0 }}
+              barGap={6}
+            >
+              <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
+              <XAxis
+                dataKey="monthLabel"
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#64748b", fontSize: 12 }}
+                dy={6}
+              />
+              <YAxis
+                axisLine={false}
+                tickLine={false}
+                tick={{ fill: "#64748b", fontSize: 12 }}
+                tickFormatter={formatAxisINR}
+                width={64}
+              />
+              <Tooltip
+                cursor={{ fill: "#f1f5f9" }}
+                content={<ChartTooltip />}
+              />
+              <Bar
+                dataKey="revenuePaise"
+                name="Revenue (Invoiced)"
+                fill="var(--chart-1)"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={36}
+              />
+              <Bar
+                dataKey="collectionPaise"
+                name="Collection (Paid)"
+                fill="var(--chart-2)"
+                radius={[6, 6, 0, 0]}
+                maxBarSize={36}
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
 
       {/* Screen-reader data table fallback for chart accessibility */}
       <table className="sr-only">

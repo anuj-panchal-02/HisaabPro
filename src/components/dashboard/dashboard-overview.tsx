@@ -7,9 +7,9 @@ import {
   CheckCircle2,
   Clock,
   CreditCard,
-  FilePlus2,
   FileText,
   IndianRupee,
+  Plus,
   ReceiptIndianRupee,
   Sparkles,
   TrendingUp,
@@ -82,10 +82,10 @@ function UsageProgressMeter({
 }) {
   const percent = Math.min(100, Math.round((used / limit) * 100));
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-[200px] space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-medium text-foreground">{label}</span>
-        <span className="font-mono font-medium text-muted-foreground tabular-nums">
+        <span className="shrink-0 whitespace-nowrap font-mono font-medium text-muted-foreground tabular-nums">
           {used} / {limit} {unitLabel}
         </span>
       </div>
@@ -127,8 +127,8 @@ function FreePlanUsageBanner({ billing }: { billing: BusinessBillingContext }) {
         nearOrAtLimit && "border-amber-200 bg-amber-50/40",
       )}
     >
-      <CardContent className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div className="space-y-1">
+      <CardContent className="flex flex-col gap-4 xl:flex-row xl:items-center xl:justify-between">
+        <div className="space-y-1 xl:max-w-sm">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="outline">Free Plan</Badge>
             <span className="text-sm font-semibold text-foreground">
@@ -141,7 +141,7 @@ function FreePlanUsageBanner({ billing }: { billing: BusinessBillingContext }) {
           </p>
         </div>
 
-        <div className="grid flex-1 gap-4 sm:grid-cols-2 lg:max-w-lg">
+        <div className="grid gap-4 sm:grid-cols-2 lg:flex-1">
           <UsageProgressMeter
             label="Finalized invoices (IST month)"
             used={billing.finalizedInvoicesThisMonth}
@@ -290,28 +290,28 @@ export async function DashboardOverview() {
   const quickActions = [
     {
       title: "Create Invoice",
-      description: "Build a GST-ready INR bill in under a minute",
+      description: "Build a GST-ready INR bill fast",
       href: "/invoices/new",
-      icon: FilePlus2,
+      icon: Plus,
       accentClass: "bg-primary/10 text-primary",
     },
     {
       title: "Add Customer",
-      description: "Save buyer details, GSTIN, and WhatsApp phone",
+      description: "Save buyer GSTIN and WhatsApp number",
       href: "/customers",
       icon: UserPlus,
       accentClass: "bg-blue-50 text-blue-600",
     },
     {
       title: "View Invoices",
-      description: "Filter drafts, sent bills, and overdue receivables",
+      description: "Track drafts, sent, and overdue bills",
       href: "/invoices",
       icon: FileText,
       accentClass: "bg-muted text-foreground/80",
     },
     {
       title: "Record Payment",
-      description: "Log UPI, bank transfer, or cash collections",
+      description: "Log UPI, bank, or cash collections",
       href: "/payments",
       icon: IndianRupee,
       accentClass: "bg-emerald-50 text-emerald-600",
@@ -350,7 +350,7 @@ export async function DashboardOverview() {
               "cursor-pointer shadow-xs",
             )}
           >
-            <FilePlus2 className="size-4" aria-hidden="true" />
+            <Plus className="size-4" aria-hidden="true" />
             Create Invoice
           </Link>
         </div>
@@ -453,7 +453,7 @@ export async function DashboardOverview() {
                       aria-hidden="true"
                     />
                   </p>
-                  <p className="truncate text-xs text-muted-foreground">
+                  <p className="line-clamp-2 text-xs text-muted-foreground">
                     {action.description}
                   </p>
                 </div>
@@ -476,7 +476,7 @@ export async function DashboardOverview() {
                 "px-5 shadow-xs",
               )}
             >
-              <FilePlus2 className="size-4" aria-hidden="true" />
+              <Plus className="size-4" aria-hidden="true" />
               Create Your First Invoice
             </Link>
           }

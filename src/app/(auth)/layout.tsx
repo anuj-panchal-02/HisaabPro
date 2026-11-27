@@ -12,7 +12,7 @@ const HIGHLIGHTS = [
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-screen bg-background text-foreground lg:grid-cols-[440px_1fr]">
-      <aside className="hidden flex-col justify-between border-r border-border bg-muted/35 p-10 lg:flex">
+      <aside className="hidden flex-col justify-between border-r border-border bg-muted/35 p-8 lg:flex xl:p-10">
         <div>
           <Link href="/" className="inline-flex items-center gap-2.5">
             <span className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-xs">
@@ -23,7 +23,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             </span>
           </Link>
 
-          <div className="mt-12 space-y-4">
+          <div className="mt-8 space-y-4 xl:mt-10">
             <Badge variant="secondary" className="gap-1.5 px-2.5 py-1 text-xs">
               <ShieldCheck
                 className="size-3.5 text-primary"
@@ -31,16 +31,16 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
               />
               Built for Indian businesses
             </Badge>
-            <h1 className="text-3xl leading-tight font-semibold tracking-tight text-foreground">
+            <h2 className="text-3xl leading-tight font-semibold tracking-tight text-foreground">
               Invoicing, GST, and WhatsApp collections without the bloat.
-            </h1>
+            </h2>
             <p className="text-sm leading-relaxed text-muted-foreground">
               Replace scattered spreadsheets and manual follow-ups with exact
               INR billing and instant read-only invoice links.
             </p>
           </div>
 
-          <ul className="mt-10 space-y-3.5 text-sm text-foreground/90">
+          <ul className="mt-8 space-y-3 text-sm text-foreground/90 xl:mt-10 xl:space-y-3.5">
             {HIGHLIGHTS.map((item) => (
               <li key={item} className="flex items-start gap-2.5">
                 <CheckCircle2
@@ -53,7 +53,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           </ul>
         </div>
 
-        <div className="space-y-3 border-t border-border pt-6">
+        <div className="mt-6 space-y-3 border-t border-border pt-5">
           <div className="rounded-lg border border-border bg-card p-3.5 text-xs">
             <p className="font-semibold text-foreground">
               Start free — up to 10 GST invoices/month
@@ -83,6 +83,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         </div>
 
         <div className="w-full max-w-md">{children}</div>
+
+        <p className="mt-4 text-center text-xs text-muted-foreground lg:hidden">
+          Start free — up to 10 GST invoices/month. No card required.
+        </p>
       </main>
     </div>
   );

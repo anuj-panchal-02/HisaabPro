@@ -15,7 +15,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -110,7 +109,12 @@ export function LoginForm() {
   return (
     <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl text-foreground">Welcome back</CardTitle>
+        <h1
+          data-slot="card-title"
+          className="text-xl leading-none font-semibold tracking-tight text-foreground"
+        >
+          Welcome back
+        </h1>
         <CardDescription>
           Sign in to manage your GST invoices, customers, and payments.
         </CardDescription>
@@ -172,7 +176,7 @@ export function LoginForm() {
               <Label htmlFor="login-password">Password</Label>
               <Link
                 href="/forgot-password"
-                className="text-xs font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
+                className="inline-flex items-center py-1.5 text-xs font-medium text-primary transition-colors hover:text-primary/80 hover:underline sm:py-0"
               >
                 Forgot password?
               </Link>
@@ -194,7 +198,7 @@ export function LoginForm() {
             type="submit"
             size="lg"
             disabled={isSubmitting}
-            className="h-10 w-full cursor-pointer shadow-xs"
+            className="h-11 w-full cursor-pointer shadow-xs"
           >
             {isSubmitting ? (
               <>
@@ -212,7 +216,7 @@ export function LoginForm() {
           New to HisaabPro?{" "}
           <Link
             href={registerHref}
-            className="font-medium text-primary transition-colors hover:text-primary/80 hover:underline"
+            className="inline-flex items-center px-1 py-1.5 font-medium text-primary transition-colors hover:text-primary/80 hover:underline sm:py-0"
           >
             Create an account
           </Link>

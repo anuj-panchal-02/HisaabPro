@@ -54,6 +54,38 @@ function isRouteActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function getHeaderContextLabel(pathname: string): string {
+  if (pathname === "/invoices/new") return "New Invoice";
+  if (isRouteActive(pathname, "/pricing")) return "Pricing & Plan";
+  const matched = PRIMARY_NAV_ITEMS.find((item) => isRouteActive(pathname, item.href));
+  return matched?.label ?? "Workspace";
+}
+
+function MobileBottomTabLink({
+  item,
+  active,
+}: {
+  item: NavItem;
+  active: boolean;
+}) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "flex flex-col items-center justify-center rounded-lg py-1 text-[11px] font-medium",
+        active ? "text-primary" : "text-muted-foreground",
+      )}
+    >
+      <span className="flex h-7 items-center justify-center">
+        <Icon className="size-4" />
+      </span>
+      <span className="mt-0.5 leading-none">{item.label}</span>
+    </Link>
+  );
+}
+
 function getBusinessInitials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "HB";
@@ -257,7 +289,7 @@ export interface AppShellProps {
 
 /**
  * Persistent application shell with collapsible desktop sidebar, mobile drawer/bottom nav,
- * workspace plan badge, and contextual header displaying business identity, Create Invoice CTA, and Sign Out.
+ * workspace plan badge, lightweight page-context header, and contextual Create Invoice CTA.
  */
 export function AppShell({ business, planTier = "free", children }: AppShellProps) {
   const pathname = usePathname();
@@ -265,6 +297,9 @@ export function AppShell({ business, planTier = "free", children }: AppShellProp
   const [drawerOpenedAtPath, setDrawerOpenedAtPath] = React.useState<string | null>(null);
 
   const mobileMenuOpen = drawerOpenedAtPath === pathname;
+  const headerContextLabel = getHeaderContextLabel(pathname);
+  const hideHeaderCreateCta =
+    pathname === "/invoices/new" || pathname === "/invoices";
 
   const closeMobileMenu = React.useCallback(() => {
     setDrawerOpenedAtPath(null);
@@ -440,42 +475,38 @@ export function AppShell({ business, planTier = "free", children }: AppShellProp
               onClick={() => setDrawerOpenedAtPath(pathname)}
               aria-label="Open navigation menu"
               className={cn(
-                buttonVariants({ variant: "outline", size: "icon-sm" }),
-                "shrink-0 md:hidden",
+                buttonVariants({ variant: "outline", size: "icon" }),
+                "size-10 shrink-0 md:hidden",
               )}
             >
-              <Menu className="size-4" />
+              <Menu className="size-5" />
             </button>
 
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground sm:text-base">
+              <p className="truncate text-sm font-semibold text-foreground md:hidden">
                 {business.business_name}
               </p>
-              <p className="hidden truncate text-xs text-muted-foreground sm:block">
-                {business.gstin
-                  ? `GSTIN ${business.gstin} · INR (₹)`
-                  : `${business.state ? `${business.state} · ` : ""}INR (₹) Billing Workspace`}
+              <p className="hidden truncate text-sm font-medium text-foreground md:block">
+                {headerContextLabel}
               </p>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <Link
-              href="/invoices/new"
-              className={cn(
-                buttonVariants({ size: "sm" }),
-                "h-8 px-3 shadow-xs",
-              )}
-            >
-              <Plus className="size-4" />
-              <span className="hidden sm:inline">Create Invoice</span>
-              <span className="sm:hidden">New</span>
-            </Link>
-
-            <form action={signOut} className="hidden sm:block">
-              <SignOutSubmitButton />
-            </form>
-          </div>
+          {!hideHeaderCreateCta ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                href="/invoices/new"
+                className={cn(
+                  buttonVariants({ size: "sm" }),
+                  "h-8 px-3 shadow-xs",
+                )}
+              >
+                <Plus className="size-4" />
+                <span className="hidden sm:inline">Create Invoice</span>
+                <span className="sm:hidden">New</span>
+              </Link>
+            </div>
+          ) : null}
         </header>
 
         <main className="flex-1 px-4 py-6 pb-24 sm:px-6 md:pb-8">
@@ -488,54 +519,32 @@ export function AppShell({ business, planTier = "free", children }: AppShellProp
         aria-label="Mobile bottom navigation"
         className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background/95 backdrop-blur md:hidden"
       >
-        <div className="grid grid-cols-5 items-center px-1 py-1.5">
-          {MOBILE_BOTTOM_TABS.slice(0, 2).map((item) => {
-            const Icon = item.icon;
-            const active = isRouteActive(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium",
-                  active ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                <Icon className="size-4" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+        <div className="grid grid-cols-5 items-stretch px-1 py-1.5">
+          {MOBILE_BOTTOM_TABS.slice(0, 2).map((item) => (
+            <MobileBottomTabLink
+              key={item.href}
+              item={item}
+              active={isRouteActive(pathname, item.href)}
+            />
+          ))}
 
           <Link
             href="/invoices/new"
-            className="flex flex-col items-center justify-center gap-0.5 py-0.5 text-[11px] font-medium text-primary"
+            className="flex flex-col items-center justify-center rounded-lg py-1 text-[11px] font-medium text-primary"
           >
-            <span className="flex size-8 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+            <span className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
               <Plus className="size-4" />
             </span>
-            <span>Invoice</span>
+            <span className="mt-0.5 leading-none">Invoice</span>
           </Link>
 
-          {MOBILE_BOTTOM_TABS.slice(2).map((item) => {
-            const Icon = item.icon;
-            const active = isRouteActive(pathname, item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "flex flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium",
-                  active ? "text-primary" : "text-muted-foreground",
-                )}
-              >
-                <Icon className="size-4" />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
+          {MOBILE_BOTTOM_TABS.slice(2).map((item) => (
+            <MobileBottomTabLink
+              key={item.href}
+              item={item}
+              active={isRouteActive(pathname, item.href)}
+            />
+          ))}
         </div>
       </nav>
     </div>

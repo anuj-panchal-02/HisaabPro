@@ -14,7 +14,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -56,9 +55,12 @@ export function ForgotPasswordForm() {
   return (
     <Card className="border-border bg-card shadow-sm">
       <CardHeader className="space-y-1.5">
-        <CardTitle className="text-xl text-foreground">
+        <h1
+          data-slot="card-title"
+          className="text-xl leading-none font-semibold tracking-tight text-foreground"
+        >
           Reset your password
-        </CardTitle>
+        </h1>
         <CardDescription>
           Enter the email linked to your HisaabPro account and we&apos;ll send a
           reset link.
@@ -89,7 +91,7 @@ export function ForgotPasswordForm() {
             type="submit"
             size="lg"
             disabled={isSubmitting}
-            className="h-10 w-full cursor-pointer shadow-xs"
+            className="h-11 w-full cursor-pointer shadow-xs"
           >
             {isSubmitting ? (
               <>
@@ -105,7 +107,7 @@ export function ForgotPasswordForm() {
       <CardFooter className="justify-center border-t border-border/70 pt-5 text-sm text-muted-foreground">
         <Link
           href="/login"
-          className="inline-flex items-center gap-1.5 font-medium text-foreground/80 transition-colors hover:text-foreground"
+          className="inline-flex items-center gap-1.5 px-2 py-1.5 font-medium text-foreground/80 transition-colors hover:text-foreground sm:py-0.5"
         >
           <ArrowLeft className="size-3.5" aria-hidden="true" />
           Back to sign in
