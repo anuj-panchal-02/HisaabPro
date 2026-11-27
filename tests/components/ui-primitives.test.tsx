@@ -114,6 +114,16 @@ describe("UI primitives", () => {
       expect(html).toContain("INR");
       expect(html).toContain("peer ");
       expect(html).toContain("peer-disabled:opacity-50");
+
+      const selectMatch = html.match(/<select[^>]*class="([^"]*)"/);
+      expect(selectMatch).not.toBeNull();
+      const selectClasses = selectMatch?.[1]?.split(/\s+/) ?? [];
+      expect(selectClasses).toContain("block");
+      expect(selectClasses).toContain("truncate");
+      expect(selectClasses).toContain("appearance-none");
+      expect(selectClasses).toContain("[-webkit-appearance:none]");
+      expect(selectClasses).toContain("bg-none");
+      expect(selectClasses).not.toContain("flex");
     });
   });
 

@@ -37,7 +37,7 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { formatINR } from "@/lib/format";
+import { formatINR, normalizeDisplayAddress } from "@/lib/format";
 import {
   getCustomerDetail,
   type CustomerLedgerInvoice,
@@ -270,7 +270,7 @@ async function CustomerDetailContent({ id }: { id: string }) {
                 Billing Address
               </dt>
               <dd className="whitespace-pre-line text-foreground">
-                {customer.billing_address || "—"}
+                {normalizeDisplayAddress(customer.billing_address) || "—"}
               </dd>
             </div>
 

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, IndianRupee, MessageCircle } from "lucide-react";
@@ -19,6 +20,12 @@ import { PAYMENT_METHOD_LABELS } from "@/lib/schemas/payment";
 import { cn } from "@/lib/utils";
 import { REMINDER_TYPE_LABELS } from "@/lib/whatsapp/templates";
 import { requireBusiness } from "@/lib/workspace";
+
+export const metadata: Metadata = {
+  title: "Invoice Details | HisaabPro",
+  description:
+    "View invoice preview, share on WhatsApp, download PDF, and record payments.",
+};
 
 function formatDateLabel(isoDate: string): string {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) {

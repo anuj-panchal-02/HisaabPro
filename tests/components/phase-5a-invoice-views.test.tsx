@@ -157,6 +157,43 @@ describe("Phase 5A PublicInvoiceView", () => {
     expect(html).toContain("In words:");
   });
 
+  it("normalizes spacing before punctuation in business and customer addresses in InvoicePreview", () => {
+    const sample = makePublicInvoice({
+      business_snapshot: {
+        ...makePublicInvoice().business_snapshot,
+        address: "18 MG Road ,  Indiranagar ,  Bengaluru",
+      },
+      customer_snapshot: {
+        ...makePublicInvoice().customer_snapshot,
+        billing_address: "Marol Naka , Andheri East",
+      },
+    });
+    const html = renderToStaticMarkup(
+      <InvoicePreview
+        business={sample.business_snapshot}
+        customer={sample.customer_snapshot}
+        invoiceNumber={sample.invoice_number}
+        invoiceDate={sample.invoice_date}
+        dueDate={sample.due_date}
+        status="sent"
+        taxType="cgst_sgst"
+        items={[]}
+        subtotalPaise={2000000}
+        taxPaise={360000}
+        cgstPaise={180000}
+        sgstPaise={180000}
+        igstPaise={0}
+        discountPaise={0}
+        additionalChargesPaise={0}
+        totalPaise={2360000}
+      />,
+    );
+
+    expect(html).toContain("18 MG Road, Indiranagar, Bengaluru");
+    expect(html).toContain("Marol Naka, Andheri East");
+    expect(html).not.toContain("Marol Naka , Andheri East");
+  });
+
   it("omits footer branding on Pro (show_branding: false) and hides How to Pay when paid", async () => {
     mockGetPublicInvoiceByToken.mockResolvedValue(
       makePublicInvoice({

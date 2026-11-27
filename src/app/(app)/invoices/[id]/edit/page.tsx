@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { InvoiceBuilder } from "@/components/invoices/invoice-builder";
 import { canUseSignature, shouldShowBranding } from "@/lib/billing/entitlements";
@@ -7,6 +8,12 @@ import {
   getInvoiceDetail,
 } from "@/lib/queries/invoices";
 import { requireBusiness } from "@/lib/workspace";
+
+export const metadata: Metadata = {
+  title: "Edit Invoice | HisaabPro",
+  description:
+    "Edit draft invoice line items, GST rates, and customer billing details.",
+};
 
 export default async function EditInvoicePage({
   params,

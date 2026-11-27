@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatINR,
   formatINRWords,
+  normalizeDisplayAddress,
   normalizeIndianPhone,
   paiseToRupeesInput,
   rupeesToPaise,
@@ -115,5 +116,29 @@ describe("formatINRWords", () => {
       "Rupees One Lakh Twenty Three Thousand Four Hundred Fifty Six Only",
     );
     expect(formatINRWords(1000000000)).toBe("Rupees One Crore Only");
+  });
+});
+
+describe("normalizeDisplayAddress", () => {
+  it("collapses whitespace before commas and periods and trims extra spacing", () => {
+    expect(normalizeDisplayAddress("Marol Naka , Andheri East")).toBe(
+      "Marol Naka, Andheri East",
+    );
+    expect(
+      normalizeDisplayAddress("Plot 12 ,  MIDC Phase 2 .  Andheri East ,  Mumbai "),
+    ).toBe("Plot 12, MIDC Phase 2. Andheri East, Mumbai");
+  });
+
+  it("preserves intentional line breaks while normalizing each line", () => {
+    expect(
+      normalizeDisplayAddress("  Suite 402 ,  Tower B \n  Marol Naka , Andheri East  "),
+    ).toBe("Suite 402, Tower B\nMarol Naka, Andheri East");
+  });
+
+  it("returns null for empty, whitespace-only, or nullish inputs", () => {
+    expect(normalizeDisplayAddress("   ")).toBeNull();
+    expect(normalizeDisplayAddress("\n \t ")).toBeNull();
+    expect(normalizeDisplayAddress(null)).toBeNull();
+    expect(normalizeDisplayAddress(undefined)).toBeNull();
   });
 });

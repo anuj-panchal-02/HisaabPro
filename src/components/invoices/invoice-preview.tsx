@@ -1,6 +1,10 @@
 import { FileText } from "lucide-react";
 import { StatusBadge } from "@/components/ui/status-badge";
-import { formatINR, formatINRWords } from "@/lib/format";
+import {
+  formatINR,
+  formatINRWords,
+  normalizeDisplayAddress,
+} from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type {
   Business,
@@ -117,8 +121,10 @@ export function InvoicePreview({
       : outstandingPaise !== undefined
         ? Math.max(0, outstandingPaise)
         : Math.max(0, totalPaise - amountPaidPaise);
-  const customerAddress =
-    customer && "billing_address" in customer ? customer.billing_address : null;
+  const businessAddress = normalizeDisplayAddress(business.address);
+  const customerAddress = normalizeDisplayAddress(
+    customer && "billing_address" in customer ? customer.billing_address : null,
+  );
 
   return (
     <div className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm print:rounded-none print:border-none print:shadow-none">
@@ -185,7 +191,7 @@ export function InvoicePreview({
                 GSTIN: {business.gstin}
               </p>
             ) : null}
-            {business.address ? <p>{business.address}</p> : null}
+            {businessAddress ? <p>{businessAddress}</p> : null}
             {(business.state || business.pincode) && (
               <p>
                 {[business.state, business.pincode].filter(Boolean).join(" — ")}

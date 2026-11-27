@@ -8,6 +8,7 @@ import { recordPaymentAction } from "@/actions/payments";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { getTodayIstDate } from "@/lib/billing/status";
 import { formatINR, paiseToRupeesInput } from "@/lib/format";
 import type { PayableInvoiceOption } from "@/lib/payments/ledger";
@@ -200,12 +201,11 @@ function RecordPaymentForm({
             <Label htmlFor="payment-invoice-select">
               Invoice <span className="text-rose-600">*</span>
             </Label>
-            <select
+            <Select
               id="payment-invoice-select"
               value={selectedInvoiceId}
               disabled={isPending || payableInvoices.length === 0}
               onChange={(event) => handleInvoiceChange(event.target.value)}
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-xs outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50"
             >
               {payableInvoices.length === 0 ? (
                 <option value="">No payable invoices available</option>
@@ -217,7 +217,7 @@ function RecordPaymentForm({
                   </option>
                 ))
               )}
-            </select>
+            </Select>
             {fieldErrors.invoice_id?.[0] ? (
               <p className="text-xs text-rose-600">
                 {fieldErrors.invoice_id[0]}
@@ -306,21 +306,20 @@ function RecordPaymentForm({
             <Label htmlFor="payment-method">
               Payment Method <span className="text-rose-600">*</span>
             </Label>
-            <select
+            <Select
               id="payment-method"
               value={paymentMethod}
               disabled={isPending}
               onChange={(event) =>
                 setPaymentMethod(event.target.value as PaymentMethod)
               }
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 shadow-xs outline-none focus:border-indigo-500 focus:ring-3 focus:ring-indigo-500/15 disabled:cursor-not-allowed disabled:bg-slate-50"
             >
               {PAYMENT_METHODS.map((method) => (
                 <option key={method} value={method}>
                   {PAYMENT_METHOD_LABELS[method]}
                 </option>
               ))}
-            </select>
+            </Select>
             {fieldErrors.payment_method?.[0] ? (
               <p className="text-xs text-rose-600">
                 {fieldErrors.payment_method[0]}

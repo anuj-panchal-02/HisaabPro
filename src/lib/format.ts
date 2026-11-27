@@ -223,3 +223,32 @@ export function normalizeIndianPhone(phone: string): string | null {
 
   return null;
 }
+
+/**
+ * Normalizes a single- or multi-line address for display by collapsing
+ * extra horizontal whitespace, removing stray space before commas/periods,
+ * and returning `null` when empty.
+ */
+export function normalizeDisplayAddress(
+  address: string | null | undefined,
+): string | null {
+  if (!address) {
+    return null;
+  }
+
+  const normalizedLines = address
+    .split(/\r?\n/)
+    .map((line) =>
+      line
+        .replace(/[ \t]+/g, " ")
+        .replace(/ +([,.])/g, "$1")
+        .trim(),
+    )
+    .filter((line) => line.length > 0);
+
+  if (normalizedLines.length === 0) {
+    return null;
+  }
+
+  return normalizedLines.join("\n");
+}

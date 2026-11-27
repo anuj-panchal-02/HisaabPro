@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, Plus, Search } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,6 +20,12 @@ import {
 } from "@/lib/queries/invoices";
 import { cn } from "@/lib/utils";
 import { requireBusiness } from "@/lib/workspace";
+
+export const metadata: Metadata = {
+  title: "Invoices | HisaabPro",
+  description:
+    "Filter, search, and track draft, sent, paid, and overdue GST invoices.",
+};
 
 const STATUS_TABS: Array<{ value: InvoiceStatusFilter; label: string }> = [
   { value: "all", label: "All" },

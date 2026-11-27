@@ -14,6 +14,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { INDIAN_STATES } from "@/lib/schemas/business";
 import { customerSchema, type CustomerInput } from "@/lib/schemas/customer";
 import { cn } from "@/lib/utils";
@@ -260,16 +261,10 @@ export function CustomerFormDialog({
 
                 <div className="space-y-1.5">
                   <Label htmlFor="customer-state">State / Union Territory</Label>
-                  <select
+                  <Select
                     id="customer-state"
                     aria-invalid={Boolean(errors.state)}
                     disabled={isSubmitting}
-                    className={cn(
-                      "flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-xs outline-none transition-[color,box-shadow]",
-                      "focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50",
-                      "aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20",
-                      "disabled:cursor-not-allowed disabled:opacity-50",
-                    )}
                     {...register("state")}
                   >
                     <option value="">Select state (optional)</option>
@@ -278,7 +273,7 @@ export function CustomerFormDialog({
                         {stateName}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {errors.state ? (
                     <p className="text-xs text-rose-600">{errors.state.message}</p>
                   ) : (

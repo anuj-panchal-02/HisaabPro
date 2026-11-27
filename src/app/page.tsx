@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -14,6 +15,12 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: "HisaabPro — WhatsApp-First GST Invoicing & Payment Ledger",
+  description:
+    "Create GST-compliant invoices in under 60 seconds, share payment links on WhatsApp, and track receivables in INR.",
+};
 
 const HERO_PILLARS = [
   "Exact bigint paise math with Indian numbering (₹1,23,456.00)",
