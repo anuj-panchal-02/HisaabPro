@@ -254,7 +254,7 @@ export function BillingSettingsTab({
               size="sm"
               disabled={pendingAction !== null}
               onClick={() => void handleOpenPortal()}
-              className="shrink-0 bg-amber-700 text-white hover:bg-amber-800"
+              className="h-auto min-h-10 w-full whitespace-normal text-center leading-snug py-2 sm:w-auto sm:min-h-8 sm:py-1.5 shrink-0 bg-amber-700 text-white hover:bg-amber-800"
             >
               {pendingAction === "portal" ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -360,6 +360,7 @@ export function BillingSettingsTab({
                 variant={isPro || hasActiveOrPastDueSub ? "default" : "outline"}
                 disabled={pendingAction !== null}
                 onClick={() => void handleOpenPortal()}
+                className="h-auto min-h-10 w-full whitespace-normal text-center leading-snug py-2.5 sm:w-auto sm:min-h-9 sm:py-1.5"
               >
                 {pendingAction === "portal" ? (
                   <Loader2 className="size-4 animate-spin" />

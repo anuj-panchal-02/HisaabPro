@@ -297,6 +297,10 @@ describe("Phase 5A InvoiceDetailActions & WhatsAppActions", () => {
     expect(html).toContain("More actions");
     expect(html).toContain('data-slot="dropdown-menu-trigger"');
     expect(html).toContain("h-10 sm:h-9");
+    expect(html).toContain('title="Payment recording is unavailable for this invoice"');
+    expect(html).toContain('title="WhatsApp sharing is unavailable for this invoice"');
+    expect(html).not.toContain("Phase 3");
+    expect(html).not.toContain("Phase 4");
     // Secondary & destructive actions live inside the More actions menu instead of cluttering the top bar
     expect(html).not.toContain(">Print<");
     expect(html).not.toContain(">Public View<");

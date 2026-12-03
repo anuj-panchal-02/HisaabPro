@@ -14,6 +14,7 @@ export interface PublicSiteHeaderProps {
 
 export interface PublicSiteFooterProps {
   isAuthenticated: boolean;
+  hasBusiness?: boolean;
 }
 
 function withRedirect(path: string, redirectTo?: string): string {
@@ -31,6 +32,19 @@ export function PublicSiteHeader({
   redirectTo,
 }: PublicSiteHeaderProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMobileMenuOpen(false);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const workflowHref = redirectTo ? "/#workflow" : "#workflow";
   const isPricingRoute = redirectTo === "/pricing";
@@ -206,7 +220,10 @@ export function PublicSiteHeader({
 /**
  * Shared footer for public marketing and pricing pages (`/` and `/pricing`).
  */
-export function PublicSiteFooter({ isAuthenticated }: PublicSiteFooterProps) {
+export function PublicSiteFooter({
+  isAuthenticated,
+  hasBusiness = false,
+}: PublicSiteFooterProps) {
   return (
     <footer className="border-t border-border bg-card">
       <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-6 text-xs text-muted-foreground sm:flex-row sm:items-center sm:px-6 lg:px-8">
@@ -224,7 +241,7 @@ export function PublicSiteFooter({ isAuthenticated }: PublicSiteFooterProps) {
           >
             Pricing
           </Link>
-          {isAuthenticated ? (
+          {isAuthenticated && hasBusiness ? (
             <>
               <Link
                 href="/dashboard"
@@ -239,6 +256,13 @@ export function PublicSiteFooter({ isAuthenticated }: PublicSiteFooterProps) {
                 Billing Settings
               </Link>
             </>
+          ) : isAuthenticated ? (
+            <Link
+              href="/onboarding"
+              className="inline-flex min-h-9 items-center transition-colors hover:text-foreground"
+            >
+              Finish setup
+            </Link>
           ) : (
             <>
               <Link

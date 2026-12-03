@@ -191,20 +191,16 @@ export function RevenueChart({ data }: RevenueChartProps) {
                 cursor={{ fill: "#f1f5f9" }}
                 content={<ChartTooltip />}
               />
-              <Bar
-                dataKey="revenuePaise"
-                name="Revenue (Invoiced)"
-                fill="var(--chart-1)"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={36}
-              />
-              <Bar
-                dataKey="collectionPaise"
-                name="Collection (Paid)"
-                fill="var(--chart-2)"
-                radius={[6, 6, 0, 0]}
-                maxBarSize={36}
-              />
+              {CHART_SERIES.map((series) => (
+                <Bar
+                  key={series.dataKey}
+                  dataKey={series.dataKey}
+                  name={series.label}
+                  fill={series.color}
+                  radius={[6, 6, 0, 0]}
+                  maxBarSize={36}
+                />
+              ))}
             </BarChart>
           </ResponsiveContainer>
         </div>

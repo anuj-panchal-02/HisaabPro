@@ -184,6 +184,7 @@ describe("AppShell", () => {
     expect(dashboardHeader).not.toContain("Sign out");
     expect(dashboardHeader).toContain('href="/invoices/new"');
     expect(dashboardHeader).toContain("Create Invoice");
+    expect(dashboardHeader).toContain("h-10 px-3 shadow-xs sm:h-8");
     expect(dashboardHtml.match(/Sign out/g)).toHaveLength(1);
 
     const mobileBottomNavMatch = dashboardHtml.match(

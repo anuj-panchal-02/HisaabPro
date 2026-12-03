@@ -498,7 +498,7 @@ export function AppShell({ business, planTier = "free", children }: AppShellProp
                 href="/invoices/new"
                 className={cn(
                   buttonVariants({ size: "sm" }),
-                  "h-8 px-3 shadow-xs",
+                  "h-10 px-3 shadow-xs sm:h-8",
                 )}
               >
                 <Plus className="size-4" />

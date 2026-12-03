@@ -87,8 +87,13 @@ async function LandingHeader() {
 }
 
 async function LandingFooter() {
-  const { isAuthenticated } = await getWorkspaceStatus();
-  return <PublicSiteFooter isAuthenticated={isAuthenticated} />;
+  const { isAuthenticated, business } = await getWorkspaceStatus();
+  return (
+    <PublicSiteFooter
+      isAuthenticated={isAuthenticated}
+      hasBusiness={Boolean(business)}
+    />
+  );
 }
 
 export default function HomePage() {
@@ -290,7 +295,11 @@ export default function HomePage() {
         </section>
       </main>
 
-      <Suspense fallback={<PublicSiteFooter isAuthenticated={false} />}>
+      <Suspense
+        fallback={
+          <PublicSiteFooter isAuthenticated={false} hasBusiness={false} />
+        }
+      >
         <LandingFooter />
       </Suspense>
     </div>

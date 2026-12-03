@@ -79,7 +79,7 @@ describe("PublicSiteHeader & PublicSiteFooter", () => {
       />,
     );
     const footerHtml = renderToStaticMarkup(
-      <PublicSiteFooter isAuthenticated={false} />,
+      <PublicSiteFooter isAuthenticated={false} hasBusiness={false} />,
     );
 
     expect(headerHtml).toContain('href="/login?redirectTo=%2Fpricing"');
@@ -101,10 +101,17 @@ describe("PublicSiteHeader & PublicSiteFooter", () => {
         redirectTo="/pricing"
       />,
     );
+    const footerHtml = renderToStaticMarkup(
+      <PublicSiteFooter isAuthenticated={true} hasBusiness={false} />,
+    );
 
     expect(html).toContain('href="/onboarding?redirectTo=%2Fpricing"');
     expect(html).toContain("Finish setup");
     expect(html).not.toContain('href="/dashboard"');
+    expect(footerHtml).toContain('href="/onboarding"');
+    expect(footerHtml).toContain("Finish setup");
+    expect(footerHtml).not.toContain('href="/dashboard"');
+    expect(footerHtml).not.toContain('href="/settings?tab=billing"');
   });
 
   it("renders Open Workspace and workspace footer links for onboarded users", () => {
@@ -112,7 +119,7 @@ describe("PublicSiteHeader & PublicSiteFooter", () => {
       <PublicSiteHeader isAuthenticated={true} hasBusiness={true} />,
     );
     const footerHtml = renderToStaticMarkup(
-      <PublicSiteFooter isAuthenticated={true} />,
+      <PublicSiteFooter isAuthenticated={true} hasBusiness={true} />,
     );
 
     expect(headerHtml).toContain('href="/dashboard"');

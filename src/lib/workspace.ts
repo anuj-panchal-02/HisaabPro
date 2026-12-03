@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Business } from "@/types/database";
@@ -10,9 +11,10 @@ interface WorkspaceContext {
 
 /**
  * Loads the authenticated Supabase user and their single `businesses` workspace row.
+ * Memoized per React server request so layout/header/footer callers share one auth + DB lookup.
  * Throws if the database query fails so transient errors never masquerade as missing onboarding.
  */
-async function loadWorkspaceContext(): Promise<WorkspaceContext> {
+const loadWorkspaceContext = cache(async (): Promise<WorkspaceContext> => {
   const supabase = await createClient();
   const {
     data: { user },
@@ -38,7 +40,7 @@ async function loadWorkspaceContext(): Promise<WorkspaceContext> {
     userEmail: user.email ?? null,
     business,
   };
-}
+});
 
 /**
  * Returns authentication status and the user's business workspace (if onboarded).

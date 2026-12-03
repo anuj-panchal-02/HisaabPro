@@ -118,6 +118,9 @@ describe("Phase 4B Invoices List and Customers UI", () => {
     expect(html).toContain("₹23,600.00");
     expect(html).toContain("₹13,600.00");
     expect(html).toContain("Page 1 of 2 (16 invoices)");
+    expect(html).toContain(
+      "h-10 cursor-pointer px-4 shadow-xs sm:h-9 sm:self-start",
+    );
     expect(html).toContain('data-slot="data-table"');
     expect(html).toContain("flex items-center gap-2");
     expect(html).toContain("flex-nowrap");

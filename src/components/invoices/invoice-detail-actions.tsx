@@ -249,7 +249,7 @@ export function InvoiceDetailActions({
               variant="outline"
               disabled
               className="h-10 sm:h-9"
-              title="Payment recording will be enabled in Phase 3"
+              title="Payment recording is unavailable for this invoice"
             >
               <IndianRupee className="mr-1.5 size-4" />
               Record Payment
@@ -264,7 +264,7 @@ export function InvoiceDetailActions({
               variant="outline"
               disabled
               className="h-10 sm:h-9"
-              title="WhatsApp sharing will be enabled in Phase 4"
+              title="WhatsApp sharing is unavailable for this invoice"
             >
               <MessageCircle className="mr-1.5 size-4" />
               Share WhatsApp

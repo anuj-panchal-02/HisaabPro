@@ -111,7 +111,7 @@ export default async function InvoicesPage({
           href="/invoices/new"
           className={cn(
             buttonVariants({ variant: "default", size: "default" }),
-            "h-9 cursor-pointer px-4 shadow-xs sm:self-start",
+            "h-10 cursor-pointer px-4 shadow-xs sm:h-9 sm:self-start",
           )}
         >
           <Plus className="size-4" aria-hidden="true" />

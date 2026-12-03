@@ -623,7 +623,7 @@ export function InvoiceBuilder({
             variant="outline"
             disabled={isBusy}
             onClick={onSaveDraft}
-            className="cursor-pointer bg-card"
+            className="h-10 cursor-pointer bg-card sm:h-9"
           >
             {submittingMode === "draft" ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -637,7 +637,7 @@ export function InvoiceBuilder({
             type="button"
             disabled={isBusy}
             onClick={onFinalize}
-            className="cursor-pointer shadow-xs"
+            className="h-10 cursor-pointer shadow-xs sm:h-9"
           >
             {submittingMode === "finalize" ? (
               <Loader2 className="size-4 animate-spin" aria-hidden="true" />

@@ -347,6 +347,9 @@ describe("BillingSettingsTab", () => {
     expect(html).toContain("Nov 2027");
     expect(html).toContain("Unlimited on Pro");
     expect(html).toContain("Manage Billing in Stripe");
+    expect(html).toContain(
+      "h-auto min-h-10 w-full whitespace-normal text-center leading-snug py-2.5 sm:w-auto sm:min-h-9 sm:py-1.5",
+    );
   });
 
   it("renders cancel_at_period_end notice and past_due alert when applicable", () => {
@@ -369,6 +372,9 @@ describe("BillingSettingsTab", () => {
     expect(html).toContain("Cancels on");
     expect(html).toContain("Dec 2026");
     expect(html).toContain("Update Payment Method in Stripe");
+    expect(html).toContain(
+      "h-auto min-h-10 w-full whitespace-normal text-center leading-snug py-2 sm:w-auto sm:min-h-8 sm:py-1.5",
+    );
   });
 
   it("renders ?checkout=success sync banner without granting client-side Pro when webhook is still pending", () => {

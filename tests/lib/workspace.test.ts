@@ -1,6 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Business } from "@/types/database";
 
+const cacheWrapSpy = vi.hoisted(() => ({ calls: 0 }));
+
+vi.mock("react", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("react")>();
+  return {
+    ...actual,
+    cache: <T extends (...args: never[]) => unknown>(fn: T): T => {
+      cacheWrapSpy.calls += 1;
+      return actual.cache(fn);
+    },
+  };
+});
+
 const mockGetUser = vi.fn();
 const mockMaybeSingle = vi.fn();
 const mockEq = vi.fn(() => ({ maybeSingle: mockMaybeSingle }));
@@ -50,6 +63,10 @@ const SAMPLE_BUSINESS: Business = {
 describe("workspace helpers", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it("wraps loadWorkspaceContext with React.cache for per-request deduplication", () => {
+    expect(cacheWrapSpy.calls).toBeGreaterThanOrEqual(1);
   });
 
   it("getCurrentBusiness returns null when user is unauthenticated", async () => {

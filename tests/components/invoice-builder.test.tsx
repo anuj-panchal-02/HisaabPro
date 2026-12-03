@@ -96,5 +96,7 @@ describe("Phase 4C InvoiceBuilder UI", () => {
     expect(html).toContain("xl:overflow-y-auto");
     expect(html).not.toContain("xl:top-6");
     expect(html).toContain('data-slot="invoice-sticky-actions"');
+    expect(html.match(/h-10 cursor-pointer bg-card sm:h-9/g)).toHaveLength(2);
+    expect(html.match(/h-10 cursor-pointer shadow-xs sm:h-9/g)).toHaveLength(2);
   });
 });

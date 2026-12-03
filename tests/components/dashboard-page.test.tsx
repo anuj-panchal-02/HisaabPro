@@ -117,7 +117,9 @@ describe("Phase 4A Dashboard UI", () => {
     expect(html).toContain("Monthly workspace allowances");
     expect(html).toContain("8 / 10 used");
     expect(html).toContain("5 / 20 active");
-    expect(html).toContain("min-w-[200px]");
+    expect(html).not.toContain("min-w-[200px]");
+    expect(html).toContain("min-w-0");
+    expect(html).toContain("md:grid-cols-1 lg:grid-cols-2 xl:flex-1");
     expect(html).toContain("whitespace-nowrap");
     expect(html).toContain("line-clamp-2");
     expect(html).toContain('href="/pricing"');

@@ -82,7 +82,7 @@ function UsageProgressMeter({
 }) {
   const percent = Math.min(100, Math.round((used / limit) * 100));
   return (
-    <div className="min-w-[200px] space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <div className="flex items-center justify-between gap-2 text-xs">
         <span className="font-medium text-foreground">{label}</span>
         <span className="shrink-0 whitespace-nowrap font-mono font-medium text-muted-foreground tabular-nums">
@@ -141,7 +141,7 @@ function FreePlanUsageBanner({ billing }: { billing: BusinessBillingContext }) {
           </p>
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:flex-1">
+        <div className="grid min-w-0 gap-4 sm:grid-cols-2 md:grid-cols-1 lg:grid-cols-2 xl:flex-1">
           <UsageProgressMeter
             label="Finalized invoices (IST month)"
             used={billing.finalizedInvoicesThisMonth}
