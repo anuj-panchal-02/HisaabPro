@@ -315,7 +315,7 @@ function BusinessProfileTab({
   return (
     <div className="space-y-6">
       <Card>
-      <CardHeader className="border-b border-border">
+      <CardHeader className="border-b border-border pb-4 sm:pb-5">
         <CardTitle>Business Profile</CardTitle>
         <CardDescription>
           Manage your business identity, GSTIN, address, and logo shown on
@@ -569,7 +569,7 @@ function BusinessProfileTab({
           <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-3.5 py-2.5 text-sm">
             <div className="flex items-center gap-2 text-muted-foreground">
               <Lock className="size-4 text-muted-foreground" />
-              <span>Workspace currency (locked for MVP)</span>
+              <span>Workspace currency</span>
             </div>
             <Badge variant="outline" className="bg-card font-medium text-foreground">
               INR (₹)
@@ -764,7 +764,7 @@ function AuthorisedSignatureCard({
 
   return (
     <Card>
-      <CardHeader className="border-b border-border">
+      <CardHeader className="border-b border-border pb-4 sm:pb-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle className="flex items-center gap-2">
@@ -814,7 +814,7 @@ function AuthorisedSignatureCard({
         ) : null}
 
         <div className="flex flex-col gap-4 rounded-xl border border-border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
             <div className="flex h-16 w-44 shrink-0 flex-col items-center justify-center rounded-lg border border-border bg-white px-3 py-1.5">
               {savedSignatureUrl && signatureUnlocked ? (
                 <Image
@@ -1030,7 +1030,7 @@ function InvoicePreferencesTab({
 
   return (
     <Card>
-      <CardHeader className="border-b border-border">
+      <CardHeader className="border-b border-border pb-4 sm:pb-5">
         <CardTitle>Invoice Preferences</CardTitle>
         <CardDescription>
           Configure invoice numbering, default payment terms, and pre-filled
@@ -1242,7 +1242,7 @@ function TaxSettingsTab({
 
   return (
     <Card>
-      <CardHeader className="border-b border-border">
+      <CardHeader className="border-b border-border pb-4 sm:pb-5">
         <CardTitle>Tax Settings</CardTitle>
         <CardDescription>
           Choose default GST preferences applied when creating new invoices. You
@@ -1403,7 +1403,7 @@ function PaymentInformationTab({
 
   return (
     <Card>
-      <CardHeader className="border-b border-border">
+      <CardHeader className="border-b border-border pb-4 sm:pb-5">
         <CardTitle>Payment Information</CardTitle>
         <CardDescription>
           Add your UPI and bank transfer details. These are displayed on invoice
@@ -1605,10 +1605,10 @@ function AccountSettingsTab({ userEmail }: { userEmail: string | null }) {
   return (
     <div className="space-y-6">
       <Card>
-        <CardHeader className="border-b border-border">
+        <CardHeader className="border-b border-border pb-4 sm:pb-5">
           <CardTitle>Signed-in Account</CardTitle>
           <CardDescription>
-            Your Supabase authentication email and session controls.
+            Your sign-in email and password security controls.
           </CardDescription>
         </CardHeader>
 
@@ -1639,7 +1639,7 @@ function AccountSettingsTab({ userEmail }: { userEmail: string | null }) {
       </Card>
 
       <Card>
-        <CardHeader className="border-b border-border">
+        <CardHeader className="border-b border-border pb-4 sm:pb-5">
           <CardTitle>Change Password</CardTitle>
           <CardDescription>
             Choose a strong password of at least 8 characters for your account.
@@ -1728,6 +1728,15 @@ export function SettingsTabs({
       : null;
   const resolvedTab = urlTab ?? initialTab;
   const [activeTab, setOptimisticTab] = React.useOptimistic(resolvedTab);
+  const activeTabRef = React.useRef<HTMLButtonElement | null>(null);
+
+  React.useEffect(() => {
+    activeTabRef.current?.scrollIntoView?.({
+      behavior: "smooth",
+      inline: "center",
+      block: "nearest",
+    });
+  }, [activeTab]);
 
   function handleTabChange(nextTab: SettingsTabId) {
     React.startTransition(() => {
@@ -1756,7 +1765,7 @@ export function SettingsTabs({
       <div
         role="tablist"
         aria-label="Settings sections"
-        className="flex gap-1.5 overflow-x-auto rounded-xl border border-border bg-card p-1.5 shadow-xs"
+        className="flex gap-1.5 overflow-x-auto rounded-xl border border-border bg-card p-1.5 shadow-xs [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {SETTINGS_TABS.map((tab) => {
           const Icon = tab.icon;
@@ -1764,6 +1773,7 @@ export function SettingsTabs({
           return (
             <button
               key={tab.id}
+              ref={isActive ? activeTabRef : undefined}
               type="button"
               role="tab"
               aria-selected={isActive}

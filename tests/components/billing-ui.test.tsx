@@ -296,6 +296,12 @@ describe("BillingSettingsTab", () => {
     expect(html).toContain('href="/pricing"');
     expect(html).toContain("₹499/mo");
     expect(html).toContain("₹4,990/yr");
+    expect(html).toContain("whitespace-normal");
+    expect(html).toContain(
+      "Choose a Pro billing plan when you&#x27;re ready for unlimited invoicing and watermark-free PDFs.",
+    );
+    expect(html).not.toContain("Manage Billing in Stripe");
+    expect(html).not.toContain("Stripe payment methods");
   });
 
   it("caps visual progress bar width at 100% when usage exceeds Free limit after downgrade", () => {

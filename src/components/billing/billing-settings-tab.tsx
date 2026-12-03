@@ -269,7 +269,7 @@ export function BillingSettingsTab({
 
       {/* Current Plan Overview */}
       <Card>
-        <CardHeader className="border-b border-border">
+        <CardHeader className="border-b border-border pb-4 sm:pb-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
@@ -279,8 +279,9 @@ export function BillingSettingsTab({
                 </Badge>
               </CardTitle>
               <CardDescription className="mt-1">
-                Manage your HisaabPro plan, billing cycle, invoices, and Stripe
-                payment methods.
+                {!isPro && !hasStripeCustomer
+                  ? "Choose a Pro billing plan when you're ready for unlimited invoicing and watermark-free PDFs."
+                  : "Manage your HisaabPro plan, billing cycle, invoices, and Stripe payment methods."}
               </CardDescription>
             </div>
 
@@ -375,6 +376,7 @@ export function BillingSettingsTab({
                   type="button"
                   disabled={pendingAction !== null}
                   onClick={() => void handleCheckout("month")}
+                  className="h-auto min-h-10 w-full sm:w-auto whitespace-normal text-center leading-snug py-2.5"
                 >
                   {pendingAction === "month" ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -388,6 +390,7 @@ export function BillingSettingsTab({
                   variant="outline"
                   disabled={pendingAction !== null}
                   onClick={() => void handleCheckout("year")}
+                  className="h-auto min-h-10 w-full sm:w-auto whitespace-normal text-center leading-snug py-2.5"
                 >
                   {pendingAction === "year" ? (
                     <Loader2 className="size-4 animate-spin" />
@@ -402,7 +405,7 @@ export function BillingSettingsTab({
 
       {/* Live Usage Meters */}
       <Card>
-        <CardHeader className="border-b border-border">
+        <CardHeader className="border-b border-border pb-4 sm:pb-5">
           <CardTitle className="text-base">Workspace Usage</CardTitle>
           <CardDescription>
             Live quota tracking for your current IST billing month and active

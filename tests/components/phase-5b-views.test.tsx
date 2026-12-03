@@ -343,9 +343,26 @@ describe("Phase 5B SettingsTabs", () => {
     expect(html).toContain('id="settings-state"');
     expect(html).toContain('data-slot="select"');
     expect(html).toContain("INR (₹)");
+    expect(html).toContain("Workspace currency");
+    expect(html).not.toContain("locked for MVP");
     expect(html).toContain("Save Business Profile");
     expect(html).toContain("Authorised Signature");
     expect(html).toContain("Upgrade to Pro");
+  });
+
+  it("renders Account Settings tab without internal auth provider copy", () => {
+    const html = renderHtml(
+      <SettingsTabs
+        business={SAMPLE_BUSINESS}
+        settings={SAMPLE_SETTINGS}
+        userEmail="ananya@kaveri.in"
+        initialTab="account"
+      />,
+    );
+
+    expect(html).toContain("Signed-in Account");
+    expect(html).toContain("Your sign-in email and password security controls.");
+    expect(html).not.toContain("Supabase authentication");
   });
 
   it("renders unlocked Authorised Signature controls on Pro tier", () => {
