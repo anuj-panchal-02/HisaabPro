@@ -235,9 +235,10 @@ export type ReminderLogRow = {
 export type SubscriptionRow = {
   id: string;
   business_id: string;
-  stripe_customer_id: string | null;
-  stripe_subscription_id: string | null;
-  stripe_price_id: string | null;
+  razorpay_customer_id: string | null;
+  razorpay_subscription_id: string | null;
+  razorpay_plan_id: string | null;
+  short_url: string | null;
   plan_tier: PlanTier;
   billing_interval: BillingInterval | null;
   status: SubscriptionStatus;
@@ -248,7 +249,7 @@ export type SubscriptionRow = {
   updated_at: string;
 };
 
-export type StripeWebhookEventRow = {
+export type BillingWebhookEventRow = {
   event_id: string;
   event_type: string;
   processed_at: string;
@@ -628,9 +629,10 @@ export type Database = {
         Insert: {
           id?: string;
           business_id: string;
-          stripe_customer_id?: string | null;
-          stripe_subscription_id?: string | null;
-          stripe_price_id?: string | null;
+          razorpay_customer_id?: string | null;
+          razorpay_subscription_id?: string | null;
+          razorpay_plan_id?: string | null;
+          short_url?: string | null;
           plan_tier?: PlanTier;
           billing_interval?: BillingInterval | null;
           status?: SubscriptionStatus;
@@ -643,9 +645,10 @@ export type Database = {
         Update: {
           id?: string;
           business_id?: string;
-          stripe_customer_id?: string | null;
-          stripe_subscription_id?: string | null;
-          stripe_price_id?: string | null;
+          razorpay_customer_id?: string | null;
+          razorpay_subscription_id?: string | null;
+          razorpay_plan_id?: string | null;
+          short_url?: string | null;
           plan_tier?: PlanTier;
           billing_interval?: BillingInterval | null;
           status?: SubscriptionStatus;
@@ -665,8 +668,8 @@ export type Database = {
           },
         ];
       };
-      stripe_webhook_events: {
-        Row: StripeWebhookEventRow;
+      billing_webhook_events: {
+        Row: BillingWebhookEventRow;
         Insert: {
           event_id: string;
           event_type: string;

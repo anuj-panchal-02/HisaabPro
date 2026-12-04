@@ -4,7 +4,7 @@ import type { Database } from "@/types/database";
 
 /**
  * Creates a privileged Supabase client using SUPABASE_SERVICE_ROLE_KEY.
- * Must only be used on the server for service-role operations (such as Stripe webhook sync).
+ * Must only be used on the server for service-role operations (such as billing webhook sync).
  */
 export function createAdminClient() {
   if (typeof window !== "undefined") {

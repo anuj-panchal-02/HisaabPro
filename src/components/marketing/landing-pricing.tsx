@@ -108,7 +108,7 @@ export function LandingPricingSection() {
             </button>
           </div>
           <p className="text-center text-xs text-muted-foreground">
-            Cancel anytime via Stripe Customer Portal. Existing invoices remain
+            Cancel anytime from Billing Settings. Existing invoices remain
             accessible.
           </p>
         </div>

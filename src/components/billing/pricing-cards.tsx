@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
   ArrowRight,
@@ -24,8 +25,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import {
-  requestStripeCheckout,
-  requestStripePortal,
+  createRazorpayCheckoutSession,
+  launchRazorpaySubscriptionCheckout,
+  manageRazorpaySubscription,
+  verifyRazorpayPayment,
+  type RazorpayCheckoutCallbackResponse,
+  type RazorpayCheckoutSessionData,
 } from "@/lib/billing/client-api";
 import { FREE_LIMITS, PLANS } from "@/lib/billing/plans";
 import { cn } from "@/lib/utils";
@@ -37,7 +42,7 @@ export interface PricingCardsProps {
   effectiveTier: PlanTier;
   isWarningPastDue?: boolean;
   hasActiveOrPastDueSubscription?: boolean;
-  hasStripeCustomer?: boolean;
+  hasBillingProfile?: boolean;
   currentBillingInterval?: BillingInterval | null;
   checkoutCancelled?: boolean;
 }
@@ -97,7 +102,7 @@ function formatInrAmount(amountInr: number): string {
 }
 
 /**
- * Interactive pricing comparison and subscription upgrade/portal cards for `/pricing`.
+ * Interactive pricing comparison and Razorpay subscription upgrade cards for `/pricing`.
  */
 export function PricingCards({
   isAuthenticated,
@@ -105,17 +110,18 @@ export function PricingCards({
   effectiveTier,
   isWarningPastDue = false,
   hasActiveOrPastDueSubscription = false,
-  hasStripeCustomer = false,
+  hasBillingProfile = false,
   currentBillingInterval = null,
   checkoutCancelled = false,
 }: PricingCardsProps) {
+  const router = useRouter();
   const [interval, setInterval] = React.useState<BillingInterval>(
     currentBillingInterval === "year" ? "year" : "month",
   );
   const [pendingAction, setPendingAction] = React.useState<
-    "checkout" | "portal" | null
+    "checkout" | "verify" | "retry" | null
   >(null);
-  const [portalRecommended, setPortalRecommended] = React.useState(false);
+  const [manageRecommended, setManageRecommended] = React.useState(false);
 
   const hasWorkspace = isAuthenticated && !onboardingRequired;
   const isProOrSubscribed =
@@ -123,33 +129,95 @@ export function PricingCards({
     (effectiveTier === "pro" ||
       hasActiveOrPastDueSubscription ||
       isWarningPastDue);
-  const showPortalCta = isProOrSubscribed || portalRecommended;
+  const showPortalCta = isProOrSubscribed || manageRecommended;
 
-  async function handleOpenPortal() {
-    setPendingAction("portal");
+  async function openRazorpayCheckout(
+    session: RazorpayCheckoutSessionData,
+    description: string,
+  ) {
+    await launchRazorpaySubscriptionCheckout({
+      session,
+      description,
+      onSuccess: async (resp: RazorpayCheckoutCallbackResponse) => {
+        setPendingAction("verify");
+        try {
+          const verifyResult = await verifyRazorpayPayment(resp);
+          if (!verifyResult.ok) {
+            toast.error(verifyResult.error);
+            return;
+          }
+          toast.success("Pro subscription activated!");
+          router.push("/settings?tab=billing&checkout=success");
+          router.refresh();
+        } finally {
+          setPendingAction(null);
+        }
+      },
+      onDismiss: () => {
+        setPendingAction(null);
+      },
+      onScriptUnavailable: () => {
+        setPendingAction(null);
+        if (session.shortUrl) {
+          window.location.assign(session.shortUrl);
+          return;
+        }
+        toast.error("Unable to load Razorpay Checkout. Please try again.");
+      },
+    });
+  }
+
+  async function handleRetryPayment() {
+    setPendingAction("retry");
     try {
-      const result = await requestStripePortal();
+      const result = await manageRazorpaySubscription({
+        action: "retry_payment",
+      });
       if (!result.ok) {
+        setPendingAction(null);
         toast.error(result.error);
         return;
       }
-      window.location.assign(result.url);
-    } finally {
+
+      if (result.keyId && result.subscriptionId) {
+        await openRazorpayCheckout(
+          {
+            keyId: result.keyId,
+            subscriptionId: result.subscriptionId,
+            shortUrl: result.shortUrl ?? null,
+            businessName: "HisaabPro",
+            interval,
+            prefill: { name: "", email: "", contact: "" },
+          },
+          "Retry Pro Subscription Payment",
+        );
+        return;
+      }
+
       setPendingAction(null);
+      if (result.shortUrl) {
+        window.location.assign(result.shortUrl);
+        return;
+      }
+      toast.error("No payment retry link is available right now.");
+    } catch {
+      setPendingAction(null);
+      toast.error("Unable to retry payment right now. Please try again.");
     }
   }
 
   async function handleUpgradeCheckout() {
     setPendingAction("checkout");
     try {
-      const result = await requestStripeCheckout(interval);
+      const result = await createRazorpayCheckoutSession(interval);
       if (!result.ok) {
-        if (result.portalRecommended) {
-          setPortalRecommended(true);
+        setPendingAction(null);
+        if (result.manageRecommended) {
+          setManageRecommended(true);
           toast.error(result.error, {
             action: {
               label: "Manage Billing",
-              onClick: () => void handleOpenPortal(),
+              onClick: () => router.push("/settings?tab=billing"),
             },
           });
           return;
@@ -157,9 +225,15 @@ export function PricingCards({
         toast.error(result.error);
         return;
       }
-      window.location.assign(result.url);
-    } finally {
+
+      const description =
+        interval === "year"
+          ? "HisaabPro Pro Yearly Subscription"
+          : "HisaabPro Pro Monthly Subscription";
+      await openRazorpayCheckout(result.data, description);
+    } catch {
       setPendingAction(null);
+      toast.error("Unable to start checkout session. Please try again.");
     }
   }
 
@@ -195,25 +269,27 @@ export function PricingCards({
             <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" />
             <p>
               <span className="font-semibold">Payment Past Due.</span> Your Pro
-              access remains active during the grace period. Please update your
-              payment method in Stripe.
+              access remains active during the grace period. Complete your
+              overdue Razorpay payment to keep Pro active.
             </p>
           </div>
-          {hasStripeCustomer || showPortalCta ? (
+          {hasBillingProfile || showPortalCta ? (
             <Button
               type="button"
               size="sm"
               variant="outline"
               disabled={pendingAction !== null}
-              onClick={() => void handleOpenPortal()}
+              onClick={() => void handleRetryPayment()}
               className="shrink-0 border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
             >
-              {pendingAction === "portal" ? (
+              {pendingAction === "retry" || pendingAction === "verify" ? (
                 <Loader2 className="size-3.5 animate-spin" />
               ) : (
                 <CreditCard className="size-3.5" />
               )}
-              Manage Billing in Stripe
+              {pendingAction === "verify"
+                ? "Verifying payment..."
+                : "Retry Payment"}
             </Button>
           ) : null}
         </div>
@@ -428,25 +504,16 @@ export function PricingCards({
                 <ArrowRight className="size-4" />
               </Link>
             ) : showPortalCta ? (
-              <Button
-                type="button"
-                size="lg"
-                disabled={pendingAction !== null}
-                onClick={() => void handleOpenPortal()}
-                className="w-full bg-indigo-600 text-white hover:bg-indigo-700"
-              >
-                {pendingAction === "portal" ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" />
-                    Opening Stripe Portal...
-                  </>
-                ) : (
-                  <>
-                    <CreditCard className="size-4" />
-                    Manage Billing in Stripe
-                  </>
+              <Link
+                href="/settings?tab=billing"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "w-full justify-center bg-indigo-600 text-white hover:bg-indigo-700",
                 )}
-              </Button>
+              >
+                <CreditCard className="size-4" />
+                Manage Billing &amp; Subscription
+              </Link>
             ) : (
               <Button
                 type="button"
@@ -458,7 +525,12 @@ export function PricingCards({
                 {pendingAction === "checkout" ? (
                   <>
                     <Loader2 className="size-4 animate-spin" />
-                    Redirecting to Stripe...
+                    Opening Razorpay...
+                  </>
+                ) : pendingAction === "verify" ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    Verifying payment...
                   </>
                 ) : (
                   <>
@@ -469,17 +541,16 @@ export function PricingCards({
               </Button>
             )}
 
-            {hasWorkspace && !showPortalCta && hasStripeCustomer ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                disabled={pendingAction !== null}
-                onClick={() => void handleOpenPortal()}
-                className="w-full text-xs text-slate-600"
+            {hasWorkspace && !showPortalCta && hasBillingProfile ? (
+              <Link
+                href="/settings?tab=billing"
+                className={cn(
+                  buttonVariants({ variant: "ghost", size: "sm" }),
+                  "w-full justify-center text-xs text-slate-600",
+                )}
               >
-                Open existing Stripe billing portal
-              </Button>
+                View billing details in Settings
+              </Link>
             ) : null}
           </CardFooter>
         </Card>

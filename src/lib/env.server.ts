@@ -24,28 +24,30 @@ export function getServerEnv(): ServerEnv {
   });
 }
 
-const stripeEnvSchema = z.object({
-  STRIPE_SECRET_KEY: z.string().min(1, "STRIPE_SECRET_KEY is required"),
-  STRIPE_WEBHOOK_SECRET: z.string().min(1, "STRIPE_WEBHOOK_SECRET is required"),
-  STRIPE_PRICE_PRO_MONTHLY: z.string().min(1, "STRIPE_PRICE_PRO_MONTHLY is required"),
-  STRIPE_PRICE_PRO_YEARLY: z.string().min(1, "STRIPE_PRICE_PRO_YEARLY is required"),
+const razorpayEnvSchema = z.object({
+  RAZORPAY_KEY_ID: z.string().min(1, "RAZORPAY_KEY_ID is required"),
+  RAZORPAY_KEY_SECRET: z.string().min(1, "RAZORPAY_KEY_SECRET is required"),
+  RAZORPAY_WEBHOOK_SECRET: z.string().min(1, "RAZORPAY_WEBHOOK_SECRET is required"),
+  RAZORPAY_PLAN_PRO_MONTHLY: z.string().min(1, "RAZORPAY_PLAN_PRO_MONTHLY is required"),
+  RAZORPAY_PLAN_PRO_YEARLY: z.string().min(1, "RAZORPAY_PLAN_PRO_YEARLY is required"),
 });
 
-export type StripeEnv = z.infer<typeof stripeEnvSchema>;
+export type RazorpayEnv = z.infer<typeof razorpayEnvSchema>;
 
 /**
- * Returns validated server-only Stripe environment variables lazily.
- * Validates only when called so non-Stripe pages, builds, and unit tests run without Stripe keys.
+ * Returns validated server-only Razorpay environment variables lazily.
+ * Validates only when called so non-billing pages, builds, and unit tests run without Razorpay keys.
  */
-export function getStripeEnv(): StripeEnv {
+export function getRazorpayEnv(): RazorpayEnv {
   if (typeof window !== "undefined") {
-    throw new Error("getStripeEnv() must not be called in client bundles");
+    throw new Error("getRazorpayEnv() must not be called in client bundles");
   }
 
-  return stripeEnvSchema.parse({
-    STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
-    STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
-    STRIPE_PRICE_PRO_MONTHLY: process.env.STRIPE_PRICE_PRO_MONTHLY,
-    STRIPE_PRICE_PRO_YEARLY: process.env.STRIPE_PRICE_PRO_YEARLY,
+  return razorpayEnvSchema.parse({
+    RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID,
+    RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET,
+    RAZORPAY_WEBHOOK_SECRET: process.env.RAZORPAY_WEBHOOK_SECRET,
+    RAZORPAY_PLAN_PRO_MONTHLY: process.env.RAZORPAY_PLAN_PRO_MONTHLY,
+    RAZORPAY_PLAN_PRO_YEARLY: process.env.RAZORPAY_PLAN_PRO_YEARLY,
   });
 }

@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes, ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { BusinessBillingContext } from "@/lib/queries/billing";
 import type { ReportsData } from "@/lib/queries/reports";
@@ -64,8 +64,11 @@ import { PricingCards } from "@/components/billing/pricing-cards";
 import { ReportsClient } from "@/components/reports/reports-client";
 import { SettingsTabs } from "@/components/settings/settings-tabs";
 import {
-  requestStripeCheckout,
-  requestStripePortal,
+  createRazorpayCheckoutSession,
+  launchRazorpaySubscriptionCheckout,
+  loadRazorpayCheckoutScript,
+  manageRazorpaySubscription,
+  verifyRazorpayPayment,
 } from "@/lib/billing/client-api";
 
 const SAMPLE_BUSINESS: Business = {
@@ -120,9 +123,10 @@ function makeSubscription(
   return {
     id: "sub-1",
     business_id: "biz-1",
-    stripe_customer_id: "cus_123",
-    stripe_subscription_id: "sub_stripe_123",
-    stripe_price_id: "price_pro_month",
+    razorpay_customer_id: "cust_rzp_123",
+    razorpay_subscription_id: "sub_rzp_123",
+    razorpay_plan_id: "plan_pro_month",
+    short_url: "https://rzp.io/i/sub_rzp_123",
     plan_tier: "pro",
     billing_interval: "month",
     status: "active",
@@ -181,7 +185,8 @@ describe("PricingCards", () => {
     expect(html).toContain("Finalized invoices per IST month");
     expect(html).toContain("10 / month");
     expect(html).toContain("Unlimited");
-    expect(html).not.toContain("Manage Billing in Stripe");
+    expect(html).not.toContain("Manage Billing &amp; Subscription");
+    expect(html).not.toMatch(/stripe/i);
   });
 
   it("renders Upgrade to Pro button for signed-in Free workspace", () => {
@@ -196,38 +201,63 @@ describe("PricingCards", () => {
     expect(html).toContain("Current Plan");
     expect(html).toContain("Upgrade to Pro");
     expect(html).not.toContain('href="/register?redirectTo=/pricing"');
-    expect(html).not.toContain("Manage Billing in Stripe");
+    expect(html).not.toContain("Manage Billing &amp; Subscription");
+    expect(html).not.toContain("View billing details in Settings");
+    expect(html).not.toMatch(/stripe/i);
   });
 
-  it("renders Current Plan and Manage Billing in Stripe for signed-in Pro workspace", () => {
+  it("renders View billing details in Settings link for downgraded Free workspace with existing billing profile", () => {
+    const html = renderHtml(
+      <PricingCards
+        isAuthenticated={true}
+        effectiveTier="free"
+        hasActiveOrPastDueSubscription={false}
+        hasBillingProfile={true}
+      />,
+    );
+
+    expect(html).toContain("Upgrade to Pro");
+    expect(html).toContain("View billing details in Settings");
+    expect(html).toContain('href="/settings?tab=billing"');
+    expect(html).not.toMatch(/stripe/i);
+  });
+
+  it("renders Current Plan and Manage Billing & Subscription link for signed-in Pro workspace", () => {
     const html = renderHtml(
       <PricingCards
         isAuthenticated={true}
         effectiveTier="pro"
         hasActiveOrPastDueSubscription={true}
-        hasStripeCustomer={true}
+        hasBillingProfile={true}
         currentBillingInterval="year"
       />,
     );
 
     expect(html).toContain("Current Plan");
-    expect(html).toContain("Manage Billing in Stripe");
+    expect(html).toContain("Manage Billing &amp; Subscription");
+    expect(html).toContain('href="/settings?tab=billing"');
     expect(html).not.toContain("Upgrade to Pro</button>");
+    expect(html).not.toMatch(/stripe/i);
   });
 
-  it("renders past-due warning state and Manage Billing in Stripe when subscription is past_due", () => {
+  it("renders past-due warning state and Retry Payment button when subscription is past_due", () => {
     const html = renderHtml(
       <PricingCards
         isAuthenticated={true}
         effectiveTier="pro"
         isWarningPastDue={true}
         hasActiveOrPastDueSubscription={true}
-        hasStripeCustomer={true}
+        hasBillingProfile={true}
       />,
     );
 
     expect(html).toContain("Payment Past Due");
-    expect(html).toContain("Manage Billing in Stripe");
+    expect(html).toContain(
+      "Complete your overdue Razorpay payment to keep Pro active.",
+    );
+    expect(html).toContain("Retry Payment");
+    expect(html).toContain("Manage Billing &amp; Subscription");
+    expect(html).not.toMatch(/stripe/i);
   });
 
   it("renders a calm cancelled checkout notice when checkoutCancelled is true", () => {
@@ -240,6 +270,7 @@ describe("PricingCards", () => {
     );
 
     expect(html).toContain("Checkout was cancelled");
+    expect(html).not.toMatch(/stripe/i);
   });
 
   it("links CTAs to /onboarding?redirectTo=/pricing for signed-in users without a workspace", () => {
@@ -257,7 +288,8 @@ describe("PricingCards", () => {
     expect(html).not.toContain('href="/register?redirectTo=/pricing"');
     expect(html).not.toContain('href="/dashboard"');
     expect(html).not.toContain("Upgrade to Pro</button>");
-    expect(html).not.toContain("Manage Billing in Stripe");
+    expect(html).not.toContain("Manage Billing &amp; Subscription");
+    expect(html).not.toMatch(/stripe/i);
   });
 
   it("derives yearly monthly-equivalent pricing from PLANS.pro.yearlyPriceInr", () => {
@@ -271,11 +303,12 @@ describe("PricingCards", () => {
     );
 
     expect(html).toContain("₹416/mo equivalent");
+    expect(html).not.toMatch(/stripe/i);
   });
 });
 
 describe("BillingSettingsTab", () => {
-  it("renders Free plan badge, usage meters, and upgrade CTAs", () => {
+  it("renders Free plan badge, usage meters, and Razorpay upgrade CTAs", () => {
     const billing: BusinessBillingContext = {
       subscription: null,
       effectiveTier: "free",
@@ -294,17 +327,18 @@ describe("BillingSettingsTab", () => {
     expect(html).toContain("width:40%");
     expect(html).toContain("width:35%");
     expect(html).toContain('href="/pricing"');
-    expect(html).toContain("₹499/mo");
-    expect(html).toContain("₹4,990/yr");
+    expect(html).toContain("Upgrade Pro Monthly (₹499/mo)");
+    expect(html).toContain("Upgrade Pro Yearly (₹4,990/yr · Save 2 months)");
     expect(html).toContain("whitespace-normal");
     expect(html).toContain(
       "Choose a Pro billing plan when you&#x27;re ready for unlimited invoicing and watermark-free PDFs.",
     );
-    expect(html).not.toContain("Manage Billing in Stripe");
-    expect(html).not.toContain("Stripe payment methods");
+    expect(html).not.toContain("Cancel at Period End");
+    expect(html).not.toContain("Retry Payment");
+    expect(html).not.toMatch(/stripe/i);
   });
 
-  it("caps visual progress bar width at 100% when usage exceeds Free limit after downgrade", () => {
+  it("caps visual progress bar width at 100% and renders upgrade CTAs when downgraded after cancellation", () => {
     const billing: BusinessBillingContext = {
       subscription: makeSubscription({
         plan_tier: "free",
@@ -324,13 +358,39 @@ describe("BillingSettingsTab", () => {
     expect(html).not.toContain("width:140%");
     expect(html).not.toContain("width:125%");
     expect(html).toContain("existing");
-    expect(html).toContain("Manage Billing in Stripe");
+    expect(html).toContain("Upgrade Pro Monthly (₹499/mo)");
+    expect(html).toContain("Upgrade Pro Yearly (₹4,990/yr · Save 2 months)");
+    expect(html).not.toContain("Cancel at Period End");
+    expect(html).not.toContain("Switch to");
+    expect(html).not.toMatch(/stripe/i);
   });
 
-  it("renders Pro plan badge, billing cycle, renewal date, and Manage Billing in Stripe", () => {
+  it("renders Resume pending checkout button alongside upgrade CTAs when subscription is incomplete with short_url", () => {
+    const billing: BusinessBillingContext = {
+      subscription: makeSubscription({
+        plan_tier: "free",
+        status: "incomplete",
+        short_url: "https://rzp.io/i/pending123",
+      }),
+      effectiveTier: "free",
+      isWarningPastDue: false,
+      finalizedInvoicesThisMonth: 2,
+      activeCustomersCount: 3,
+    };
+
+    const html = renderHtml(<BillingSettingsTab billing={billing} />);
+
+    expect(html).toContain("Upgrade Pro Monthly (₹499/mo)");
+    expect(html).toContain("Upgrade Pro Yearly (₹4,990/yr · Save 2 months)");
+    expect(html).toContain("Resume pending checkout");
+    expect(html).not.toMatch(/stripe/i);
+  });
+
+  it("renders Pro plan badge, billing cycle, renewal date, interval switch, and Cancel at Period End when active", () => {
     const billing: BusinessBillingContext = {
       subscription: makeSubscription({
         billing_interval: "year",
+        cancel_at_period_end: false,
         current_period_end: "2027-11-26T00:00:00.000Z",
       }),
       effectiveTier: "pro",
@@ -346,13 +406,60 @@ describe("BillingSettingsTab", () => {
     expect(html).toContain("Renews on");
     expect(html).toContain("Nov 2027");
     expect(html).toContain("Unlimited on Pro");
-    expect(html).toContain("Manage Billing in Stripe");
+    expect(html).toContain("Switch to Monthly (at renewal)");
+    expect(html).toContain("Cancel at Period End");
+    expect(html).not.toContain("Retry Payment");
     expect(html).toContain(
       "h-auto min-h-10 w-full whitespace-normal text-center leading-snug py-2.5 sm:w-auto sm:min-h-9 sm:py-1.5",
     );
+    expect(html).not.toMatch(/stripe/i);
   });
 
-  it("renders cancel_at_period_end notice and past_due alert when applicable", () => {
+  it("renders Switch to Yearly (at renewal) for active monthly Pro and hides Cancel at Period End when already cancelling", () => {
+    const monthlyActiveHtml = renderHtml(
+      <BillingSettingsTab
+        billing={{
+          subscription: makeSubscription({
+            billing_interval: "month",
+            cancel_at_period_end: false,
+          }),
+          effectiveTier: "pro",
+          isWarningPastDue: false,
+          finalizedInvoicesThisMonth: 3,
+          activeCustomersCount: 5,
+        }}
+      />,
+    );
+
+    expect(monthlyActiveHtml).toContain("Switch to Yearly (at renewal)");
+    expect(monthlyActiveHtml).toContain("Cancel at Period End");
+    expect(monthlyActiveHtml).not.toMatch(/stripe/i);
+
+    const cancellingHtml = renderHtml(
+      <BillingSettingsTab
+        billing={{
+          subscription: makeSubscription({
+            billing_interval: "month",
+            cancel_at_period_end: true,
+            current_period_end: "2026-12-25T00:00:00.000Z",
+          }),
+          effectiveTier: "pro",
+          isWarningPastDue: false,
+          finalizedInvoicesThisMonth: 3,
+          activeCustomersCount: 5,
+        }}
+      />,
+    );
+
+    expect(cancellingHtml).toContain("Cancellation Scheduled");
+    expect(cancellingHtml).toContain("Cancels on");
+    expect(cancellingHtml).toContain("Dec 2026");
+    expect(cancellingHtml).not.toContain("Switch to");
+    expect(cancellingHtml).not.toContain("Cancel at Period End");
+    expect(cancellingHtml).not.toMatch(/stripe/i);
+  });
+
+  it("renders cancel_at_period_end notice and past_due Retry Payment alert when applicable", () => {
     const billing: BusinessBillingContext = {
       subscription: makeSubscription({
         status: "past_due",
@@ -369,12 +476,18 @@ describe("BillingSettingsTab", () => {
 
     expect(html).toContain('role="alert"');
     expect(html).toContain("past due");
+    expect(html).toContain(
+      "Please retry your overdue Razorpay payment to avoid falling back to Free.",
+    );
     expect(html).toContain("Cancels on");
     expect(html).toContain("Dec 2026");
-    expect(html).toContain("Update Payment Method in Stripe");
+    expect(html).toContain("Retry Payment");
+    expect(html).not.toContain("Switch to");
+    expect(html).not.toContain("Cancel at Period End");
     expect(html).toContain(
       "h-auto min-h-10 w-full whitespace-normal text-center leading-snug py-2 sm:w-auto sm:min-h-8 sm:py-1.5",
     );
+    expect(html).not.toMatch(/stripe/i);
   });
 
   it("renders ?checkout=success sync banner without granting client-side Pro when webhook is still pending", () => {
@@ -389,9 +502,12 @@ describe("BillingSettingsTab", () => {
     const pendingHtml = renderHtml(
       <BillingSettingsTab billing={pendingBilling} checkoutStatus="success" />,
     );
-    expect(pendingHtml).toContain("webhook");
+    expect(pendingHtml).toContain(
+      "Payment received! Waiting for Razorpay webhook confirmation...",
+    );
     expect(pendingHtml).toContain("Refresh status");
     expect(pendingHtml).toContain(">Free<");
+    expect(pendingHtml).not.toMatch(/stripe/i);
 
     const syncedBilling: BusinessBillingContext = {
       subscription: makeSubscription(),
@@ -405,6 +521,7 @@ describe("BillingSettingsTab", () => {
     );
     expect(syncedHtml).toContain("Pro subscription is active");
     expect(syncedHtml).toContain(">Pro<");
+    expect(syncedHtml).not.toMatch(/stripe/i);
   });
 });
 
@@ -526,69 +643,415 @@ describe("ReportsClient CSV export gating", () => {
   });
 });
 
-describe("Stripe client API helpers", () => {
+describe("Razorpay client API helpers", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
   });
 
-  it("requestStripeCheckout returns url on 200 and flags portalRecommended on 409", async () => {
+  it("createRazorpayCheckoutSession returns normalized session on 200 and flags manageRecommended on 409", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ url: "https://checkout.stripe.com/s1" }), {
-          status: 200,
-        }),
+        new Response(
+          JSON.stringify({
+            keyId: "rzp_test_123",
+            subscriptionId: "sub_rzp_123",
+            shortUrl: "https://rzp.io/i/sub_rzp_123",
+            businessName: "Sharma Traders",
+            interval: "month",
+            prefill: {
+              name: "Rajesh Sharma",
+              email: "owner@sharma.in",
+              contact: "919876543210",
+            },
+          }),
+          { status: 200 },
+        ),
       )
       .mockResolvedValueOnce(
         new Response(
           JSON.stringify({
             error: "Already subscribed",
-            portalRecommended: true,
+            manageRecommended: true,
           }),
           { status: 409 },
         ),
       );
     vi.stubGlobal("fetch", fetchMock);
 
-    const okResult = await requestStripeCheckout("month");
+    const okResult = await createRazorpayCheckoutSession("month");
     expect(okResult).toEqual({
       ok: true,
-      url: "https://checkout.stripe.com/s1",
+      data: {
+        keyId: "rzp_test_123",
+        subscriptionId: "sub_rzp_123",
+        shortUrl: "https://rzp.io/i/sub_rzp_123",
+        businessName: "Sharma Traders",
+        interval: "month",
+        prefill: {
+          name: "Rajesh Sharma",
+          email: "owner@sharma.in",
+          contact: "919876543210",
+        },
+      },
     });
 
-    const conflictResult = await requestStripeCheckout("year");
+    const conflictResult = await createRazorpayCheckoutSession("year");
     expect(conflictResult).toEqual({
       ok: false,
-      portalRecommended: true,
+      manageRecommended: true,
       error: "Already subscribed",
     });
   });
 
-  it("requestStripePortal returns url on 200 and error message on failure", async () => {
+  it("verifyRazorpayPayment returns subscriptionId on 200 and error message on failure", async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ url: "https://billing.stripe.com/p1" }), {
+        new Response(JSON.stringify({ subscriptionId: "sub_rzp_123" }), {
           status: 200,
         }),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify({ error: "No billing profile" }), {
+        new Response(JSON.stringify({ error: "Invalid payment signature" }), {
           status: 400,
         }),
       );
     vi.stubGlobal("fetch", fetchMock);
 
-    const okResult = await requestStripePortal();
+    const payload = {
+      razorpay_payment_id: "pay_123",
+      razorpay_subscription_id: "sub_rzp_123",
+      razorpay_signature: "sig_123",
+    };
+
+    const okResult = await verifyRazorpayPayment(payload);
     expect(okResult).toEqual({
       ok: true,
-      url: "https://billing.stripe.com/p1",
+      subscriptionId: "sub_rzp_123",
     });
 
-    const errResult = await requestStripePortal();
+    const errResult = await verifyRazorpayPayment(payload);
     expect(errResult).toEqual({
       ok: false,
-      error: "No billing profile",
+      error: "Invalid payment signature",
     });
+  });
+
+  it("manageRazorpaySubscription handles cancel, switch_interval, retry_payment, and error responses", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            action: "switch_interval",
+            message: "Billing interval change scheduled.",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            action: "cancel",
+            message: "Subscription will cancel at period end.",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            ok: true,
+            action: "retry_payment",
+            keyId: "rzp_test_123",
+            subscriptionId: "sub_rzp_123",
+            shortUrl: "https://rzp.io/i/retry_123",
+          }),
+          { status: 200 },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ error: "No active Razorpay subscription" }), {
+          status: 400,
+        }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    const switchResult = await manageRazorpaySubscription({
+      action: "switch_interval",
+      targetInterval: "year",
+    });
+    expect(switchResult).toEqual({
+      ok: true,
+      action: "switch_interval",
+      message: "Billing interval change scheduled.",
+    });
+
+    const cancelResult = await manageRazorpaySubscription({ action: "cancel" });
+    expect(cancelResult).toEqual({
+      ok: true,
+      action: "cancel",
+      message: "Subscription will cancel at period end.",
+    });
+
+    const retryResult = await manageRazorpaySubscription({
+      action: "retry_payment",
+    });
+    expect(retryResult).toEqual({
+      ok: true,
+      action: "retry_payment",
+      keyId: "rzp_test_123",
+      subscriptionId: "sub_rzp_123",
+      shortUrl: "https://rzp.io/i/retry_123",
+    });
+
+    const errResult = await manageRazorpaySubscription({ action: "cancel" });
+    expect(errResult).toEqual({
+      ok: false,
+      error: "No active Razorpay subscription",
+    });
+  });
+});
+
+describe("Razorpay Checkout script loader & modal launcher", () => {
+  type ScriptListener = () => void;
+
+  interface MockScriptElement {
+    src: string;
+    async: boolean;
+    addEventListener: (event: string, listener: ScriptListener) => void;
+    removeEventListener: (event: string, listener: ScriptListener) => void;
+    dispatch: (event: string) => void;
+    remove: ReturnType<typeof vi.fn>;
+  }
+
+  function setupMockCheckoutDom() {
+    const appendedScripts: MockScriptElement[] = [];
+    let onAppendChild: ((script: MockScriptElement) => void) | null = null;
+
+    const mockWindow: { Razorpay?: unknown } = {};
+
+    const createMockScript = (): MockScriptElement => {
+      const listeners: Record<string, Set<ScriptListener>> = {};
+      const script: MockScriptElement = {
+        src: "",
+        async: false,
+        addEventListener: (event, listener) => {
+          listeners[event] ??= new Set();
+          listeners[event].add(listener);
+        },
+        removeEventListener: (event, listener) => {
+          listeners[event]?.delete(listener);
+        },
+        dispatch: (event) => {
+          for (const listener of [...(listeners[event] ?? [])]) {
+            listener();
+          }
+        },
+        remove: vi.fn(() => {
+          const idx = appendedScripts.indexOf(script);
+          if (idx !== -1) {
+            appendedScripts.splice(idx, 1);
+          }
+        }),
+      };
+      return script;
+    };
+
+    const mockDocument = {
+      querySelector: vi.fn((selector: string) => {
+        return (
+          appendedScripts.find(
+            (script) =>
+              script.src.length > 0 && selector.includes(script.src),
+          ) ?? null
+        );
+      }),
+      createElement: vi.fn(() => createMockScript()),
+      head: {
+        appendChild: vi.fn((script: MockScriptElement) => {
+          appendedScripts.push(script);
+          onAppendChild?.(script);
+          return script;
+        }),
+      },
+    };
+
+    vi.stubGlobal("window", mockWindow);
+    vi.stubGlobal("document", mockDocument);
+
+    return {
+      mockWindow,
+      mockDocument,
+      appendedScripts,
+      setOnAppendChild: (fn: ((script: MockScriptElement) => void) | null) => {
+        onAppendChild = fn;
+      },
+    };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("appends only one checkout script for concurrent loadRazorpayCheckoutScript calls and resolves true on load", async () => {
+    const { mockWindow, mockDocument, appendedScripts } = setupMockCheckoutDom();
+
+    const firstCall = loadRazorpayCheckoutScript();
+    const secondCall = loadRazorpayCheckoutScript();
+
+    expect(mockDocument.createElement).toHaveBeenCalledTimes(1);
+    expect(mockDocument.head.appendChild).toHaveBeenCalledTimes(1);
+    expect(appendedScripts).toHaveLength(1);
+    expect(appendedScripts[0]?.src).toBe(
+      "https://checkout.razorpay.com/v1/checkout.js",
+    );
+    expect(appendedScripts[0]?.async).toBe(true);
+
+    mockWindow.Razorpay = vi.fn();
+    appendedScripts[0]?.dispatch("load");
+
+    await expect(Promise.all([firstCall, secondCall])).resolves.toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it("removes failed script on synchronous error dispatch, resolves false, and allows a clean retry", async () => {
+    const { mockWindow, appendedScripts, setOnAppendChild } =
+      setupMockCheckoutDom();
+
+    setOnAppendChild((script) => {
+      script.dispatch("error");
+    });
+
+    const failedResult = await loadRazorpayCheckoutScript();
+    expect(failedResult).toBe(false);
+    expect(appendedScripts).toHaveLength(0);
+
+    setOnAppendChild(null);
+    const retryPromise = loadRazorpayCheckoutScript();
+
+    expect(appendedScripts).toHaveLength(1);
+    mockWindow.Razorpay = vi.fn();
+    appendedScripts[0]?.dispatch("load");
+
+    await expect(retryPromise).resolves.toBe(true);
+  });
+
+  it("calls onScriptUnavailable when launchRazorpaySubscriptionCheckout cannot load the checkout script", async () => {
+    const { setOnAppendChild } = setupMockCheckoutDom();
+    setOnAppendChild((script) => {
+      script.dispatch("error");
+    });
+
+    const onSuccess = vi.fn();
+    const onDismiss = vi.fn();
+    const onScriptUnavailable = vi.fn();
+
+    await launchRazorpaySubscriptionCheckout({
+      session: {
+        keyId: "rzp_test_123",
+        subscriptionId: "sub_rzp_123",
+        shortUrl: "https://rzp.io/i/sub_rzp_123",
+        businessName: "Sharma Traders",
+        interval: "month",
+        prefill: {
+          name: "Rajesh Sharma",
+          email: "owner@sharma.in",
+          contact: "919876543210",
+        },
+      },
+      description: "HisaabPro Pro Monthly Subscription",
+      onSuccess,
+      onDismiss,
+      onScriptUnavailable,
+    });
+
+    expect(onScriptUnavailable).toHaveBeenCalledTimes(1);
+    expect(onSuccess).not.toHaveBeenCalled();
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it("instantiates window.Razorpay, opens modal, and wires handler and modal.ondismiss callbacks", async () => {
+    const { mockWindow, appendedScripts } = setupMockCheckoutDom();
+
+    const openMock = vi.fn();
+    let capturedOptions: {
+      key: string;
+      subscription_id: string;
+      name: string;
+      description: string;
+      handler: (resp: {
+        razorpay_payment_id: string;
+        razorpay_subscription_id: string;
+        razorpay_signature: string;
+      }) => void;
+      modal: { ondismiss: () => void };
+    } | null = null;
+
+    const RazorpayMock = vi.fn(function (
+      this: unknown,
+      options: NonNullable<typeof capturedOptions>,
+    ) {
+      capturedOptions = options;
+      return { open: openMock };
+    });
+
+    const onSuccess = vi.fn();
+    const onDismiss = vi.fn();
+    const onScriptUnavailable = vi.fn();
+
+    const launchPromise = launchRazorpaySubscriptionCheckout({
+      session: {
+        keyId: "rzp_test_key_123",
+        subscriptionId: "sub_rzp_live_456",
+        shortUrl: "https://rzp.io/i/sub_rzp_live_456",
+        businessName: "Sharma Traders",
+        interval: "year",
+        prefill: {
+          name: "Rajesh Sharma",
+          email: "owner@sharma.in",
+          contact: "919876543210",
+        },
+      },
+      description: "HisaabPro Pro Yearly Subscription",
+      onSuccess,
+      onDismiss,
+      onScriptUnavailable,
+    });
+
+    expect(appendedScripts).toHaveLength(1);
+    mockWindow.Razorpay = RazorpayMock;
+    appendedScripts[0]?.dispatch("load");
+    await launchPromise;
+
+    expect(onScriptUnavailable).not.toHaveBeenCalled();
+    expect(RazorpayMock).toHaveBeenCalledTimes(1);
+    expect(RazorpayMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        key: "rzp_test_key_123",
+        subscription_id: "sub_rzp_live_456",
+        description: "HisaabPro Pro Yearly Subscription",
+        handler: expect.any(Function),
+        modal: { ondismiss: expect.any(Function) },
+      }),
+    );
+    expect(openMock).toHaveBeenCalledTimes(1);
+
+    const callbackPayload = {
+      razorpay_payment_id: "pay_789",
+      razorpay_subscription_id: "sub_rzp_live_456",
+      razorpay_signature: "sig_789",
+    };
+    capturedOptions!.handler(callbackPayload);
+    expect(onSuccess).toHaveBeenCalledWith(callbackPayload);
+
+    capturedOptions!.modal.ondismiss();
+    expect(onDismiss).toHaveBeenCalledTimes(1);
   });
 });

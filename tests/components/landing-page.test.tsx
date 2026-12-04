@@ -63,6 +63,8 @@ describe("Phase 3A landing page", () => {
     expect(html).toContain("₹499");
     expect(html).toContain("₹4,990/yr");
     expect(html).toContain("Save 2 months");
+    expect(html).toContain("Cancel anytime from Billing Settings.");
+    expect(html).not.toMatch(/stripe/i);
 
     // Strictly light-mode-only landing hero (replaces dark slate-950 banner)
     expect(html).not.toContain("bg-slate-950");

@@ -78,7 +78,7 @@ async function PricingContent({
   const billing = await getBusinessBillingContext(business.id);
   const subscription = billing.subscription;
   const hasActiveOrPastDueSubscription = Boolean(
-    subscription?.stripe_subscription_id &&
+    subscription?.razorpay_subscription_id &&
       (subscription.status === "active" ||
         subscription.status === "trialing" ||
         subscription.status === "past_due"),
@@ -111,7 +111,10 @@ async function PricingContent({
           effectiveTier={billing.effectiveTier}
           isWarningPastDue={billing.isWarningPastDue}
           hasActiveOrPastDueSubscription={hasActiveOrPastDueSubscription}
-          hasStripeCustomer={Boolean(subscription?.stripe_customer_id)}
+          hasBillingProfile={Boolean(
+            subscription?.razorpay_customer_id ||
+              subscription?.razorpay_subscription_id,
+          )}
           currentBillingInterval={subscription?.billing_interval ?? null}
           checkoutCancelled={checkoutCancelled}
         />
